@@ -67,11 +67,14 @@ public sealed class Appointment : TenantAggregate
 
     public bool IsHeldAt(DateTime now) => Status == AppointmentStatus.Held && HoldExpiresAt > now;
 
-    /// <summary>Called after the payment provider confirms payment. Confirming twice changes nothing.</summary>
+    /// <summary>
+    /// Called after the payment provider confirms payment. Confirming twice changes nothing.
+    /// A payment that arrives just after the ten minutes still counts, as long as nobody else has taken the time.
+    /// </summary>
     public Result Confirm(DateTime now)
     {
         if (Status == AppointmentStatus.Confirmed) return Result.Success();
-        if (!IsHeldAt(now)) return HoldExpired;
+        if (Status != AppointmentStatus.Held) return HoldExpired;
         (Status, ConfirmedAt, HoldExpiresAt) = (AppointmentStatus.Confirmed, now, null);
         Raise(new AppointmentConfirmed(Id, DoctorId, PatientId, ConversationId));
         return Result.Success();

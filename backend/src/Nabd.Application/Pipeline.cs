@@ -17,8 +17,8 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
 }
 
 /// <summary>
-/// Marks a command that is safe to run again when another request changed the same row first.
-/// It keeps parallel password or code guesses from getting past the attempt limits.
+/// Marks a command that is safe to run again when another request changed or added the same row first.
+/// It keeps parallel password or code guesses from getting past the attempt limits, and two patients from booking one time.
 /// </summary>
 public interface IRetryOnConflict;
 
@@ -34,7 +34,7 @@ public sealed class RetryBehavior<TRequest, TResponse>(INabdDb db) : IPipelineBe
             {
                 return await next(cancellationToken);
             }
-            catch (DbUpdateConcurrencyException) when (request is IRetryOnConflict && attempt < MaxTries)
+            catch (DbUpdateException e) when (request is IRetryOnConflict && attempt < MaxTries && (e is DbUpdateConcurrencyException || db.LostRace(e)))
             {
                 db.ChangeTracker.Clear();
             }

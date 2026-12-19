@@ -12,12 +12,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nabd.Application;
+using Nabd.Application.Payments;
 using Nabd.Domain.Common;
+using Nabd.Infrastructure.Payments;
 using Nabd.Infrastructure.Persistence;
 
 namespace Nabd.WebApi.Tests;
 
-/// <summary>Runs the real API on a temporary SQL Server database. Only the clock and the outgoing emails are replaced.</summary>
+/// <summary>Runs the real API on a temporary SQL Server database. Only the clock, the outgoing emails and Paymob's servers are replaced.</summary>
 public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string Password = "Correct-horse-1";
@@ -35,6 +37,7 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
 
     internal TestClock Clock { get; } = new();
     internal CapturedEmails Emails { get; } = new();
+    internal FakePaymob Paymob { get; } = new();
     public ApiClient Platform { get; private set; } = null!;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -43,8 +46,15 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("ConnectionStrings:Nabd", _connection);
         builder.UseSetting("Jwt:SigningKey", Guid.NewGuid().ToString("N"));
         builder.UseSetting("RateLimit:AuthPerMinute", "100000");
+        builder.UseSetting("Paymob:SecretKey", "egy_sk_test");
+        builder.UseSetting("Paymob:PublicKey", "egy_pk_test");
+        builder.UseSetting("Paymob:HmacSecret", FakePaymob.HmacSecret);
+        builder.UseSetting("Paymob:CallbackUrl", "https://example.com/api/payments/paymob/webhook");
+        builder.UseSetting("Paymob:RedirectUrl", "https://example.com/payment");
+        builder.UseSetting("Paymob:IntegrationIds:Card", FakePaymob.IntegrationId.ToString());
         builder.ConfigureTestServices(s =>
         {
+            s.AddHttpClient<IPaymentGateway, PaymobGateway>().ConfigurePrimaryHttpMessageHandler(() => Paymob).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
             s.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
             s.Replace(ServiceDescriptor.Singleton<IEmailQueue>(Emails));
         });
@@ -67,12 +77,12 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
     public ApiClient Client(string? clinic) => new(this, CreateClient(new() { BaseAddress = new("https://localhost"), HandleCookies = false }), clinic);
 
     /// <summary>A new clinic, made through the API, with its admin signed in.</summary>
-    public async Task<(string Slug, Guid Id, ApiClient Admin)> NewClinicAsync()
+    public async Task<(string Slug, Guid Id, ApiClient Admin)> NewClinicAsync(string timeZoneId = "Africa/Cairo")
     {
         var slug = $"clinic-{Guid.NewGuid():N}";
         var created = await Platform.PostAsync("/api/platform/clinics", new
         {
-            slug, nameEn = "Clinic", nameAr = "عيادة", contactEmail = "info@example.com", contactPhone = "+201000000000", timeZoneId = "Africa/Cairo",
+            slug, nameEn = "Clinic", nameAr = "عيادة", contactEmail = "info@example.com", contactPhone = "+201000000000", timeZoneId,
             adminEmail = "admin@example.com", adminNameEn = "Admin", adminNameAr = "مدير",
         });
         var admin = Client(slug);

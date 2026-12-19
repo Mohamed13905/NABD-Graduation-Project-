@@ -1,6 +1,6 @@
 namespace Nabd.Domain.Common;
 
-public enum ErrorType { Validation, Unauthorized, Forbidden, NotFound, Conflict, TooManyRequests, Failure }
+public enum ErrorType { Validation, Unauthorized, Forbidden, NotFound, Conflict, TooManyRequests, Unavailable, Failure }
 
 /// <summary>An expected failure. <see cref="Code"/> is stable and safe for clients to depend on.</summary>
 public sealed record Error(string Code, string Message, ErrorType Type)
@@ -11,6 +11,7 @@ public sealed record Error(string Code, string Message, ErrorType Type)
     public static Error NotFound(string code, string message) => new(code, message, ErrorType.NotFound);
     public static Error Conflict(string code, string message) => new(code, message, ErrorType.Conflict);
     public static Error TooManyRequests(string code, string message) => new(code, message, ErrorType.TooManyRequests);
+    public static Error Unavailable(string code, string message) => new(code, message, ErrorType.Unavailable);
     public static Error Failure(string code, string message) => new(code, message, ErrorType.Failure);
 }
 

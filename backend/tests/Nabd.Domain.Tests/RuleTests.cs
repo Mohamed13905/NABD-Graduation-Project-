@@ -111,7 +111,11 @@ public class RuleTests
         Fails(Appointment.Hold(Guid.NewGuid(), doctor, Guid.NewGuid(), Guid.NewGuid(), Now.AddHours(1), 30, null, Now), "appointment.specialty");
         Fails(Appointment.Hold(Guid.NewGuid(), doctor, _specialty.Id, Guid.NewGuid(), Now, 30, null, Now), "appointment.past");
 
-        Fails(Hold(doctor, _specialty.Id).Confirm(Now.AddMinutes(10)), "appointment.hold_expired");
+        // A payment may arrive a moment late, but not after the time was given up.
+        Assert.True(Hold(doctor, _specialty.Id).Confirm(Now.AddMinutes(11)).IsSuccess);
+        var expired = Hold(doctor, _specialty.Id);
+        Assert.True(expired.Expire(Now.AddMinutes(10)).IsSuccess);
+        Fails(expired.Confirm(Now.AddMinutes(11)), "appointment.hold_expired");
         var a = Hold(doctor, _specialty.Id);
         Fails(a.Expire(Now.AddMinutes(9)), "appointment.not_expired");
         Fails(a.Complete(), "appointment.not_confirmed");

@@ -1,8 +1,10 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Nabd.Application.Access;
+using Nabd.Application.Appointments;
 using Nabd.Application.Auth;
 using Nabd.Application.Clinics;
+using Nabd.Application.Payments;
 
 namespace Nabd.Application;
 
@@ -23,6 +25,9 @@ public static class DependencyInjection
         services.AddScoped<SessionService>();
         services.AddScoped<StaffInvitations>();
         services.AddScoped<AccessRules>();
+        services.AddScoped<Availability>();
+        services.AddScoped<BookingChanges>();
+        services.AddScoped<PaymentCallbacks>();
         services.AddSingleton<TenantRunner>();
         services.AddSingleton(TimeProvider.System);
         return services;

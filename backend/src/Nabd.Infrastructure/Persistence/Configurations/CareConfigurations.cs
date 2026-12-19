@@ -45,6 +45,7 @@ internal sealed class QueueTicketConfiguration : IEntityTypeConfiguration<QueueT
     {
         b.HasIndex(x => new { x.DoctorId, x.Day, x.Number }).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.AppointmentId, x.Day }).IsUnique();
+        b.HasIndex(x => new { x.DoctorId, x.Day }, "UX_QueueTickets_InConsultation").IsUnique().HasFilter("[Status] = 'in_consultation'");
         b.BelongsTo<Appointment>(nameof(QueueTicket.AppointmentId));
         b.BelongsTo<Doctor>(nameof(QueueTicket.DoctorId));
         b.BelongsTo<Patient>(nameof(QueueTicket.PatientId));
@@ -61,6 +62,7 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.HasIndex(x => x.MerchantReference).IsUnique();
         b.Property(x => x.ProviderIntentionId).HasMaxLength(TextLength.Short).IsUnicode(false);
         b.Property(x => x.ProviderOrderId).HasMaxLength(TextLength.Short).IsUnicode(false);
+        b.HasIndex(x => x.ProviderOrderId).IsUnique();
         b.Property(x => x.ProviderTransactionId).HasMaxLength(TextLength.Short).IsUnicode(false);
         b.HasIndex(x => x.ProviderTransactionId).IsUnique();
         b.Property(x => x.FailureReason).HasMaxLength(TextLength.Medium);

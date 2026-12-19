@@ -167,7 +167,8 @@ public class AuthTests(ApiFixture api) : IClassFixture<ApiFixture>
         var problem = await browser.ExpectAsync(HttpStatusCode.BadRequest, HttpMethod.Post, "/api/auth/register", body);
         Assert.Equal("validation", problem.GetProperty("code").GetString());
         Assert.Equal(["dateOfBirth", "email", "nameAr", "password"], problem.GetProperty("errors").EnumerateObject().Select(p => p.Name).Order());
-        await browser.FailsAsync(HttpStatusCode.BadRequest, "request.invalid", HttpMethod.Post, "/api/auth/register", new { gender = "unknown" });
+        var unreadable = await browser.ExpectAsync(HttpStatusCode.BadRequest, HttpMethod.Post, "/api/auth/register", new { gender = "unknown" });
+        Assert.Equal(("request.invalid", false), (unreadable.GetProperty("code").GetString(), unreadable.TryGetProperty("errors", out _)));
         await browser.FailsAsync(HttpStatusCode.BadRequest, "request.invalid", HttpMethod.Post, "/api/auth/register", new { gender = 1 });
         await browser.FailsAsync(HttpStatusCode.Unauthorized, "auth.invalid", HttpMethod.Post, "/api/auth/login", new { });
     }

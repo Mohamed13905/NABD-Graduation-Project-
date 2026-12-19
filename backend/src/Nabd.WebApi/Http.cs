@@ -32,6 +32,7 @@ internal static class ResultExtensions
             ErrorType.NotFound => 404,
             ErrorType.Conflict => 409,
             ErrorType.TooManyRequests => 429,
+            ErrorType.Unavailable => 503,
             _ => 500,
         },
         extensions: new Dictionary<string, object?> { ["code"] = error.Code });
@@ -49,10 +50,10 @@ internal sealed class ExceptionHandler(IProblemDetailsService problems, ILogger<
             {
                 Status = 400, Detail = "Check the highlighted fields.", Extensions = { ["code"] = "validation" },
             },
-            BadHttpRequestException e => new() { Status = e.StatusCode, Detail = "The request is not valid.", Extensions = { ["code"] = "request.invalid" } },
-            DbUpdateConcurrencyException => new() { Status = 409, Detail = "Someone else changed this first. Reload and try again.", Extensions = { ["code"] = "conflict.stale" } },
-            DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } } => new() { Status = 409, Detail = "This already exists.", Extensions = { ["code"] = "conflict.duplicate" } },
-            _ => new() { Status = 500, Detail = "Something went wrong. Try again.", Extensions = { ["code"] = "unexpected" } },
+            BadHttpRequestException e => new ProblemDetails { Status = e.StatusCode, Detail = "The request is not valid.", Extensions = { ["code"] = "request.invalid" } },
+            DbUpdateConcurrencyException => new ProblemDetails { Status = 409, Detail = "Someone else changed this first. Reload and try again.", Extensions = { ["code"] = "conflict.stale" } },
+            DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } } => new ProblemDetails { Status = 409, Detail = "This already exists.", Extensions = { ["code"] = "conflict.duplicate" } },
+            _ => new ProblemDetails { Status = 500, Detail = "Something went wrong. Try again.", Extensions = { ["code"] = "unexpected" } },
         };
         if (details.Status == 500) logger.LogError(exception, "Unexpected error on {Method} {Path}.", http.Request.Method, http.Request.Path);
         http.Response.StatusCode = details.Status!.Value;
@@ -95,7 +96,7 @@ internal sealed class ClinicMiddleware(RequestDelegate next, IConfiguration conf
 
     public async Task InvokeAsync(HttpContext http, TenantContext tenant, NabdDbContext db)
     {
-        if (tenant.TenantId is null && http.Request.Path.StartsWithSegments("/api"))
+        if (tenant.TenantId is null && http.Request.Path.StartsWithSegments("/api") && http.GetEndpoint()?.Metadata.GetMetadata<FindsItsOwnClinic>() is null)
         {
             var slug = http.Request.Headers[Header].ToString() is { Length: > 0 } header ? header : configuration["Clinic:DefaultSlug"];
             var id = slug is null ? null : await db.Tenants.Where(t => t.Slug == slug && t.IsActive).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(http.RequestAborted);
@@ -112,11 +113,15 @@ internal sealed class ClinicMiddleware(RequestDelegate next, IConfiguration conf
     }
 }
 
+/// <summary>For calls from other systems, such as payment callbacks, where the data itself shows which clinic it belongs to.</summary>
+internal sealed class FindsItsOwnClinic;
+
 internal static class Policies
 {
     public const string Patient = nameof(Patient);
     public const string Doctor = nameof(Doctor);
     public const string Admin = nameof(Admin);
+    public const string Staff = nameof(Staff);
     public const string PlatformAdmin = nameof(PlatformAdmin);
 
     /// <summary>Everything needs a signed-in user unless an endpoint says otherwise.</summary>
@@ -126,6 +131,7 @@ internal static class Policies
         options.AddPolicy(Patient, p => p.RequireRole(nameof(UserRole.Patient)));
         options.AddPolicy(Doctor, p => p.RequireRole(nameof(UserRole.Doctor)));
         options.AddPolicy(Admin, p => p.RequireRole(nameof(UserRole.Admin), nameof(UserRole.PlatformAdmin)));
+        options.AddPolicy(Staff, p => p.RequireRole(nameof(UserRole.Doctor), nameof(UserRole.Admin), nameof(UserRole.PlatformAdmin)));
         options.AddPolicy(PlatformAdmin, p => p.RequireRole(nameof(UserRole.PlatformAdmin)));
     }
 }

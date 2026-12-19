@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Nabd.Application;
 using Nabd.Domain.Appointments;
@@ -79,6 +80,8 @@ public sealed class NabdDbContext(
         if (raised.Count > 0) await events.DispatchAsync(raised, ct);
         return count;
     }
+
+    public bool LostRace(DbUpdateException e) => e.InnerException is SqlException { Number: 2601 or 2627 or 1205 };
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
         throw new NotSupportedException("Use SaveChangesAsync, so that domain events are sent.");

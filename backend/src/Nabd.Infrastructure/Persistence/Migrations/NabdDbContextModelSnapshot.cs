@@ -194,6 +194,10 @@ namespace Nabd.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "AppointmentId", "Day")
                         .IsUnique();
 
+                    b.HasIndex(new[] { "DoctorId", "Day" }, "UX_QueueTickets_InConsultation")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'in_consultation'");
+
                     b.ToTable("QueueTickets");
                 });
 
@@ -1299,6 +1303,10 @@ namespace Nabd.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("MerchantReference")
                         .IsUnique();
+
+                    b.HasIndex("ProviderOrderId")
+                        .IsUnique()
+                        .HasFilter("[ProviderOrderId] IS NOT NULL");
 
                     b.HasIndex("ProviderTransactionId")
                         .IsUnique()

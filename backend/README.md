@@ -2,7 +2,7 @@
 
 ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
-**Status:** Phases 1 and 2 of 4 are done: the domain, database, sign-in, email codes, clinic management and access rules. Booking and payment come in Phase 3, AI chat and doctor review in Phase 4.
+**Status:** Phases 1 to 3 of 4 are done: the domain, database, sign-in, clinic management, access rules, booking, payment, the live queue and notifications. AI chat and doctor review come in Phase 4.
 
 | Project | Contents |
 |---|---|
@@ -38,6 +38,15 @@ You need the .NET 8 SDK and SQL Server. Run these in `backend/`.
 
 **Email codes.** Until Gmail is set up, Development prints each email with its code in the console. To send real email, turn on 2-Step Verification for the Gmail account, create an app password, and save `GmailOtp:Username` and `GmailOtp:AppPassword` in user-secrets. Outside Development the API refuses to start without them.
 
+**Payments.** Without Paymob, patients can only book free visits. To take test payments, save all of these in user-secrets. The API refuses to start with only some of them:
+
+| Key | Where to find it |
+|---|---|
+| `Paymob:SecretKey`, `Paymob:PublicKey`, `Paymob:HmacSecret` | Paymob dashboard, with test mode on |
+| `Paymob:IntegrationIds:Card`, `Paymob:IntegrationIds:Wallet` | Paymob dashboard, payment integrations. One is enough |
+| `Paymob:CallbackUrl` | Public https address that ends in `/api/payments/paymob/webhook`. On your own machine this needs a tunnel |
+| `Paymob:RedirectUrl` | Frontend page that patients return to |
+
 **After pulling a new version,** update the database:
 
 ```
@@ -66,6 +75,10 @@ The database and API tests create temporary `NabdTest_…` databases on `.\SQLEX
 - **A stolen refresh token is noticed.** Using an old one again ends the session for both sides.
 - **Handlers read through `AccessRules`.** A record the user may not see looks the same as one that does not exist.
 
+- **Only Paymob's signed callback confirms a paid booking.** The signature is HMAC-SHA512, the payment is found by a signed field, and repeated callbacks change nothing.
+- **No payment is lost.** A payment that arrives after the time was given up, or a second payment for one booking, goes on the admins' refund list.
+- **Live updates carry ids only.** The server works out who may receive each one, and browsers then read the data through the API.
+
 Save related changes in one `SaveChangesAsync`. Domain events are sent after the save and are only for live updates and alerts.
 
 ## Configuration
@@ -83,7 +96,8 @@ Secrets go in user-secrets or environment variables, never in `appsettings.json`
 | `Clinic:DefaultSlug` | No | 2 | Clinic used when a visitor sends no `X-NABD-Clinic` header |
 | `RateLimit:AuthPerMinute` | No | 2 | Sign-in requests per IP address, 30 by default |
 | `Paymob:SecretKey`, `Paymob:HmacSecret` | Yes | 3 | API calls and HMAC-SHA512 callback checks |
-| `Paymob:PublicKey`, `Paymob:BaseUrl`, `Paymob:IntegrationIds`, `Paymob:CallbackUrl` | No | 3 | Checkout |
+| `Paymob:PublicKey`, `Paymob:IntegrationIds:Card`, `Paymob:IntegrationIds:Wallet`, `Paymob:CallbackUrl`, `Paymob:RedirectUrl` | No | 3 | Checkout |
+| `Paymob:BaseUrl`, `Paymob:CheckoutUrl` | No | 3 | Paymob's addresses. The defaults are for Egypt |
 | `N8n:WebhookSecret` | Yes | 4 | `X-NABD-Webhook-Secret`, in both directions |
 | `N8n:ChatUrl`, `N8n:SummaryUrl`, `N8n:TimeoutSeconds` | No | 4 | Workflow addresses |
 | `Emergency:EscalateAfterMinutes` | No | 4 | Second alert, 5 by default |

@@ -5,8 +5,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Nabd.Application;
+using Nabd.Application.Payments;
 using Nabd.Domain.Common;
 using Nabd.Infrastructure.Mail;
+using Nabd.Infrastructure.Payments;
 using Nabd.Infrastructure.Persistence;
 using Nabd.Infrastructure.Security;
 
@@ -40,6 +42,17 @@ public static class DependencyInjection
         services.AddSingleton<IEmailQueue>(s => s.GetRequiredService<EmailQueue>());
         services.AddHostedService<EmailWorker>();
         services.AddHostedService<ExpiredSignInCleanup>();
+
+        services.AddOptions<PaymobSettings>().Bind(configuration.GetSection("Paymob"))
+            .Validate(p => p.IsValid, "Paymob is only partly set up. Set every Paymob key listed in backend/README.md, or none of them.").ValidateOnStart();
+        services.AddHttpClient<IPaymentGateway, PaymobGateway>((s, http) =>
+        {
+            http.BaseAddress = new Uri(s.GetRequiredService<IOptions<PaymobSettings>>().Value.BaseUrl);
+            http.Timeout = TimeSpan.FromSeconds(20);
+        });
+        services.AddSingleton<PaymobCallbackReader>();
+        services.AddSingleton<HoldExpiry>();
+        services.AddHostedService(s => s.GetRequiredService<HoldExpiry>());
         return services;
     }
 }

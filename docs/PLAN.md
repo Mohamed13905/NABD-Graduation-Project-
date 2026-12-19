@@ -90,6 +90,9 @@ The detailed backend specification has arrived and replaces the baseline whereve
 - An emergency ends the chat at once and moves it to `pending_doctor_review`.
 - An AI assessment written during the chat is stored but hidden from the patient until a doctor decides. Questions and emergency advice show at once.
 - If a linked booking is cancelled or expires, the conversation returns to `appointment_required`.
+- A hold that has just run out is still confirmed if the payment arrives and nobody else took the time. Otherwise the payment goes on the admins' refund list.
+- Cancelled paid bookings also go on that list. An admin decides, and the refund then goes through Paymob.
+- Kiosk payment is left out, because people pay hours later and a time is held for ten minutes.
 - Articles and doctor-patient messages are kept, because the frontend has those screens.
 
 **Frontend work this creates:** remove the claim and reject steps, use the new statuses, send the `challengeId` with email codes, and support doctors with several specialties. This happens when the frontend is connected to the API.
@@ -118,7 +121,7 @@ Pin MediatR to 12.x, because later versions need a commercial licence. Update th
 | Physiotherapy | Exercises, prescriptions, session logs, therapist review. Opens only with a confirmed physiotherapy booking |
 | Content and admin | Articles, live queue, doctor messages, statistics, Power BI URL |
 
-**SignalR:** `/hubs/queue` (live queue), `/hubs/cases` (review and emergency alerts), `/hubs/chat` (patient–doctor messages). Groups are joined on the server by role and specialty.
+**SignalR:** `/hubs/queue` (live queue), `/hubs/notifications` (bookings, payments and notifications), `/hubs/conversations` (review and emergency alerts), `/hubs/chat` (patient–doctor messages). Groups are joined on the server by role and specialty.
 
 **Access rules:** patients see only their own data; doctors see cases in their own specialty. Uploads are checked by type and size and served through authorised endpoints.
 
@@ -217,7 +220,7 @@ A conversation's specialty cannot change; switching starts a new one.
 | 1 | Frontend port with mock API, UI fixes (**done**) | `feat(frontend): port UI to React and Bootstrap RTL` | Node.js |
 | 2a | Backend Phase 1: domain, database, tests (**done**) | `feat(backend): add domain model and database` | Nothing |
 | 2b | Backend Phase 2: auth, Gmail OTP, clinics, specialties, access rules (**done**, real Gmail sending untested) | `feat(backend): add auth, Gmail OTP and clinic management` | Gmail app password to test real email |
-| 3 | Backend Phase 3: appointments, queue, SignalR and Paymob | `feat(backend): add booking holds and Paymob payments` | Paymob test keys |
+| 3 | Backend Phase 3: appointments, queue, SignalR and Paymob (**done**, real Paymob payments untested) | `feat(backend): add booking, live queue and Paymob payments` | Paymob test keys and a public address to test a real payment |
 | 4 | RAG workflows and isolation | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
 | 5 | Backend Phase 4: AI chat, review, escalation and physiotherapy, end to end | `feat: connect triage, doctor review and escalation` | 2, 4 |
 | 6 | Records, live queue, messages, physiotherapy, admin | `feat: add records, queue, physio and admin` | 2 |

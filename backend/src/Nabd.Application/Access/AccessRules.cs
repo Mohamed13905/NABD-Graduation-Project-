@@ -80,6 +80,20 @@ public sealed class AccessRules(INabdDb db, ICurrentUser user)
         return IsDoctor && await db.Specialties.AnyAsync(s => s.Module == SpecialtyModule.PhysicalTherapy && SpecialtyIds.Contains(s.Id), ct);
     }
 
+    /// <summary>The signed-in doctor's id, or nothing for other roles.</summary>
+    public async Task<Guid?> OwnDoctorIdAsync(CancellationToken ct)
+    {
+        await LoadAsync(ct);
+        return DoctorId;
+    }
+
+    /// <summary>The signed-in patient's id, or nothing for other roles.</summary>
+    public async Task<Guid?> OwnPatientIdAsync(CancellationToken ct)
+    {
+        await LoadAsync(ct);
+        return _patientId;
+    }
+
     private Guid? DoctorId => _doctor?.Id;
     private Guid[] SpecialtyIds => _doctor?.SpecialtyIds ?? [];
 

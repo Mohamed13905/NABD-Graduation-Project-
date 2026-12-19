@@ -6,8 +6,10 @@ using Nabd.Domain.Catalogue;
 using Nabd.Domain.Common;
 using Nabd.Domain.Conversations;
 using Nabd.Domain.Doctors;
+using Nabd.Domain.Engagement;
 using Nabd.Domain.Identity;
 using Nabd.Domain.Patients;
+using Nabd.Domain.Payments;
 using Nabd.Domain.Records;
 using Nabd.Domain.Tenants;
 
@@ -25,11 +27,18 @@ public interface INabdDb
     DbSet<Doctor> Doctors { get; }
     DbSet<Patient> Patients { get; }
     DbSet<Appointment> Appointments { get; }
+    DbSet<QueueTicket> QueueTickets { get; }
+    DbSet<Payment> Payments { get; }
+    DbSet<ProcessedWebhook> ProcessedWebhooks { get; }
+    DbSet<Notification> Notifications { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<MedicalRecord> MedicalRecords { get; }
     DbSet<Prescription> Prescriptions { get; }
     DbSet<MedicalFile> MedicalFiles { get; }
     ChangeTracker ChangeTracker { get; }
+
+    /// <summary>True when the save lost a race: someone else inserted the same key first, or the database stopped one of two blocked saves.</summary>
+    bool LostRace(DbUpdateException e);
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }
 

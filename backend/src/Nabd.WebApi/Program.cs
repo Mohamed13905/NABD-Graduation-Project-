@@ -2,10 +2,13 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
 using Nabd.Application;
+using Nabd.Application.Live;
 using Nabd.Domain.Common;
 using Nabd.Infrastructure;
+using Nabd.Infrastructure.Payments;
 using Nabd.Infrastructure.Persistence;
 using Nabd.WebApi;
 
@@ -30,6 +33,10 @@ services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new ShortTimeConverter());
 });
 services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(o => o.JsonSerializerOptions.Converters.Add(enums));
+
+// Connections end with the access token, so someone who lost access stops hearing updates within minutes.
+services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(enums));
+services.AddSingleton<ILiveUpdates, LiveUpdates>();
 
 services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
@@ -104,6 +111,13 @@ var api = app.MapGroup("/api");
 api.MapAuth();
 api.MapClinic();
 api.MapAdmin();
+api.MapBooking();
+api.MapPayments();
+app.MapHub<QueueHub>("/hubs/queue", o => o.CloseOnAuthenticationExpiration = true);
+app.MapHub<NotificationsHub>("/hubs/notifications", o => o.CloseOnAuthenticationExpiration = true);
+
+if (app.Services.GetRequiredService<IOptions<PaymobSettings>>().Value is { IsConfigured: false })
+    app.Logger.LogWarning("Paymob is not set up, so patients can only book free visits.");
 
 app.Run();
 return 0;
