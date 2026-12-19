@@ -9,7 +9,7 @@ A clinic platform with appointment booking, patient records, AI-assisted triage 
 | `rag/` | n8n workflows using Google Gemini and Qdrant, isolated per specialty |
 | `docs/` | [Plan](docs/PLAN.md) and [contracts](docs/contracts) between the parts |
 
-**Status:** repository setup. The application code is not in place yet; see the milestones in the plan.
+**Status:** the frontend runs on a mock API with demo data ([how to run it](frontend/README.md)). The backend and RAG workflows are next; see the milestones in the plan.
 
 ## Safety
 

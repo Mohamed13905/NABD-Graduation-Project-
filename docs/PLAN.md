@@ -151,7 +151,7 @@ A conversation's specialty cannot change; switching starts a new one.
 
 ## Frontend
 
-**Stack:** Vite, React 18, TypeScript, Bootstrap 5 RTL build, self-hosted Tajawal, React Router, TanStack Query, i18next, SignalR client, lucide-react. Arabic is the default and English stays available. Brand colours (`#0B8FAC`, `#7BC1B7`, `#D2EBE7`) become Bootstrap variables, and dark mode uses Bootstrap's own theme switch.
+**Stack:** Vite, React 18, TypeScript, Bootstrap 5 RTL build, self-hosted Tajawal, React Router 7, TanStack Query, i18next, lucide-react. The SignalR client is added in milestone 2, when there is a server to connect to. Arabic is the default and English stays available. Brand colours (`#0B8FAC`, `#7BC1B7`, `#D2EBE7`) become Bootstrap variables, and dark mode uses Bootstrap's own theme switch.
 
 **Structure:** `src/{app,api,i18n,styles,components}` and `src/features/{auth,home,booking,triage,review,records,queue,physio,messages,articles,admin}`. Each existing screen is ported into its feature folder with its Arabic text kept.
 
@@ -189,7 +189,7 @@ A conversation's specialty cannot change; switching starts a new one.
 | # | Milestone | Example commit | Needs |
 |---|---|---|---|
 | 0 | Repo setup, contracts (**done**) | `chore: set up monorepo, gitignore and docs` | Nothing |
-| 1 | Frontend port with mock API, UI fixes | `feat(frontend): port UI to React and Bootstrap RTL` | Node.js |
+| 1 | Frontend port with mock API, UI fixes (**done**) | `feat(frontend): port UI to React and Bootstrap RTL` | Node.js |
 | 2 | Backend foundation, auth, OTP, catalogue | `feat(backend): add auth, Gmail OTP and specialties` | **Your backend prompt** |
 | 3 | Appointments and Paymob | `feat(backend): add booking holds and Paymob payments` | Paymob test keys |
 | 4 | RAG workflows and isolation | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
