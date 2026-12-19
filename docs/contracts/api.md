@@ -1,10 +1,11 @@
 # REST and SignalR contract
 
-Draft v0, derived from the existing screens. **The detailed backend specification replaces anything here that differs.** The frontend's mock API follows this file until then.
+Draft v1, following the backend specification. Endpoints are added in Phases 2 to 4. **The frontend's mock API still follows the older case states** and changes when it is connected.
 
 - Base path `/api`, JSON in camelCase, times in UTC ISO 8601.
 - Errors use RFC 7807 ProblemDetails.
-- Access token in the `Authorization: Bearer` header. Roles: `Patient`, `Doctor`, `Admin`, set only by the server.
+- Enum values are snake case, such as `pending_doctor_review`.
+- Access token in the `Authorization: Bearer` header. It also carries the clinic, so clients never send a tenant ID. Roles: `patient`, `doctor`, `admin`, `platform_admin`, set only by the server.
 
 ## REST
 
@@ -14,9 +15,10 @@ Draft v0, derived from the existing screens. **The detailed backend specificatio
 | Catalogue | `GET /specialties`, `/branches`, `/doctors?specialtyKey=`, `/doctors/{id}/dates` (working days with a free time), `/doctors/{id}/slots?branchId=&date=` |
 | Appointments | `POST /appointments/hold`, `GET /appointments/mine`, `POST /appointments/{id}/reschedule`, `/appointments/{id}/cancel` |
 | Payments | `POST /payments/checkout`, `GET /payments/{id}`, `POST /payments/paymob/webhook` |
-| Triage | `POST /triage/conversations`, `GET /triage/conversations`, `POST /triage/conversations/{id}/messages`, `/triage/conversations/{id}/attachments`, `/triage/conversations/{id}/submit` |
-| Cases, patient | `GET /cases/mine` |
-| Cases, doctor | `GET /cases`, `GET /cases/{id}`, `POST /cases/{id}/claim`, `/approve`, `/release-edited`, `/request-appointment`, `/reject`, `/acknowledge` |
+| AI chat, patient | `POST /conversations`, `GET /conversations`, `GET /conversations/{id}`, `POST /conversations/{id}/messages`, `/conversations/{id}/attachments`, `/conversations/{id}/end` |
+| AI review, doctor | `GET /reviews`, `GET /reviews/{conversationId}`, `POST /reviews/{conversationId}/confirm`, `/edit`, `/request-appointment` |
+| Emergencies, staff | `GET /emergencies`, `POST /emergencies/{conversationId}/acknowledge` |
+| Notifications | `GET /notifications`, `POST /notifications/{id}/read` |
 | Records | `GET/PUT /profile`, `GET /records/visits`, `GET/POST /prescriptions`, `GET/POST /documents` |
 | Physiotherapy | `GET/POST /physio/prescriptions`, `GET/POST /physio/sessions`, `POST /physio/sessions/{id}/confirm` |
 | Articles | `GET /articles`, `POST /articles`, `PUT/DELETE /articles/{id}` |
@@ -28,18 +30,28 @@ Draft v0, derived from the existing screens. **The detailed backend specificatio
 { "key": "ent", "nameAr": "الأنف والأذن والحنجرة", "nameEn": "ENT", "icon": "Ear", "isActive": true, "isBookable": true, "aiEnabled": true }
 ```
 
-### Case states
+### Conversation statuses
 
-`PendingReview` → `InReview` → `Approved`, `ApprovedWithEdits`, `AppointmentRequested` or `Rejected`
+| Status | Reached by |
+|---|---|
+| `in_progress` | Patient starts a conversation |
+| `pending_doctor_review` | Patient ends it, or an emergency is found |
+| `confirmed` | Doctor confirms the AI response |
+| `edited` | Doctor edits the AI response |
+| `appointment_required` | Doctor requests an appointment. Also when a linked booking is cancelled or its hold expires |
+| `appointment_pending` | Patient holds a time for it |
+| `appointment_confirmed` | Payment is confirmed |
 
-`GET /cases/mine` never contains the AI draft. `releasedText` is present only for `Approved` and `ApprovedWithEdits`. Doctor actions send `rowVersion`; a stale one returns 409.
+Doctors have exactly three review actions: confirm, edit and request appointment. Acknowledging an emergency only says that someone has seen it.
+
+Patient endpoints never contain an AI assessment, the AI summary or the original AI response of an edited case. `responseForPatient` is empty until a doctor decides. Doctor actions send `rowVersion`; a stale one returns 409.
 
 ## SignalR
 
 | Hub | Server events |
 |---|---|
 | `/hubs/queue` | `QueueUpdated` |
-| `/hubs/cases` | `CaseCreated`, `CaseUpdated`, `EmergencyRaised`, `EmergencyAcknowledged` |
+| `/hubs/conversations` | `ReviewCreated`, `ConversationStatusChanged`, `EmergencyRaised`, `EmergencyAcknowledged` |
 | `/hubs/chat` | `MessageReceived` |
 
-The server assigns groups from the signed-in user's role and specialty. Clients cannot choose one. Patients receive `CaseUpdated` with status only.
+The server assigns groups from the signed-in user's role and specialty. Clients cannot choose one. Groups never cross clinics. Patients receive `ConversationStatusChanged` with the status only.

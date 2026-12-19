@@ -69,13 +69,36 @@ NABD/
 └─ rag/         workflows/, prompts/, knowledge/manifest.json, tests/
 ```
 
-## Backend (baseline, pending your prompt)
+## Backend specification: what changed
+
+The detailed backend specification has arrived and replaces the baseline wherever they differ. It is delivered in four phases, with a stop for confirmation after each one.
+
+| Topic | Baseline | Now |
+|---|---|---|
+| Clinics | One | Many, separated by `TenantId`, with their own branding |
+| Case states | Six, including `InReview` and `Rejected` | The seven specified statuses. No claim or reject step |
+| Doctor actions | Claim, approve, edit, request appointment, reject | Exactly three: confirm, edit, request appointment |
+| Bookings from a review | A pre-filled link | Linked to the conversation, whose status follows the booking |
+| n8n header | `X-Nabd-Key` | `X-NABD-Webhook-Secret`, with idempotency keys and a callback |
+| Specialty collections | Allowlist by key | A database column per specialty, copied to each conversation |
+| Physiotherapy | No camera tracking | The backend stores camera measurements. The frontend still has no tracking |
+| Accounts | ASP.NET Identity | The domain's own `User`, with ASP.NET's password hasher |
+
+**Choices made where the specification was silent**
+- An emergency ends the chat at once and moves it to `pending_doctor_review`.
+- An AI assessment written during the chat is stored but hidden from the patient until a doctor decides. Questions and emergency advice show at once.
+- If a linked booking is cancelled or expires, the conversation returns to `appointment_required`.
+- Articles and doctor-patient messages are kept, because the frontend has those screens.
+
+**Frontend work this creates:** remove the claim and reject steps, and use the new statuses. This happens when the frontend is connected to the API.
+
+## Backend (baseline)
 
 **Layers**
 - `Nabd.Domain`: entities, enums, state rules. No dependencies.
 - `Nabd.Application`: CQRS handlers (MediatR), FluentValidation, interfaces.
 - `Nabd.Infrastructure`: EF Core, Identity, Paymob, Gmail, RAG client, file storage, background jobs.
-- `Nabd.Api`: controllers, SignalR hubs, auth, rate limiting, ProblemDetails, Swagger.
+- `Nabd.WebApi`: controllers, SignalR hubs, auth, rate limiting, ProblemDetails, Swagger.
 
 Pin MediatR to 12.x, because later versions need a commercial licence. Update the SDK from 8.0.101 to the final 8.0 patch.
 
@@ -190,10 +213,11 @@ A conversation's specialty cannot change; switching starts a new one.
 |---|---|---|---|
 | 0 | Repo setup, contracts (**done**) | `chore: set up monorepo, gitignore and docs` | Nothing |
 | 1 | Frontend port with mock API, UI fixes (**done**) | `feat(frontend): port UI to React and Bootstrap RTL` | Node.js |
-| 2 | Backend foundation, auth, OTP, catalogue | `feat(backend): add auth, Gmail OTP and specialties` | **Your backend prompt** |
-| 3 | Appointments and Paymob | `feat(backend): add booking holds and Paymob payments` | Paymob test keys |
+| 2a | Backend Phase 1: domain, database, tests (**done**) | `feat(backend): add domain model and database` | Nothing |
+| 2b | Backend Phase 2: auth, Gmail OTP, clinics, specialties, access rules | `feat(backend): add auth, Gmail OTP and specialties` | Your go-ahead; Gmail app password to test real email |
+| 3 | Backend Phase 3: appointments, queue, SignalR and Paymob | `feat(backend): add booking holds and Paymob payments` | Paymob test keys |
 | 4 | RAG workflows and isolation | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
-| 5 | Triage, review, escalation end to end | `feat: connect triage, doctor review and escalation` | 2, 4 |
+| 5 | Backend Phase 4: AI chat, review, escalation and physiotherapy, end to end | `feat: connect triage, doctor review and escalation` | 2, 4 |
 | 6 | Records, live queue, messages, physiotherapy, admin | `feat: add records, queue, physio and admin` | 2 |
 | 7 | Hardening, demo data, setup guide | `docs: add setup guide and demo data` | All |
 

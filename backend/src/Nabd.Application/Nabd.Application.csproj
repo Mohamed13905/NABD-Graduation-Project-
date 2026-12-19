@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="MediatR" />
+    <ProjectReference Include="..\Nabd.Domain\Nabd.Domain.csproj" />
+  </ItemGroup>
+</Project>
