@@ -68,19 +68,22 @@ public sealed class RefreshToken : TenantEntity
     public Guid UserId { get; private set; }
     public Guid FamilyId { get; private set; }
     public string TokenHash { get; private set; } = null!;
+
+    /// <summary>The user's stamp when they signed in. A new password changes the stamp and ends every session.</summary>
+    public Guid SecurityStamp { get; private set; }
     public DateTime ExpiresAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }
     public Guid? ReplacedById { get; private set; }
 
     public bool IsUsable(DateTime now) => RevokedAt is null && ExpiresAt > now;
 
-    public static RefreshToken Issue(Guid userId, string tokenHash, DateTime expiresAt) =>
-        new() { UserId = userId, FamilyId = SequentialGuid.NewGuid(), TokenHash = tokenHash, ExpiresAt = expiresAt };
+    public static RefreshToken Issue(User user, string tokenHash, DateTime expiresAt) =>
+        new() { UserId = user.Id, SecurityStamp = user.SecurityStamp, FamilyId = SequentialGuid.NewGuid(), TokenHash = tokenHash, ExpiresAt = expiresAt };
 
     public Result<RefreshToken> Rotate(string newTokenHash, DateTime expiresAt, DateTime now)
     {
         if (!IsUsable(now)) return Error.Unauthorized("token.invalid", "Sign in again.");
-        var next = new RefreshToken { UserId = UserId, FamilyId = FamilyId, TokenHash = newTokenHash, ExpiresAt = expiresAt };
+        var next = new RefreshToken { UserId = UserId, SecurityStamp = SecurityStamp, FamilyId = FamilyId, TokenHash = newTokenHash, ExpiresAt = expiresAt };
         (RevokedAt, ReplacedById) = (now, next.Id);
         return next;
     }
@@ -94,6 +97,7 @@ public enum OtpPurpose { EmailConfirmation, PasswordReset, Login }
 public sealed class OtpCode : TenantAggregate
 {
     public const int MaxAttempts = 5;
+    public const int MaxSendsPerHour = 5;
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
     public static readonly TimeSpan ResendDelay = TimeSpan.FromSeconds(60);
 
@@ -104,13 +108,21 @@ public sealed class OtpCode : TenantAggregate
     public string CodeHash { get; private set; } = null!;
     public DateTime SentAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }
+    public int SendCount { get; private set; } = 1;
     public int Attempts { get; private set; }
     public DateTime? ConsumedAt { get; private set; }
 
     public static OtpCode Issue(Guid userId, OtpPurpose purpose, string codeHash, DateTime now) =>
         new() { UserId = userId, Purpose = purpose, CodeHash = codeHash, SentAt = now, ExpiresAt = now + Lifetime };
 
-    public bool CanResend(DateTime now) => now >= SentAt + ResendDelay;
+    /// <summary>Replaces the code but keeps the id, so the same page stays valid. False while it is too early or the code was used.</summary>
+    public bool TryRenew(string codeHash, DateTime now)
+    {
+        if (ConsumedAt is not null || now < SentAt + ResendDelay) return false;
+        (CodeHash, SentAt, ExpiresAt, Attempts) = (codeHash, now, now + Lifetime, 0);
+        SendCount++;
+        return true;
+    }
 
     /// <summary>Every wrong guess counts and must be saved. The answer is the same for wrong, used and expired codes.</summary>
     public Result Verify(Func<string, bool> matches, DateTime now)

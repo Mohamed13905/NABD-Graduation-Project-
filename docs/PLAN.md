@@ -83,6 +83,8 @@ The detailed backend specification has arrived and replaces the baseline whereve
 | Specialty collections | Allowlist by key | A database column per specialty, copied to each conversation |
 | Physiotherapy | No camera tracking | The backend stores camera measurements. The frontend still has no tracking |
 | Accounts | ASP.NET Identity | The domain's own `User`, with ASP.NET's password hasher |
+| Sign-in | Password, with codes for sign-up and reset | The same, plus signing in with an emailed code |
+| Staff accounts | Not defined | Admins invite doctors and admins by email. A platform admin creates clinics |
 
 **Choices made where the specification was silent**
 - An emergency ends the chat at once and moves it to `pending_doctor_review`.
@@ -90,7 +92,7 @@ The detailed backend specification has arrived and replaces the baseline whereve
 - If a linked booking is cancelled or expires, the conversation returns to `appointment_required`.
 - Articles and doctor-patient messages are kept, because the frontend has those screens.
 
-**Frontend work this creates:** remove the claim and reject steps, and use the new statuses. This happens when the frontend is connected to the API.
+**Frontend work this creates:** remove the claim and reject steps, use the new statuses, send the `challengeId` with email codes, and support doctors with several specialties. This happens when the frontend is connected to the API.
 
 ## Backend (baseline)
 
@@ -214,7 +216,7 @@ A conversation's specialty cannot change; switching starts a new one.
 | 0 | Repo setup, contracts (**done**) | `chore: set up monorepo, gitignore and docs` | Nothing |
 | 1 | Frontend port with mock API, UI fixes (**done**) | `feat(frontend): port UI to React and Bootstrap RTL` | Node.js |
 | 2a | Backend Phase 1: domain, database, tests (**done**) | `feat(backend): add domain model and database` | Nothing |
-| 2b | Backend Phase 2: auth, Gmail OTP, clinics, specialties, access rules | `feat(backend): add auth, Gmail OTP and specialties` | Your go-ahead; Gmail app password to test real email |
+| 2b | Backend Phase 2: auth, Gmail OTP, clinics, specialties, access rules (**done**, real Gmail sending untested) | `feat(backend): add auth, Gmail OTP and clinic management` | Gmail app password to test real email |
 | 3 | Backend Phase 3: appointments, queue, SignalR and Paymob | `feat(backend): add booking holds and Paymob payments` | Paymob test keys |
 | 4 | RAG workflows and isolation | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
 | 5 | Backend Phase 4: AI chat, review, escalation and physiotherapy, end to end | `feat: connect triage, doctor review and escalation` | 2, 4 |

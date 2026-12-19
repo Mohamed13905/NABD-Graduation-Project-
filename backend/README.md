@@ -2,7 +2,7 @@
 
 ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
-**Status:** Phase 1 of 4 is done: domain rules, database and tests. The only endpoint so far is `/health`. Sign-in and the other endpoints start in Phase 2.
+**Status:** Phases 1 and 2 of 4 are done: the domain, database, sign-in, email codes, clinic management and access rules. Booking and payment come in Phase 3, AI chat and doctor review in Phase 4.
 
 | Project | Contents |
 |---|---|
@@ -15,24 +15,35 @@ ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
 You need the .NET 8 SDK and SQL Server. Run these in `backend/`.
 
-1. Save your connection string outside the repo, for example with database name `Nabd` on your local server:
+1. Save your settings outside the repo. The database name can be `Nabd`:
 
    ```
    dotnet user-secrets set "ConnectionStrings:Nabd" "<your connection string>" --project src/Nabd.WebApi
+   dotnet user-secrets set "Jwt:SigningKey" "<at least 32 random characters>" --project src/Nabd.WebApi
    ```
 
-2. Create the database. `dotnet ef` reads the connection from the environment, or from `--connection`:
+2. Create the database, the first clinic with its specialties and branches, and a platform admin. Running it again changes nothing:
 
    ```
-   dotnet tool restore
-   dotnet ef database update --project src/Nabd.Infrastructure --startup-project src/Nabd.Infrastructure --connection "<your connection string>"
+   dotnet run --project src/Nabd.WebApi --launch-profile http -- seed you@example.com
    ```
 
-3. Start the API and open `http://localhost:5251/health`:
+3. Start the API and open `http://localhost:5251/swagger`:
 
    ```
    dotnet run --project src/Nabd.WebApi --launch-profile http
    ```
+
+4. Set the admin's password: call `POST /api/auth/forgot-password` with that email, then `POST /api/auth/reset-password` with the `challengeId` and the code.
+
+**Email codes.** Until Gmail is set up, Development prints each email with its code in the console. To send real email, turn on 2-Step Verification for the Gmail account, create an app password, and save `GmailOtp:Username` and `GmailOtp:AppPassword` in user-secrets. Outside Development the API refuses to start without them.
+
+**After pulling a new version,** update the database:
+
+```
+dotnet tool restore
+dotnet ef database update --project src/Nabd.Infrastructure --startup-project src/Nabd.Infrastructure --connection "<your connection string>"
+```
 
 ## Test
 
@@ -40,7 +51,7 @@ You need the .NET 8 SDK and SQL Server. Run these in `backend/`.
 dotnet test
 ```
 
-The database tests create a temporary `NabdTest_…` database on `.\SQLEXPRESS` and drop it afterwards. Set `NABD_TEST_SQL_SERVER` to use another server.
+The database and API tests create temporary `NabdTest_…` databases on `.\SQLEXPRESS` and drop them afterwards. Set `NABD_TEST_SQL_SERVER` to use another server.
 
 ## Rules the code enforces
 
@@ -49,12 +60,17 @@ The database tests create a temporary `NabdTest_…` database on `.\SQLEXPRESS` 
 - **AI text waits for a doctor.** `ConversationReview.ResponseForPatient` is empty until a decision. After an edit it contains only the doctor's text.
 - **No double booking.** A filtered unique index refuses a second live booking for the same doctor and start time.
 - **Two doctors cannot decide the same case.** The second save fails on `RowVersion`.
+- **Email codes are hard to abuse.** A code works only with the `challengeId` given to the person who asked, allows five guesses, lasts 10 minutes, and is limited to five emails an hour.
+- **Sign-in does not reveal who has an account.** Unknown address, wrong password and locked account all get the same answer.
+- **Access ends at once.** Every request checks that the user and clinic are active and the password has not changed.
+- **A stolen refresh token is noticed.** Using an old one again ends the session for both sides.
+- **Handlers read through `AccessRules`.** A record the user may not see looks the same as one that does not exist.
 
 Save related changes in one `SaveChangesAsync`. Domain events are sent after the save and are only for live updates and alerts.
 
 ## Configuration
 
-Secrets go in user-secrets or environment variables, never in `appsettings.json`. In environment variables, replace `:` with `__`. Only the first key is used in Phase 1.
+Secrets go in user-secrets or environment variables, never in `appsettings.json`. In environment variables, replace `:` with `__`.
 
 | Key | Secret | Phase | Purpose |
 |---|---|---|---|
@@ -63,7 +79,9 @@ Secrets go in user-secrets or environment variables, never in `appsettings.json`
 | `Jwt:Issuer`, `Jwt:Audience`, `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | No | 2 | Access tokens |
 | `GmailOtp:Username`, `GmailOtp:AppPassword` | Yes | 2 | Gmail account and its app password |
 | `GmailOtp:Host`, `GmailOtp:Port`, `GmailOtp:SenderName` | No | 2 | SMTP |
-| `Cors:AllowedOrigins` | No | 2 | Frontend addresses |
+| `Cors:AllowedOrigins` | No | 2 | Frontend addresses. The refresh cookie needs the frontend and API on the same site, such as `app.example.com` and `api.example.com` |
+| `Clinic:DefaultSlug` | No | 2 | Clinic used when a visitor sends no `X-NABD-Clinic` header |
+| `RateLimit:AuthPerMinute` | No | 2 | Sign-in requests per IP address, 30 by default |
 | `Paymob:SecretKey`, `Paymob:HmacSecret` | Yes | 3 | API calls and HMAC-SHA512 callback checks |
 | `Paymob:PublicKey`, `Paymob:BaseUrl`, `Paymob:IntegrationIds`, `Paymob:CallbackUrl` | No | 3 | Checkout |
 | `N8n:WebhookSecret` | Yes | 4 | `X-NABD-Webhook-Secret`, in both directions |

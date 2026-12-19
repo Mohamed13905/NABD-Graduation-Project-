@@ -20,7 +20,8 @@ namespace Nabd.Infrastructure.Persistence;
 /// With no clinic set, queries return nothing and writes fail.
 /// </summary>
 public sealed class NabdDbContext(
-    DbContextOptions<NabdDbContext> options, ITenantContext tenant, TimeProvider clock, IDomainEventDispatcher events) : DbContext(options)
+    DbContextOptions<NabdDbContext> options, ITenantContext tenant, TimeProvider clock, IDomainEventDispatcher events)
+    : DbContext(options), INabdDb
 {
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<ProcessedWebhook> ProcessedWebhooks => Set<ProcessedWebhook>();

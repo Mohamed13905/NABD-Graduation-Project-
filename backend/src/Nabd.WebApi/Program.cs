@@ -1,18 +1,112 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.OpenApi.Models;
 using Nabd.Application;
+using Nabd.Domain.Common;
 using Nabd.Infrastructure;
 using Nabd.Infrastructure.Persistence;
+using Nabd.WebApi;
 
 var builder = WebApplication.CreateBuilder(args);
+var services = builder.Services;
 
-builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks().AddDbContextCheck<NabdDbContext>();
+services.AddApplication();
+services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+services.AddHttpContextAccessor();
+services.AddScoped<ICurrentUser, CurrentUser>();
+services.AddAuthorization(Policies.Configure);
+services.AddProblemDetails();
+services.AddExceptionHandler<ExceptionHandler>();
+services.AddHealthChecks().AddDbContextCheck<NabdDbContext>();
+services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
+
+// Enums are snake case in JSON. Numbers are refused, so an unknown value cannot slip in.
+var enums = new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false);
+services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(enums);
+    o.SerializerOptions.Converters.Add(new ShortTimeConverter());
+});
+services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(o => o.JsonSerializerOptions.Converters.Add(enums));
+
+services.AddCors(o => o.AddDefaultPolicy(p => p
+    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
+services.AddRateLimiter(o =>
+{
+    var perMinute = builder.Configuration.GetValue("RateLimit:AuthPerMinute", 30);
+    o.AddPolicy(AuthEndpoints.RateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1) }));
+    o.OnRejected = async (context, _) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await Error.TooManyRequests("rate_limit", "Too many requests. Wait a minute and try again.").ToProblem().ExecuteAsync(context.HttpContext);
+    };
+});
+
+services.AddEndpointsApiExplorer();
+services.AddSwaggerGen(o =>
+{
+    o.SwaggerDoc("v1", new() { Title = "NABD API", Version = "v1" });
+    var bearer = new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT",
+        Description = "Paste the accessToken from /api/auth/login.",
+        Reference = new() { Type = ReferenceType.SecurityScheme, Id = "Bearer" },
+    };
+    o.AddSecurityDefinition("Bearer", bearer);
+    o.AddSecurityRequirement(new() { [bearer] = [] });
+});
 
 var app = builder.Build();
 
+if (args is ["seed", var adminEmail])
+{
+    var email = Email.Create(adminEmail);
+    if (email.IsFailure)
+    {
+        Console.Error.WriteLine(email.Error.Message);
+        return 1;
+    }
+
+    Console.WriteLine(await FirstClinic.CreateAsync(app.Services, email.Value, default)
+        ? $"Created the clinic \"{FirstClinic.Slug}\". Start the API and use forgot-password with this email to set the admin's password."
+        : $"The clinic \"{FirstClinic.Slug}\" already exists. Nothing was changed.");
+    return 0;
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.MapHealthChecks("/health");
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+else
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+app.UseRouting();
+app.UseCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseMiddleware<ClinicMiddleware>();
+app.UseAuthorization();
+
+app.MapHealthChecks("/health").AllowAnonymous();
+var api = app.MapGroup("/api");
+api.MapAuth();
+api.MapClinic();
+api.MapAdmin();
 
 app.Run();
+return 0;
+
+/// <summary>Visible to the tests.</summary>
+public partial class Program;

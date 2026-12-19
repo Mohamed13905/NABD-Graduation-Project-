@@ -62,8 +62,10 @@ public class RuleTests
         for (var i = 0; i < OtpCode.MaxAttempts; i++) Fails(guessed.Verify(Wrong, Now), "otp.invalid");
         Fails(guessed.Verify(Right, Now), "otp.invalid");
 
-        Assert.False(guessed.CanResend(Now.AddSeconds(59)));
-        Assert.True(guessed.CanResend(Now.AddSeconds(60)));
+        Assert.False(guessed.TryRenew("new", Now.AddSeconds(59)));
+        Assert.True(guessed.TryRenew("hash", Now.AddSeconds(60)));
+        Assert.True(guessed.Verify(Right, Now.AddSeconds(61)).IsSuccess);
+        Assert.False(guessed.TryRenew("hash", Now.AddMinutes(5)));
     }
 
     [Fact]
@@ -83,7 +85,7 @@ public class RuleTests
     [Fact]
     public void Refresh_token_works_once()
     {
-        var token = RefreshToken.Issue(Guid.NewGuid(), "a", Now.AddDays(7));
+        var token = RefreshToken.Issue(User.Register(Email.Create("p@example.com").Value, Text("P"), "hash", UserRole.Patient), "a", Now.AddDays(7));
         var next = token.Rotate("b", Now.AddDays(7), Now).Value;
         Assert.Equal(token.FamilyId, next.FamilyId);
         Assert.Equal(next.Id, token.ReplacedById);

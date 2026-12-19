@@ -3,6 +3,7 @@
     <UserSecretsId>nabd-webapi</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <ProjectReference Include="..\Nabd.Infrastructure\Nabd.Infrastructure.csproj" />
   </ItemGroup>

@@ -26,6 +26,14 @@ public sealed class Patient : TenantAggregate
         return new Patient { UserId = userId, Name = name, DateOfBirth = dateOfBirth, Gender = gender };
     }
 
+    /// <summary>Replaces the details of a sign-up that was never confirmed.</summary>
+    public Result ReplaceRegistration(LocalizedText name, DateOnly dateOfBirth, Gender gender, DateOnly today)
+    {
+        if (!IsBirthDate(dateOfBirth, today)) return Error.Validation("patient.birth_date", "Enter a valid date of birth.");
+        (Name, DateOfBirth, Gender) = (name, dateOfBirth, gender);
+        return Result.Success();
+    }
+
     public Result UpdateProfile(LocalizedText name, DateOnly dateOfBirth, PhoneNumber? phone, string? area, string? bloodType, DateOnly today)
     {
         if (!IsBirthDate(dateOfBirth, today)) return Error.Validation("patient.birth_date", "Enter a valid date of birth.");
@@ -45,6 +53,14 @@ public sealed class Patient : TenantAggregate
         var condition = new PatientCondition(Id, kind, clean, Text.Clean(notes));
         _conditions.Add(condition);
         return condition;
+    }
+
+    /// <summary>Makes the list of one kind match these names. Existing entries keep their notes.</summary>
+    public void SetConditions(ConditionKind kind, IEnumerable<string> names)
+    {
+        var wanted = names.Select(Text.Clean).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _conditions.RemoveAll(c => c.Kind == kind && !wanted.Contains(c.Name));
+        foreach (var name in wanted) AddCondition(kind, name, null);
     }
 
     public Result RemoveCondition(Guid conditionId) =>
