@@ -1,0 +1,289 @@
+// Shapes follow docs/contracts/api.md. The backend replaces the mock without changing these.
+
+export type Role = 'Patient' | 'Doctor' | 'Admin';
+export type Lang = 'ar' | 'en';
+export type Urgency = 'routine' | 'urgent' | 'emergency';
+
+export interface User {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  email: string;
+  role: Role;
+  patientId?: string;
+  doctorId?: string;
+}
+
+export interface Specialty {
+  key: string;
+  nameEn: string;
+  nameAr: string;
+  descriptionEn: string;
+  descriptionAr: string;
+  icon: string;
+  isActive: boolean;
+  isBookable: boolean;
+  aiEnabled: boolean;
+}
+
+export interface Branch {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  addressEn: string;
+  addressAr: string;
+  phone: string;
+  isActive: boolean;
+}
+
+export interface Doctor {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  titleEn: string;
+  titleAr: string;
+  bioEn: string;
+  bioAr: string;
+  specialtyKey: string;
+  fee: number;
+  years: number;
+  /** 0 = Sunday ... 6 = Saturday */
+  weekdays: number[];
+  isActive: boolean;
+}
+
+export interface Slot {
+  startsAt: string;
+  available: boolean;
+}
+
+export type AppointmentStatus = 'Held' | 'Confirmed' | 'Cancelled' | 'Attended' | 'NoShow';
+
+export interface Appointment {
+  id: string;
+  patientId: string;
+  patientNameEn: string;
+  patientNameAr: string;
+  doctorId: string;
+  branchId: string;
+  startsAt: string;
+  status: AppointmentStatus;
+  fee: number;
+  holdExpiresAt?: string;
+}
+
+export type PaymentMethod = 'card' | 'wallet' | 'kiosk';
+
+export interface Payment {
+  id: string;
+  appointmentId: string;
+  amount: number;
+  method: PaymentMethod;
+  status: 'Pending' | 'Paid' | 'Failed';
+}
+
+export interface Attachment {
+  id: string;
+  name: string;
+  kind: 'image' | 'voice' | 'video' | 'file';
+  url?: string;
+  durationSec?: number;
+}
+
+export interface TriageMessage {
+  id: string;
+  role: 'patient' | 'assistant';
+  kind: 'message' | 'question' | 'emergency' | 'notice';
+  text: string;
+  at: string;
+  attachment?: Attachment;
+}
+
+export interface Conversation {
+  id: string;
+  patientId: string;
+  specialtyKey: string;
+  status: 'Open' | 'Submitted' | 'EmergencyLocked';
+  isComplete: boolean;
+  caseId?: string;
+  createdAt: string;
+  messages: TriageMessage[];
+}
+
+export type CaseState =
+  | 'PendingReview'
+  | 'InReview'
+  | 'Approved'
+  | 'ApprovedWithEdits'
+  | 'AppointmentRequested'
+  | 'Rejected';
+
+export interface AuditEntry {
+  at: string;
+  actorId: string;
+  action: string;
+}
+
+/** Doctor-only view. Never returned to patients. */
+export interface ReviewCase {
+  id: string;
+  kind: 'Triage' | 'Upload';
+  conversationId?: string;
+  patientId: string;
+  patientNameEn: string;
+  patientNameAr: string;
+  specialtyKey: string;
+  state: CaseState;
+  urgency: Urgency;
+  createdAt: string;
+  summary: string;
+  draft: string;
+  sources: { specialty: string; fileName: string; excerpt: string }[];
+  messages: TriageMessage[];
+  attachments: Attachment[];
+  releasedText?: string;
+  rejectReason?: string;
+  claimedBy?: string;
+  acknowledgedAt?: string;
+  rowVersion: number;
+  audit: AuditEntry[];
+}
+
+export interface PatientCase {
+  id: string;
+  kind: ReviewCase['kind'];
+  conversationId?: string;
+  specialtyKey: string;
+  state: CaseState;
+  createdAt: string;
+  isEmergency: boolean;
+  releasedText?: string;
+}
+
+export interface PatientRecord {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  email: string;
+  phone: string;
+  dob: string;
+  gender: 'm' | 'f';
+  area: string;
+  bloodType: string;
+  allergies: string[];
+  chronic: string[];
+  insurance?: { providerEn: string; providerAr: string; policyNumber: string; coveragePercent: number; validUntil: string };
+}
+
+export interface Medication {
+  name: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions: string;
+}
+
+export interface OrderedTest {
+  name: string;
+  kind: 'lab' | 'radiology';
+}
+
+export interface Visit {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  date: string;
+  diagnosisEn: string;
+  diagnosisAr: string;
+  notes: string;
+  medications: Medication[];
+  tests: OrderedTest[];
+}
+
+export interface PatientDocument {
+  id: string;
+  patientId: string;
+  createdAt: string;
+  attachment: Attachment;
+}
+
+export interface QueueEntry {
+  id: string;
+  number: number;
+  doctorId: string;
+  patientId?: string;
+  patientNameEn: string;
+  patientNameAr: string;
+  status: 'Waiting' | 'InConsultation' | 'Done';
+}
+
+export interface DirectMessage {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  from: 'Patient' | 'Doctor';
+  text: string;
+  at: string;
+  attachment?: Attachment;
+}
+
+export interface MessageThread {
+  patientId: string;
+  doctorId: string;
+  messages: DirectMessage[];
+}
+
+export interface Article {
+  id: string;
+  titleEn: string;
+  titleAr: string;
+  bodyEn: string;
+  bodyAr: string;
+  /** null = general preventive care */
+  specialtyKey: string | null;
+  authorId: string;
+  createdAt: string;
+}
+
+export interface Exercise {
+  key: string;
+  nameEn: string;
+  nameAr: string;
+}
+
+export interface ExercisePrescription {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  exerciseKey: string;
+  sets: number;
+  reps: number;
+}
+
+export interface PhysioSession {
+  id: string;
+  patientId: string;
+  exerciseKey: string;
+  completedAt: string;
+  setsDone: number;
+  painLevel: number;
+  confirmedAt?: string;
+}
+
+export interface DayStats {
+  date: string;
+  total: number;
+  attended: number;
+  noShow: number;
+  cancelled: number;
+  revenue: number;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}

@@ -38,7 +38,7 @@ npm-debug.log*
 /rag/knowledge/**/*.pdf
 
 # Tools and OS
-.claude/settings.local.json
+.claude/
 .idea/
 .vscode/*
 !.vscode/extensions.json

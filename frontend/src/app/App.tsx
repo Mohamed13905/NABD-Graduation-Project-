@@ -1,0 +1,75 @@
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, Route, Routes } from 'react-router-dom';
+import { api } from '../api';
+import { PageTitle, ToastHost } from '../components/ui';
+import { AdminArea } from '../features/admin/AdminArea';
+import { ForgotPage, LoginPage, RegisterPage } from '../features/auth/AuthPages';
+import { AppointmentsPage } from '../features/booking/AppointmentsPage';
+import { BookingPage } from '../features/booking/BookingPage';
+import { CheckoutPage } from '../features/booking/CheckoutPage';
+import { HomePage } from '../features/home/HomePage';
+import { MessagesPage } from '../features/messages/MessagesPage';
+import { PatientPhysioPage } from '../features/physio/PatientPhysioPage';
+import { PatientQueuePage } from '../features/queue/QueuePages';
+import { InsurancePage, ProfilePage } from '../features/records/ProfilePage';
+import { RecordsPage } from '../features/records/RecordsPage';
+import { UploadsPage } from '../features/records/UploadsPage';
+import { DoctorArea } from '../features/review/DoctorArea';
+import { TriagePage } from '../features/triage/TriagePage';
+import { useLang } from '../i18n';
+import { AuthProvider, RequireRole } from './auth';
+import { Layout } from './Layout';
+
+/** Refreshes open screens when data changes. SignalR takes this over with the real backend. */
+function LiveUpdates() {
+  const qc = useQueryClient();
+  useEffect(() => { const stop = api.subscribe(() => void qc.invalidateQueries()); return () => void stop(); }, [qc]);
+  return null;
+}
+
+function NotFound() {
+  const { t } = useLang();
+  return (
+    <div className="container py-5 text-center">
+      <PageTitle lead={t('Check the address, or go back to the home page.')}>{t('Page not found')}</PageTitle>
+      <Link className="btn btn-primary" to="/">{t('Home')}</Link>
+    </div>
+  );
+}
+
+const patient = (page: JSX.Element) => <RequireRole role="Patient">{page}</RequireRole>;
+
+export function App() {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 5_000 } } }));
+  return (
+    <QueryClientProvider client={client}>
+      <LiveUpdates />
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPage />} />
+          <Route element={<Layout />}>
+            <Route index element={<HomePage />} />
+            <Route path="book" element={patient(<BookingPage />)} />
+            <Route path="checkout/:id" element={patient(<CheckoutPage />)} />
+            <Route path="appointments" element={patient(<AppointmentsPage />)} />
+            <Route path="queue" element={patient(<PatientQueuePage />)} />
+            <Route path="records" element={patient(<RecordsPage />)} />
+            <Route path="uploads" element={patient(<UploadsPage />)} />
+            <Route path="messages" element={patient(<MessagesPage />)} />
+            <Route path="triage" element={patient(<TriagePage />)} />
+            <Route path="physio" element={patient(<PatientPhysioPage />)} />
+            <Route path="profile" element={patient(<ProfilePage />)} />
+            <Route path="insurance" element={patient(<InsurancePage />)} />
+            <Route path="doctor/*" element={<RequireRole role="Doctor"><DoctorArea /></RequireRole>} />
+            <Route path="admin/*" element={<RequireRole role="Admin"><AdminArea /></RequireRole>} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
+      <ToastHost />
+    </QueryClientProvider>
+  );
+}

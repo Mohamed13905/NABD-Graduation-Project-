@@ -1,0 +1,111 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { api } from '../api';
+import { DEMO_PASSWORD } from '../api/mock/seed';
+import { resetStore } from '../api/mock/store';
+import { clock } from '../components/duration';
+import { telHref, whatsappHref } from '../features/auth/validation';
+import { ageOf } from '../features/records/PatientsPages';
+import i18n from '../i18n';
+import { App } from './App';
+import { PrefsProvider } from './prefs';
+
+async function open(path: string, as?: string, lang: 'ar' | 'en' = 'en') {
+  localStorage.setItem('nabd.lang', lang);
+  if (as) await api.login(`${as}@nabd.test`, DEMO_PASSWORD);
+  await i18n.changeLanguage(lang);
+  render(<PrefsProvider><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></PrefsProvider>);
+  // jsdom does not load stylesheets, so finish the load by hand.
+  await waitFor(() => document.querySelector<HTMLLinkElement>('link[rel=stylesheet]')!.dispatchEvent(new Event('load')));
+  return userEvent.setup();
+}
+
+beforeEach(async () => { localStorage.clear(); await resetStore(); });
+
+describe('every page opens', () => {
+  it.each<[string, string?]>([
+    ['/', undefined], ['/login', undefined], ['/register', undefined], ['/forgot-password', undefined], ['/nowhere', undefined],
+    ...['/book', '/appointments', '/queue', '/records', '/uploads', '/messages', '/triage', '/physio', '/profile', '/insurance'].map((p): [string, string] => [p, 'patient']),
+    ...['overview', 'review', 'review/c-demo1', 'queue', 'patients', 'patients/p2', 'prescriptions?patient=p2', 'messages', 'articles'].map((p): [string, string] => [`/doctor/${p}`, 'sara']),
+    ['/doctor/exercises', 'mariam'],
+    ...['appointments', 'emergencies', 'doctors', 'clinic', 'analytics', 'powerbi'].map((p): [string, string] => [`/admin/${p}`, 'admin']),
+  ])('%s', async (path, as) => {
+    await open(path, as, 'ar');
+    expect((await screen.findAllByRole('heading', { level: 1 })).length).toBeGreaterThan(0);
+    await waitFor(() => expect(document.querySelector('.spinner-border')).toBeNull());
+    expect(document.querySelector('main .alert-danger')).toBeNull();
+    expect(document.documentElement.dir).toBe('rtl');
+  });
+});
+
+it('sends visitors to sign in, and keeps roles apart', async () => {
+  await open('/appointments');
+  expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+});
+
+it('keeps a patient out of the doctor area', async () => {
+  await open('/doctor/review', 'patient');
+  expect(await screen.findByRole('heading', { name: 'Your health is our priority' })).toBeInTheDocument();
+});
+
+it('lets a patient reset a password', async () => {
+  const user = await open('/forgot-password');
+  await user.type(await screen.findByLabelText('Email'), 'patient@nabd.test');
+  await user.click(screen.getByRole('button', { name: 'Send code' }));
+  await user.type(await screen.findByLabelText('6-digit code'), '123456');
+  await user.type(screen.getByLabelText('New password'), 'Another12');
+  await user.click(screen.getByRole('button', { name: 'Change password' }));
+  expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+});
+
+it('books and pays', async () => {
+  const user = await open('/book?doctor=d2', 'patient');
+  await user.click(await screen.findByRole('button', { name: /Maadi Branch/ }));
+  const times = await screen.findByRole('group', { name: 'Time' }).catch(async () => {
+    await user.click(within(screen.getByRole('group', { name: 'Day' })).getAllByRole('button')[1]);
+    return screen.findByRole('group', { name: 'Time' });
+  });
+  await user.click(within(times).getAllByRole('button').find((b) => !(b as HTMLButtonElement).disabled)!);
+  await user.click(screen.getByRole('button', { name: 'Hold this time and continue' }));
+  await user.click(await screen.findByRole('button', { name: /Continue to pay/ }));
+  await user.click(await screen.findByRole('button', { name: 'Simulate successful payment' }));
+  expect(await screen.findByRole('heading', { name: 'Booking confirmed' })).toBeInTheDocument();
+});
+
+it('stops the chat on a red flag and offers a call', async () => {
+  const user = await open('/triage', 'patient');
+  await user.click(await screen.findByRole('checkbox'));
+  await user.click(await screen.findByRole('button', { name: 'ENT' }));
+  await user.type(await screen.findByRole('textbox'), 'I have chest pain{Enter}');
+  const alert = await screen.findByRole('alert');
+  expect(within(alert).getByRole('link', { name: 'Call 123' })).toHaveAttribute('href', 'tel:123');
+  expect(screen.queryByRole('textbox')).toBeNull();
+});
+
+it('lets a doctor edit and release a case', async () => {
+  const user = await open('/doctor/review/c-demo1', 'sara');
+  await user.click(await screen.findByRole('button', { name: 'Start review' }));
+  await user.click(await screen.findByRole('button', { name: 'Edit' }));
+  const box = screen.getByLabelText('Text the patient will receive');
+  await user.clear(box);
+  await user.type(box, 'Please test your blood sugar.');
+  await user.click(screen.getByRole('button', { name: 'Release to patient' }));
+  expect(await screen.findByText('Approved with edits')).toBeInTheDocument();
+  expect(screen.getByText('Please test your blood sugar.')).toBeInTheDocument();
+});
+
+it('shows an unanswered emergency as overdue until someone responds', async () => {
+  const user = await open('/admin/emergencies', 'admin');
+  expect(await screen.findByText(/No response for over 5 minutes/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'I’m responding' }));
+  await waitFor(() => expect(screen.queryByText('Emergency cases waiting for a response')).toBeNull());
+});
+
+it('formats durations, ages and phone links', () => {
+  expect(clock(75)).toBe('1:15');
+  expect(ageOf('2000-06-15', new Date('2026-06-14T12:00'))).toBe(25);
+  expect(telHref('+20 2 5550 0001')).toBe('tel:+20255500001');
+  expect(whatsappHref('+20 2 5550 0001', 'hi')).toBe('https://wa.me/20255500001?text=hi');
+});

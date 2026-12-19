@@ -11,7 +11,7 @@ Draft v0, derived from the existing screens. **The detailed backend specificatio
 | Area | Endpoints |
 |---|---|
 | Auth | `POST /auth/register`, `/auth/verify-otp`, `/auth/resend-otp`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password` |
-| Catalogue | `GET /specialties`, `/branches`, `/doctors?specialtyKey=`, `/doctors/{id}/slots?branchId=&date=` |
+| Catalogue | `GET /specialties`, `/branches`, `/doctors?specialtyKey=`, `/doctors/{id}/dates` (working days with a free time), `/doctors/{id}/slots?branchId=&date=` |
 | Appointments | `POST /appointments/hold`, `GET /appointments/mine`, `POST /appointments/{id}/reschedule`, `/appointments/{id}/cancel` |
 | Payments | `POST /payments/checkout`, `GET /payments/{id}`, `POST /payments/paymob/webhook` |
 | Triage | `POST /triage/conversations`, `GET /triage/conversations`, `POST /triage/conversations/{id}/messages`, `/triage/conversations/{id}/attachments`, `/triage/conversations/{id}/submit` |
