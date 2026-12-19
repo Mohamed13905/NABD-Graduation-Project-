@@ -1,2 +1,26 @@
-# NABD-Graduation-Project-
-A Hospital Management System designed to streamline hospital operations, manage patient records, and simplify appointment scheduling.
+# NABD (نبض)
+
+A clinic platform with appointment booking, patient records, AI-assisted triage and doctor review. Graduation project.
+
+| Folder | Contents |
+|---|---|
+| `backend/` | ASP.NET Core 8 Web API: Clean Architecture, CQRS, EF Core, SQL Server, SignalR |
+| `frontend/` | React with Bootstrap 5, Arabic-first RTL |
+| `rag/` | n8n workflows using Google Gemini and Qdrant, isolated per specialty |
+| `docs/` | [Plan](docs/PLAN.md) and [contracts](docs/contracts) between the parts |
+
+**Status:** repository setup. The application code is not in place yet; see the milestones in the plan.
+
+## Safety
+
+- NABD does not diagnose. AI assessments are drafts, hidden from patients until a doctor releases them.
+- In an emergency in Egypt, call 123.
+- Demo software. Do not enter real patient data.
+
+## Secrets
+
+Never commit API keys, connection strings or `.env` files. Backend secrets go in .NET user-secrets. Gemini, Qdrant and Google credentials stay in n8n's credential store.
+
+## License
+
+[MIT](LICENSE)

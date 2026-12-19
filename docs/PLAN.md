@@ -1,0 +1,230 @@
+# NABD monorepo implementation plan
+
+## Context
+
+NABD is a graduation project: a clinic platform with booking, records, AI triage and doctor review. Three parts must become one working system in one repo.
+
+| Part | What exists today | Target |
+|---|---|---|
+| `backend/` | Empty | ASP.NET Core 8 API, built from scratch |
+| `frontend/` | `NABD_Last_Version.html`: one 529-line file, React 18 + htm + Tailwind from CDNs, all data hardcoded | Vite + React + Bootstrap 5, Arabic-first RTL, Tajawal, real API |
+| `rag/` | `Final_RAG_2.json`: 70+ node n8n workflow run over Telegram, diabetes and blood pressure only | Webhook-driven workflows called by the backend, isolated per specialty |
+| GitHub `main` | One commit: README, MIT LICENSE, Python `.gitignore` | Milestone commits pushed to `main` |
+
+**Decisions you made:** backend from scratch; stay on .NET 8; keep the physiotherapy screens without AI tracking; n8n Cloud and Qdrant Cloud; push directly to `main`; commit as `Mohamed13905`.
+
+**Backend prompt:** you are sending a detailed one after this plan. The backend section is the baseline derived from your frontend and workflow. Your prompt wins wherever they differ. I will list the differences before writing backend code. Milestones 0 and 1 do not depend on it.
+
+## First step after approval: two copies of this plan
+
+1. **Navigable page:** publish this plan as a private Claude artifact with a section menu, milestone tracker and Arabic-friendly layout. Only you can open it until you share it.
+2. **Markdown copy:** save it as `docs/PLAN.md`. This is the copy I follow during implementation, and it goes into the repo with milestone 0.
+3. **Then stop.** I give you the link and wait for your go-ahead. Until then: no Git setup, no sign-in removal, no code, no push.
+
+The Markdown file is the source of truth. When a milestone finishes or the plan changes, I update it first, then the page.
+
+The repo is public, so `docs/PLAN.md` leaves out machine-specific account details. The private page keeps the full plan.
+
+## Findings that shape the work
+
+**RAG (`rag/Final_RAG_2.json`)**
+- No isolation: every document goes into one Qdrant collection (`moVDB`), with no specialty field or filter.
+- AI assessments go straight to the patient. The doctor only sees a summary after the patient ends the chat.
+- One hardcoded doctor. Pending actions are stored per doctor, so a second case overwrites the first.
+- Emergency handling is only an instruction in the prompt. Nothing enforces it or alerts anyone.
+- `metadataPayloadKey` is set to the file name, so metadata is stored under a different key per file.
+- The prompt contradicts itself on language: "always both" and "never both".
+- It contains a doctor's Telegram chat ID and Google Drive/Sheet IDs. **The repo is public, so the raw export must not be committed.**
+
+**Frontend (`frontend/NABD_Last_Version.html`)**
+- Specialties are hardcoded in four places (`SP`, `SPECIALTY_KEYS`, `SPI`, `CATS`) and referenced by array index.
+- Triage replies are three canned questions in rotation. The red-flag check is one regex covering chest pain and breathing.
+- Cases are always filed under the first demo patient (`PTS[0]`), not the signed-in one.
+- Login accepts anything and lets the user choose their own role.
+- The demo profile has a mobile number that may be real. I will replace it before committing.
+
+**GitHub `.gitignore`** is a Python template that ignores `lib/`, which would silently drop `frontend/src/lib`. It gets replaced.
+
+## Architecture
+
+```
+React SPA ──REST + SignalR──> ASP.NET Core 8 API ──> SQL Server
+                                │   │   └──> Gmail SMTP (OTP)
+                                │   └──────> Paymob <──webhook── Paymob
+                                └──HTTPS + secret header──> n8n Cloud ──> Gemini, Qdrant Cloud
+```
+
+- **The backend owns all state**: conversations, cases, review status, escalation. n8n is stateless and receives recent history with each call.
+- **The browser never calls n8n, Gemini or Qdrant.**
+- n8n replies in the same HTTP response, so n8n Cloud never needs to reach your local machine.
+
+## Repository layout
+
+```
+NABD/
+├─ .gitignore  .gitattributes  README.md  LICENSE
+├─ docs/        PLAN.md, contracts (REST, SignalR, RAG), setup guide
+├─ backend/     Nabd.sln, src/{Domain,Application,Infrastructure,Api}, tests/
+├─ frontend/    Vite app
+└─ rag/         workflows/, prompts/, knowledge/manifest.json, tests/
+```
+
+## Backend (baseline, pending your prompt)
+
+**Layers**
+- `Nabd.Domain`: entities, enums, state rules. No dependencies.
+- `Nabd.Application`: CQRS handlers (MediatR), FluentValidation, interfaces.
+- `Nabd.Infrastructure`: EF Core, Identity, Paymob, Gmail, RAG client, file storage, background jobs.
+- `Nabd.Api`: controllers, SignalR hubs, auth, rate limiting, ProblemDetails, Swagger.
+
+Pin MediatR to 12.x, because later versions need a commercial licence. Update the SDK from 8.0.101 to the final 8.0 patch.
+
+**Modules**
+
+| Module | Main contents |
+|---|---|
+| Auth | ASP.NET Identity, JWT + rotating refresh tokens, roles Patient/Doctor/Admin set by the server. Gmail OTP for sign-up and password reset: hashed, 10-minute expiry, attempt limit, resend cooldown |
+| Catalogue | `Specialty` (stable key, Arabic/English names, icon, active, AI enabled), branches, doctors, schedules |
+| Appointments | 10-minute slot hold, reschedule, cancel. A filtered unique index prevents double booking |
+| Payments | Paymob hosted checkout; HMAC-verified, idempotent webhook. **Only the webhook confirms a booking.** Card data never touches NABD |
+| Triage | Conversations, messages, attachments, RAG client with timeout and fallback |
+| Cases | Doctor review queue, state machine, audit trail |
+| Records | Profile, visits, prescriptions, lab/radiology uploads, insurance (read-only) |
+| Physiotherapy | Exercises, prescriptions, session logs, therapist review. Opens only with a confirmed physiotherapy booking |
+| Content and admin | Articles, live queue, doctor messages, statistics, Power BI URL |
+
+**SignalR:** `/hubs/queue` (live queue), `/hubs/cases` (review and emergency alerts), `/hubs/chat` (patient–doctor messages). Groups are joined on the server by role and specialty.
+
+**Access rules:** patients see only their own data; doctors see cases in their own specialty. Uploads are checked by type and size and served through authorised endpoints.
+
+## Triage, review and escalation
+
+**What patients see:** intake questions and emergency advice appear immediately. AI assessments stay hidden until a doctor releases them, as your UI text already promises.
+
+**Review states**
+
+| State | Reached by | Patient sees |
+|---|---|---|
+| `PendingReview` | Case sent, or emergency auto-created | "Awaiting doctor" |
+| `InReview` | Doctor claims the case | "Awaiting doctor" |
+| `Approved` | Doctor confirms the draft | The draft |
+| `ApprovedWithEdits` | Doctor edits, then releases | The edited text only |
+| `AppointmentRequested` | Doctor asks for a visit | A pre-filled booking link |
+| `Rejected` | Doctor rejects, with an internal reason | A neutral message to book or contact the clinic |
+
+The middle three release actions match Final_RAG's confirm, edit and booking buttons. The original AI draft is always kept for audit. A row version stops two doctors acting on the same case.
+
+**Escalation**
+1. The backend checks every message against Arabic and English red-flag rules **before** calling n8n, so it works when n8n is down.
+2. Gemini also returns an urgency level. The higher of the two wins, and urgency is never lowered automatically.
+3. `Emergency`: show "call 123" at once, stop AI replies, create a top-priority case, and alert that specialty's doctors and admins over SignalR.
+4. If nobody acknowledges within 5 minutes (configurable), admins are alerted again and emailed. The email has no medical details.
+
+The red-flag list and wording need sign-off from a clinician before real patients use this.
+
+## RAG (n8n Cloud, Gemini, Qdrant Cloud)
+
+Final_RAG is split into three workflows with no Telegram nodes:
+
+1. **`nabd-triage-chat`**: authenticated webhook → validate → transcribe voice or describe image → retrieve → Gemini with structured output → validate → respond.
+2. **`nabd-case-summary`**: reuses the existing Arabic doctor-summary prompt and returns the summary plus a draft assessment.
+3. **`nabd-ingestion`**: reuses the Drive → extract → Arabic clean-up → embed flow, with one Drive folder per specialty.
+
+**Reused:** `Clean PDF Text`, the new-file check, the Gemini image and transcription nodes, the summary prompt, and the safety sections of the agent prompt.
+**Removed:** all Telegram nodes, workflow static data, Simple Memory, the `MEMORY` table and the hardcoded doctor ID.
+
+**Per-specialty isolation, enforced at four points**
+1. One Qdrant collection per specialty, such as `nabd_internal_medicine`.
+2. The collection comes from an allowlist keyed by the backend's `specialtyKey`. Neither the patient nor the model can choose it. Unknown keys are rejected.
+3. Retrieval is a fixed step, not an optional AI tool. Any passage whose `specialty` differs from the request is dropped and logged.
+4. The backend checks that every returned source belongs to the requested specialty, and discards the reply if not.
+
+A conversation's specialty cannot change; switching starts a new one.
+
+**Request:** `conversationId`, `specialtyKey`, `language`, `history[]`, `message`, optional media.
+**Response:** `reply`, `kind` (question/assessment/out_of_scope/no_knowledge), `urgency`, `sources[]`, `isComplete`.
+
+- No names, phones or emails are sent, only a random conversation ID.
+- The current diabetes and blood pressure PDFs go to `internal_medicine`. The others have no documents yet, so they collect symptoms, pass the case to a doctor and make no medical claims.
+- Documents are re-embedded into new collections with the same pinned model for ingestion and search. `moVDB` is left untouched.
+- Images and voice notes are analysed. Video and PDF files are attached for the doctor only, because the current workflow reads only a video's thumbnail.
+
+## Frontend
+
+**Stack:** Vite, React 18, TypeScript, Bootstrap 5 RTL build, self-hosted Tajawal, React Router, TanStack Query, i18next, SignalR client, lucide-react. Arabic is the default and English stays available. Brand colours (`#0B8FAC`, `#7BC1B7`, `#D2EBE7`) become Bootstrap variables, and dark mode uses Bootstrap's own theme switch.
+
+**Structure:** `src/{app,api,i18n,styles,components}` and `src/features/{auth,home,booking,triage,review,records,queue,physio,messages,articles,admin}`. Each existing screen is ported into its feature folder with its Arabic text kept.
+
+**UI fixes found in the current file**
+- **Reset password** button can never be enabled, and **Call** links lose their digits. Both come from doubled backslashes in regular expressions.
+- Chat history drawer and the NABD AI button are pinned left, which is wrong in RTL. The login page is forced to LTR.
+- Poppins loads ahead of Tajawal.
+- Greetings always say "Sara" or "Mohamed".
+- The "Edit / Reject" button only rejects, and briefings and lab drafts cannot be edited at all.
+- The doctor's day is titled "Sat 5 Dec" but lists Wed 2 Dec.
+- Recording time shows `0:75` after one minute.
+- Card number fields are removed in favour of Paymob checkout. Payment methods show only what your Paymob account has enabled.
+- The demo role bar and one-click login appear only in development.
+- "Continue with Google" is simulated, so it is hidden.
+- Invented figures (4.9/5 rating, 700+ patients) and testimonials are marked as demo content.
+
+**Main work**
+- **Dynamic specialties:** a single `GET /api/specialties` drives home, booking, triage, articles and admin. An admin change appears without a code edit.
+- **Triage chat:** one screen based on `AIPage` (the older `Chat` component is unused). It gets a fixed emergency banner, a locked emergency state, uploads, voice, retry, and live case status.
+- **Doctor review:** queue sorted by urgency then age, with transcript, sources and attachments, plus claim, approve, edit and release, request appointment, and reject.
+- **Radiology and labs:** upload for doctor review only, with no AI analysis, as today.
+
+## Git and GitHub
+
+**Setup**
+1. `git init -b main`, add the remote, fetch, then check out `origin/main` so your existing commit is kept. **No force push.**
+2. Set the identity **for this repo only**: `Mohamed13905`. Check author and committer on every commit before pushing.
+3. Replace `.gitignore` for .NET, Node and n8n: `bin/ obj/ .vs/ *.user node_modules/ dist/ .env* appsettings.*.local.json uploads/ rag/private/`, while keeping `.env.example`.
+4. Move your two originals out of tracking, unchanged: `rag/private/` (ignored) and `frontend/legacy/` (ignored). Only cleaned versions are committed.
+
+**Secrets:** .NET user-secrets locally, `.env.local` for non-secret frontend settings, and n8n's credential store for Gemini, Qdrant and Google. Every commit is preceded by a scan of staged files for keys, connection strings, chat IDs and Drive IDs.
+
+**Milestones:** each is committed in small steps and pushed to `main` only once its checks pass.
+
+| # | Milestone | Example commit | Needs |
+|---|---|---|---|
+| 0 | Repo setup, contracts | `chore: set up monorepo, gitignore and docs` | Your go-ahead after reading the page |
+| 1 | Frontend port with mock API, UI fixes | `feat(frontend): port UI to React and Bootstrap RTL` | Node.js |
+| 2 | Backend foundation, auth, OTP, catalogue | `feat(backend): add auth, Gmail OTP and specialties` | **Your backend prompt** |
+| 3 | Appointments and Paymob | `feat(backend): add booking holds and Paymob payments` | Paymob test keys |
+| 4 | RAG workflows and isolation | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
+| 5 | Triage, review, escalation end to end | `feat: connect triage, doctor review and escalation` | 2, 4 |
+| 6 | Records, live queue, messages, physiotherapy, admin | `feat: add records, queue, physio and admin` | 2 |
+| 7 | Hardening, demo data, setup guide | `docs: add setup guide and demo data` | All |
+
+I will confirm with you once, before the first push. Approving this plan covers later milestone pushes, unless you want to review each one.
+
+## What you need to provide
+
+- The detailed backend prompt.
+- A GitHub sign-in as `Mohamed13905` when the window opens at the first push.
+- Node.js LTS installed, plus the final .NET 8 SDK patch. SQL Server Express is already running.
+- n8n Cloud, Qdrant Cloud, Gemini, Paymob test and Gmail app-password credentials. **You enter these yourself** in user-secrets and n8n; do not paste them in chat.
+- Approved medical PDFs for each specialty that should give AI answers.
+
+## Risks
+
+- **.NET 8 is out of support** since 10 November 2026. Acceptable for a graduation demo; upgrade before real use. The code will avoid anything that blocks a move to .NET 10.
+- **Patient text goes to Google Gemini.** Patients get a consent notice. Use a paid Gemini tier if real data is ever involved, and check Google's data-use terms first.
+- **Paymob webhooks need a public URL.** Local testing requires a tunnel or a signed test request.
+- **Direct pushes to `main`** have no review step, so the checks below gate every push.
+
+## Verification
+
+| Area | Check |
+|---|---|
+| Backend | `dotnet build` and `dotnet test`: state machine, OTP limits, HMAC, access rules. Integration tests on SQL Server, including two users booking the same slot |
+| Frontend | Type check, lint, unit tests, production build. Browser pass in Arabic and English, light and dark, at mobile and desktop widths |
+| RAG isolation | Load a unique marker passage into each specialty, then query every specialty for every other's marker. **Required result: zero leaks** |
+| Escalation | Arabic and English red-flag set, including with n8n switched off. Every case must raise an alert |
+| Review gate | Call the patient API for an unreleased case and confirm the draft is absent from the response |
+| Payment | Paymob test card; replayed webhook and bad signature must not confirm a booking |
+| Secrets | Scan staged files before each commit and full history before the first push |
+| End to end | Register with OTP → book and pay → triage → doctor edits and releases → patient sees the edited text live |
+
+Independent suites run in parallel to keep checks quick. Anything I cannot test without your credentials will be reported as untested.
