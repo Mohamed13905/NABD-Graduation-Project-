@@ -11,7 +11,7 @@ NABD is a graduation project: a clinic platform with booking, records, AI triage
 | `rag/` | `Final_RAG_2.json`: 70+ node n8n workflow run over Telegram, diabetes and blood pressure only | Webhook-driven workflows called by the backend, isolated per specialty |
 | GitHub `main` | One commit: README, MIT LICENSE, Python `.gitignore` | Milestone commits pushed to `main` |
 
-**Decisions you made:** backend from scratch; stay on .NET 8; keep the physiotherapy screens without AI tracking; n8n Cloud and Qdrant Cloud; push directly to `main`; commit as `Mohamed13905`.
+**Decisions you made:** backend from scratch; stay on .NET 8; keep the physiotherapy screens without AI tracking; n8n Cloud and Qdrant Cloud; push directly to `main`; commit as `mohamedhegag`, with no AI attribution in commit messages.
 
 **Backend prompt:** you are sending a detailed one after this plan. The backend section is the baseline derived from your frontend and workflow. Your prompt wins wherever they differ. I will list the differences before writing backend code. Milestones 0 and 1 do not depend on it.
 
@@ -178,7 +178,7 @@ A conversation's specialty cannot change; switching starts a new one.
 
 **Setup**
 1. `git init -b main`, add the remote, fetch, then check out `origin/main` so your existing commit is kept. **No force push.**
-2. Set the identity **for this repo only**: `Mohamed13905`. Check author and committer on every commit before pushing.
+2. Set the identity **for this repo only**: `mohamedhegag`. Check author and committer on every commit before pushing.
 3. Replace `.gitignore` for .NET, Node and n8n: `bin/ obj/ .vs/ *.user node_modules/ dist/ .env* appsettings.*.local.json uploads/ rag/private/`, while keeping `.env.example`.
 4. Move your two originals out of tracking, unchanged: `rag/private/` (ignored) and `frontend/legacy/` (ignored). Only cleaned versions are committed.
 
@@ -188,7 +188,7 @@ A conversation's specialty cannot change; switching starts a new one.
 
 | # | Milestone | Example commit | Needs |
 |---|---|---|---|
-| 0 | Repo setup, contracts | `chore: set up monorepo, gitignore and docs` | Your go-ahead after reading the page |
+| 0 | Repo setup, contracts (**done**) | `chore: set up monorepo, gitignore and docs` | Nothing |
 | 1 | Frontend port with mock API, UI fixes | `feat(frontend): port UI to React and Bootstrap RTL` | Node.js |
 | 2 | Backend foundation, auth, OTP, catalogue | `feat(backend): add auth, Gmail OTP and specialties` | **Your backend prompt** |
 | 3 | Appointments and Paymob | `feat(backend): add booking holds and Paymob payments` | Paymob test keys |
@@ -202,7 +202,7 @@ I will confirm with you once, before the first push. Approving this plan covers 
 ## What you need to provide
 
 - The detailed backend prompt.
-- A GitHub sign-in as `Mohamed13905` when the window opens at the first push.
+- GitHub access: done. Pushes work from this machine.
 - Node.js LTS installed, plus the final .NET 8 SDK patch. SQL Server Express is already running.
 - n8n Cloud, Qdrant Cloud, Gemini, Paymob test and Gmail app-password credentials. **You enter these yourself** in user-secrets and n8n; do not paste them in chat.
 - Approved medical PDFs for each specialty that should give AI answers.
