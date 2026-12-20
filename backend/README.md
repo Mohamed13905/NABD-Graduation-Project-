@@ -2,7 +2,7 @@
 
 ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
-**Status:** Phases 1 to 3 of 4 are done: the domain, database, sign-in, clinic management, access rules, booking, payment, the live queue and notifications. AI chat and doctor review come in Phase 4.
+**Status:** Phases 1 to 3 of 4 are done: the domain, database, sign-in, clinic management, access rules, booking, payment, the live queue and notifications. AI chat and doctor review come next, in phases 5.1 and 5.2 of the [plan](../docs/PLAN.md).
 
 | Project | Contents |
 |---|---|

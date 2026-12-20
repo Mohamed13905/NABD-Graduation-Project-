@@ -191,7 +191,7 @@ The red-flag list and wording need sign-off from a clinician before real patient
 **Main work**
 - **Dynamic specialties:** a single `GET /api/specialties` drives home, booking, triage, articles and admin. An admin change appears without a code edit.
 - **Triage chat:** one screen based on `AIPage` (the older `Chat` component is unused). It gets a fixed emergency banner, a locked emergency state, uploads, voice, retry, and live case status.
-- **Doctor review:** queue sorted by urgency then age, with transcript, sources and attachments, plus claim, approve, edit and release, request appointment, and reject.
+- **Doctor review:** queue sorted by urgency then age, with transcript, sources and attachments, plus exactly three actions: confirm, edit and request appointment.
 - **Radiology and labs:** upload for doctor review only, with no AI analysis, as today.
 
 ## Git and GitHub
@@ -214,11 +214,39 @@ The red-flag list and wording need sign-off from a clinician before real patient
 | 2b | Backend Phase 2: auth, Gmail OTP, clinics, specialties, access rules (**done**, real Gmail sending untested) | `feat(backend): add auth, Gmail OTP and clinic management` | Gmail app password to test real email |
 | 3 | Backend Phase 3: appointments, queue, SignalR and Paymob (**done**, real Paymob payments untested) | `feat(backend): add booking, live queue and Paymob payments` | Paymob test keys and a public address to test a real payment |
 | 4 | RAG workflow and isolation (**done**, untested with real Gemini, Qdrant and Drive accounts) | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
-| 5 | Backend Phase 4: AI chat, review, escalation and physiotherapy, end to end | `feat: connect triage, doctor review and escalation` | 2, 4 |
-| 6 | Records, live queue, messages, physiotherapy, admin | `feat: add records, queue, physio and admin` | 2 |
-| 7 | Hardening, demo data, setup guide | `docs: add setup guide and demo data` | All |
+| 5 | AI chat, review and escalation, end to end. Phases 5.1 to 5.4 | `feat: connect triage, doctor review and escalation` | 2, 4 |
+| 6 | Booking screens, records, physiotherapy, messages, admin. Phases 6.1 to 6.5 | `feat: add records, queue, physio and admin` | 2 |
+| 7 | Hardening, demo data, setup guide. Phases 7.1 to 7.3 | `docs: add setup guide and demo data` | All |
 
-I will confirm with you once, before the first push. Approving this plan covers later milestone pushes, unless you want to review each one.
+### Remaining phases
+
+Milestones 0 to 4 are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
+
+Every screen still uses the mock API, so connecting the frontend is part of these phases. Until its phase, a screen keeps its demo data.
+
+| Phase | Builds | You can verify |
+|---|---|---|
+| 5.1 | **Backend: AI chat and emergencies.** Conversations, attachments, the n8n client with timeout and fallback, emergency rules before n8n, alerts and the 5-minute second alert | Chat in Swagger, also with n8n off. An emergency raises an alert |
+| 5.2 | **Backend: doctor review.** AI Review list, the three actions, n8n callbacks, `/hubs/conversations`, link to booking | End a chat, then confirm, edit or request an appointment in Swagger |
+| 5.3 | **Frontend: real sign-in.** API client, token refresh, clinic, specialties, doctors, profile | Register with an email code and sign in by role in the browser |
+| 5.4 | **Frontend: AI chat and Doctor Workspace.** Live over SignalR | Patient chats in one window, doctor decides in another |
+| 6.1 | **Frontend: booking, payment, queue, notifications.** The backend for these is done | Book a free visit and follow the live queue |
+| 6.2 | **Records, full stack.** Visits, prescriptions, lab and radiology uploads, insurance | Upload as a patient and open it as the doctor |
+| 6.3 | **Physiotherapy, full stack.** Exercises, sessions, therapist review, the endpoints for later AI tracking | Assign an exercise, log a session and confirm it |
+| 6.4 | **Messages and articles, full stack.** `/hubs/chat` | Patient and doctor message each other live |
+| 6.5 | **Admin and white label, full stack.** Clinic branding, specialties, doctors, statistics, Power BI. The mock API is removed | Change the branding and add a specialty with no code edit |
+| 7.1 | **Hardening.** Security review, rate limits, health checks, logs without medical data, accessibility, CI | The full test suite and the review's findings |
+| 7.2 | **Demo data and setup guide.** One guide from an empty machine to a working demo | Follow the guide |
+| 7.3 | **Final check.** The whole journey end to end, with your real accounts where available | The end-to-end list under Verification |
+
+**Rules for every phase**
+
+- Clean Architecture, and the backend is the only caller of n8n.
+- One Qdrant collection per specialty. No `moVDB` and no Telegram.
+- Screens stay faithful to the original `NABD_Last_Version.html`. Any needed difference is listed in the report.
+- Commits only as `mohamedhegag`, with no AI attribution.
+
+**After 7.3: "Grill me" mode.** No code is written. I ask hard questions about the architecture and product, three to five at a time, and challenge weak answers. Improvements are proposed only once we agree.
 
 ## What you need to provide
 
