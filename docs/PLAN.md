@@ -54,7 +54,7 @@ React SPA ──REST + SignalR──> ASP.NET Core 8 API ──> SQL Server
                                 └──HTTPS + secret header──> n8n Cloud ──> Gemini, Qdrant Cloud
 ```
 
-- **The backend owns all state**: conversations, cases, review status, escalation. n8n is stateless and receives recent history with each call.
+- **The backend owns all state**: conversations, cases, review status, escalation. n8n keeps only a working copy for memory and the specialty lock.
 - **The browser never calls n8n, Gemini or Qdrant.**
 - n8n replies in the same HTTP response, so n8n Cloud never needs to reach your local machine.
 
@@ -66,7 +66,7 @@ NABD/
 ├─ docs/        PLAN.md, contracts (REST, SignalR, RAG), setup guide
 ├─ backend/     Nabd.sln, src/{Domain,Application,Infrastructure,Api}, tests/
 ├─ frontend/    Vite app
-└─ rag/         workflows/, prompts/, knowledge/manifest.json, tests/
+└─ rag/         workflows/, tests/
 ```
 
 ## Backend specification: what changed
@@ -152,30 +152,22 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ## RAG (n8n Cloud, Gemini, Qdrant Cloud)
 
-Final_RAG is split into three workflows with no Telegram nodes:
+`Final_RAG` was upgraded into one workflow, `rag/workflows/Final_RAG_NABD.json`, following your RAG prompt. The payloads are in [contracts/rag.md](contracts/rag.md), and the setup and report in [rag/README.md](../rag/README.md).
 
-1. **`nabd-triage-chat`**: authenticated webhook → validate → transcribe voice or describe image → retrieve → Gemini with structured output → validate → respond.
-2. **`nabd-case-summary`**: reuses the existing Arabic doctor-summary prompt and returns the summary plus a draft assessment.
-3. **`nabd-ingestion`**: reuses the Drive → extract → Arabic clean-up → embed flow, with one Drive folder per specialty.
+| Webhook | Job |
+|---|---|
+| `POST /webhook/nabd/chat` | Emergency rules, media reading, search in one specialty, checked answer |
+| `POST /webhook/nabd/end-conversation` | Closes the chat and builds the AI Review item |
+| `POST /webhook/nabd/doctor-review` | Confirm, edit or request an appointment |
+| `POST /webhook/nabd/ingest` | Loads PDFs into one specialty's collection |
 
-**Reused:** `Clean PDF Text`, the new-file check, the Gemini image and transcription nodes, the summary prompt, and the safety sections of the agent prompt.
-**Removed:** all Telegram nodes, workflow static data, Simple Memory, the `MEMORY` table and the hardcoded doctor ID.
+**Isolation, enforced at five points:** the conversation lock, the collection, a Qdrant filter on `specialtyId`, a check of every returned passage, and a check of the collection's owner before loading. Nothing about a specialty is written in the workflow.
 
-**Per-specialty isolation, enforced at four points**
-1. One Qdrant collection per specialty, such as `nabd_internal_medicine`.
-2. The collection comes from an allowlist keyed by the backend's `specialtyKey`. Neither the patient nor the model can choose it. Unknown keys are rejected.
-3. Retrieval is a fixed step, not an optional AI tool. Any passage whose `specialty` differs from the request is dropped and logged.
-4. The backend checks that every returned source belongs to the requested specialty, and discards the reply if not.
-
-A conversation's specialty cannot change; switching starts a new one.
-
-**Request:** `conversationId`, `specialtyKey`, `language`, `history[]`, `message`, optional media.
-**Response:** `reply`, `kind` (question/assessment/out_of_scope/no_knowledge), `urgency`, `sources[]`, `isComplete`.
-
-- No names, phones or emails are sent, only a random conversation ID.
-- The current diabetes and blood pressure PDFs go to `internal_medicine`. The others have no documents yet, so they collect symptoms, pass the case to a doctor and make no medical claims.
-- Documents are re-embedded into new collections with the same pinned model for ingestion and search. `moVDB` is left untouched.
-- Images and voice notes are analysed. Video and PDF files are attached for the doctor only, because the current workflow reads only a video's thumbnail.
+- Only random IDs are sent, never names, phones or emails.
+- n8n keeps a working copy of each conversation for memory and the lock. The backend stays the system of record.
+- The current diabetes and blood pressure PDFs must be loaded again into a new collection. `moVDB` is left untouched.
+- A specialty without documents asks questions, passes the case to a doctor and makes no medical claims.
+- Images, voice notes and one still from a video are analysed. PDF files from patients are for the doctor only.
 
 ## Frontend
 
@@ -221,7 +213,7 @@ A conversation's specialty cannot change; switching starts a new one.
 | 2a | Backend Phase 1: domain, database, tests (**done**) | `feat(backend): add domain model and database` | Nothing |
 | 2b | Backend Phase 2: auth, Gmail OTP, clinics, specialties, access rules (**done**, real Gmail sending untested) | `feat(backend): add auth, Gmail OTP and clinic management` | Gmail app password to test real email |
 | 3 | Backend Phase 3: appointments, queue, SignalR and Paymob (**done**, real Paymob payments untested) | `feat(backend): add booking, live queue and Paymob payments` | Paymob test keys and a public address to test a real payment |
-| 4 | RAG workflows and isolation | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
+| 4 | RAG workflow and isolation (**done**, untested with real Gemini, Qdrant and Drive accounts) | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
 | 5 | Backend Phase 4: AI chat, review, escalation and physiotherapy, end to end | `feat: connect triage, doctor review and escalation` | 2, 4 |
 | 6 | Records, live queue, messages, physiotherapy, admin | `feat: add records, queue, physio and admin` | 2 |
 | 7 | Hardening, demo data, setup guide | `docs: add setup guide and demo data` | All |

@@ -99,7 +99,7 @@ Secrets go in user-secrets or environment variables, never in `appsettings.json`
 | `Paymob:PublicKey`, `Paymob:IntegrationIds:Card`, `Paymob:IntegrationIds:Wallet`, `Paymob:CallbackUrl`, `Paymob:RedirectUrl` | No | 3 | Checkout |
 | `Paymob:BaseUrl`, `Paymob:CheckoutUrl` | No | 3 | Paymob's addresses. The defaults are for Egypt |
 | `N8n:WebhookSecret` | Yes | 4 | `X-NABD-Webhook-Secret`, in both directions |
-| `N8n:ChatUrl`, `N8n:SummaryUrl`, `N8n:TimeoutSeconds` | No | 4 | Workflow addresses |
+| `N8n:BaseUrl`, `N8n:TimeoutSeconds` | No | 4 | Where the four n8n webhooks are |
 | `Emergency:EscalateAfterMinutes` | No | 4 | Second alert, 5 by default |
 | `Storage:RootPath` | No | 4 | Uploaded files |
 

@@ -6,10 +6,10 @@ A clinic platform with appointment booking, patient records, AI-assisted triage 
 |---|---|
 | `backend/` | ASP.NET Core 8 Web API: Clean Architecture, CQRS, EF Core, SQL Server, SignalR |
 | `frontend/` | React with Bootstrap 5, Arabic-first RTL |
-| `rag/` | n8n workflows using Google Gemini and Qdrant, isolated per specialty |
+| `rag/` | The n8n workflow, using Google Gemini and Qdrant, isolated per specialty |
 | `docs/` | [Plan](docs/PLAN.md) and [contracts](docs/contracts) between the parts |
 
-**Status:** the frontend runs on a mock API with demo data ([how to run it](frontend/README.md)). The backend has sign-in, clinic management, booking, Paymob payment and a live queue ([how to run it](backend/README.md)). AI chat and doctor review are next, and the frontend is not connected to it yet. The RAG workflows come later; see the milestones in the plan.
+**Status:** the frontend runs on a mock API with demo data ([how to run it](frontend/README.md)). The backend has sign-in, clinic management, booking, Paymob payment and a live queue ([how to run it](backend/README.md)). AI chat and doctor review are next, and the frontend is not connected to it yet. The n8n workflow is ready and tested locally ([how to set it up](rag/README.md)); see the milestones in the plan.
 
 ## Safety
 
