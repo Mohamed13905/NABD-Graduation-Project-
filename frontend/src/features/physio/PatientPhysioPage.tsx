@@ -1,111 +1,99 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Camera, CameraOff, Minus, Plus } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api, type Exercise, type ExercisePrescription } from '../../api';
-import { Card, Empty, ErrorNote, Load, Loading, PageTitle, toast } from '../../components/ui';
-import { useLang } from '../../i18n';
+import { api, type ExercisePrescription } from '../../api';
+import { Btn, Card, ErrorNote, Load, Muted, Page } from '../../components/ui';
+import { tk, useLang } from '../../i18n';
+import { Engines } from './engines';
 
-/** Shows the camera to the patient only. Nothing is recorded, sent or analysed. */
-function SelfView() {
-  const { t } = useLang();
-  const video = useRef<HTMLVideoElement>(null);
-  const alive = useRef(true);
+type CameraState = 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable';
+const CAMERA: Record<CameraState, string> = {
+  idle: tk('Not requested'),
+  requesting: tk('Waiting for permission…'),
+  granted: tk('Allowed'),
+  denied: tk('Blocked. Allow the camera in browser settings.'),
+  unavailable: tk('No camera available'),
+};
+
+/** Drawn example of an arm raise. It does not use the camera. */
+function SampleMotion({ angle }: { angle: number }) {
+  const r = (angle * Math.PI) / 180;
+  return (
+    <svg viewBox="0 0 320 240" className="tw-absolute tw-inset-0 tw-h-full tw-w-full" aria-hidden>
+      <circle cx="160" cy="52" r="14" fill="none" stroke="#7BC1B7" strokeWidth="3" />
+      <g stroke="#7BC1B7" strokeWidth="4" strokeLinecap="round"><line x1="160" y1="66" x2="160" y2="145" /><line x1="160" y1="145" x2="135" y2="215" /><line x1="160" y1="145" x2="185" y2="215" /><line x1="160" y1="82" x2="132" y2="138" /><line x1="160" y1="82" x2={160 + 58 * Math.sin(r)} y2={82 + 58 * Math.cos(r)} /></g>
+    </svg>
+  );
+}
+
+function Session({ items }: { items: ExercisePrescription[] }) {
+  const { t, pick } = useLang();
+  const exercises = useQuery({ queryKey: ['exercises'], queryFn: api.exercises });
+  const [selected, setSelected] = useState<string | null>(null);
+  const [camera, setCamera] = useState<CameraState>('idle');
   const [stream, setStream] = useState<MediaStream | null>(null);
-  const [error, setError] = useState('');
+  const [sample, setSample] = useState(false);
+  const [tick, setTick] = useState(0);
+  const video = useRef<HTMLVideoElement>(null);
+  const run = useRef(0);
+  const log = useMutation({ mutationFn: api.logSession });
+  // The picture stays on this screen. Nothing is recorded, sent or analysed.
   useEffect(() => { if (video.current) video.current.srcObject = stream; return () => stream?.getTracks().forEach((x) => x.stop()); }, [stream]);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const open = async () => {
-    setError('');
+  useEffect(() => () => { run.current += 1; }, []);
+  useEffect(() => { if (!sample) return; const timer = setInterval(() => setTick((n) => n + 1), 250); return () => clearInterval(timer); }, [sample]);
+  const nameOf = (key: string) => { const e = exercises.data?.find((x) => x.key === key); return e ? pick(e.nameEn, e.nameAr) : ''; };
+  const start = async (exercise: ExercisePrescription) => {
+    const mine = ++run.current;
+    setCamera('requesting');
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-      if (alive.current) setStream(s); else s.getTracks().forEach((x) => x.stop());
-    } catch {
-      setError(t('Camera unavailable. Allow access and try again.'));
+      const s = await navigator.mediaDevices.getUserMedia({ video: true });
+      if (mine !== run.current) return s.getTracks().forEach((x) => x.stop());
+      setStream(s);
+      setCamera('granted');
+      log.mutate(exercise.exerciseKey);
+    } catch (e) {
+      if (mine === run.current) setCamera((e as Error).name === 'NotAllowedError' ? 'denied' : 'unavailable');
     }
   };
+  const end = () => { run.current += 1; setStream(null); setCamera('idle'); setSample(false); setTick(0); };
+  const angle = Math.abs(Math.sin(tick / 5)) * 95;
+  const cue = angle > 75 ? t('Good form, hold the position') : angle > 45 ? t('Raise your arm to shoulder level') : t('Start by lifting your arm slowly');
+  const current = items.find((x) => x.id === selected);
+  const guide = sample ? t('Sample: ') + cue : !current ? t('Choose an exercise') : camera === 'granted' ? t('Pending: live tracking is not connected yet') : t('Ready to start');
   return (
-    <Card title={t('Camera mirror')} action={<span className="badge text-bg-secondary rounded-pill">{t('AI tracking not connected')}</span>}>
-      {stream ? <video ref={video} autoPlay playsInline muted className="w-100 rounded-3" style={{ transform: 'scaleX(-1)' }} /> : <p>{t('Use your camera to watch your own form. Nothing is recorded or sent, and movements are not analysed.')}</p>}
-      {error && <div className="alert alert-danger py-2">{error}</div>}
-      {stream
-        ? <button type="button" className="btn btn-outline-secondary mt-2" onClick={() => setStream(null)}><CameraOff size={18} aria-hidden /> {t('Turn camera off')}</button>
-        : <button type="button" className="btn btn-outline-primary" onClick={() => void open()}><Camera size={18} aria-hidden /> {t('Turn camera on')}</button>}
-    </Card>
-  );
-}
-
-function ExerciseLog({ p, exercise }: { p: ExercisePrescription; exercise?: Exercise }) {
-  const { t, pick } = useLang();
-  const [sets, setSets] = useState(0);
-  const [pain, setPain] = useState(0);
-  const log = useMutation({ mutationFn: () => api.logSession(p.exerciseKey, sets, pain), onSuccess: () => { setSets(0); setPain(0); toast(t('Session saved. Your therapist will review it.')); } });
-  return (
-    <li className="list-group-item bg-transparent px-0 py-3">
-      <strong>{exercise && pick(exercise.nameEn, exercise.nameAr)}</strong>
-      <div className="small text-body-secondary">{t('{{sets}} sets of {{reps}}', { sets: p.sets, reps: p.reps })}</div>
-      <div className="d-flex flex-wrap align-items-center gap-3 mt-2">
-        <div className="d-flex align-items-center gap-2">
-          <span className="small">{t('Sets done')}</span>
-          <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={t('One set less')} disabled={sets === 0} onClick={() => setSets(sets - 1)}><Minus size={14} /></button>
-          <strong aria-live="polite">{sets}</strong>
-          <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={t('One set more')} disabled={sets >= p.sets} onClick={() => setSets(sets + 1)}><Plus size={14} /></button>
+    <div className="tw-grid tw-gap-4 md:tw-grid-cols-3">
+      <Card cls="tw-space-y-2">
+        <div className="tw-font-medium">{t('Prescribed exercises')}</div>
+        {!items.length && <Muted>{t('Your therapist has not added exercises yet.')}</Muted>}
+        {items.map((e) => <button key={e.id} type="button" aria-pressed={selected === e.id} disabled={camera !== 'idle' || sample} onClick={() => setSelected(e.id)} className={`tw-w-full tw-rounded-xl tw-border tw-p-3 tw-text-start tw-text-sm ${selected === e.id ? 'tw-border-[#0B8FAC] tw-bg-[#D2EBE7] tw-text-[#444444]' : ''}`}><div className="tw-font-medium">{nameOf(e.exerciseKey)}</div><div className="tw-text-xs tw-text-slate-500">{e.sets} {t('sets')} × {e.reps} {t('reps')}</div></button>)}
+      </Card>
+      <div className="tw-space-y-3 md:tw-col-span-2">
+        <Card cls="tw-space-y-2 tw-text-sm"><div>{t('Camera: ')}{t(CAMERA[camera])}</div><div aria-live="polite">{t('Guidance: ')}{guide}</div><span className="tw-inline-flex tw-rounded-full tw-bg-[#F2A93B]/25 tw-px-3 tw-py-1 tw-text-xs">{t('Review Flag: awaiting integration')}</span><ErrorNote error={log.error} /></Card>
+        <div className="tw-relative tw-aspect-[4/3] tw-overflow-hidden tw-rounded-2xl tw-bg-[#333333]">
+          {camera === 'granted' && <video ref={video} autoPlay muted playsInline className="tw-h-full tw-w-full tw-object-cover" />}
+          {sample ? <SampleMotion angle={angle} /> : camera !== 'granted' && <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-text-white/60"><Camera size={40} aria-hidden /></div>}
         </div>
-        <label className="d-flex align-items-center gap-2 small flex-grow-1">{t('Pain (0 to 10)')}<input type="range" min={0} max={10} className="form-range" value={pain} onChange={(e) => setPain(+e.target.value)} /><strong>{pain}</strong></label>
-        <button type="button" className="btn btn-sm btn-primary" disabled={sets === 0 || log.isPending} onClick={() => log.mutate()}>{t('Save session')}</button>
-      </div>
-      {pain >= 7 && <div className="alert alert-warning py-2 mt-2 mb-0">{t('Stop if the pain is strong, and contact your therapist.')}</div>}
-      <ErrorNote error={log.error} />
-    </li>
-  );
-}
-
-function PhysioContent() {
-  const { t, pick, date } = useLang();
-  const list = useQuery({ queryKey: ['my-exercises'], queryFn: api.myExercises });
-  const exercises = useQuery({ queryKey: ['exercises'], queryFn: api.exercises });
-  const sessions = useQuery({ queryKey: ['my-sessions'], queryFn: api.mySessions });
-  const nameOf = (key: string) => { const e = exercises.data?.find((x) => x.key === key); return e ? pick(e.nameEn, e.nameAr) : ''; };
-  return (
-    <div className="row g-4">
-      <div className="col-lg-7">
-        <Card title={t('My exercises')}>
-          <Load q={list}>
-            {(items) => items.length ? <ul className="list-group list-group-flush">{items.map((p) => <ExerciseLog key={p.id} p={p} exercise={exercises.data?.find((x) => x.key === p.exerciseKey)} />)}</ul> : <Empty>{t('Your therapist has not added exercises yet.')}</Empty>}
-          </Load>
-        </Card>
-      </div>
-      <div className="col-lg-5 d-flex flex-column gap-4">
-        <SelfView />
-        <Card title={t('My sessions')}>
-          <Load q={sessions}>
-            {(items) => items.length ? (
-              <ul className="list-group list-group-flush">
-                {items.map((s) => (
-                  <li key={s.id} className="list-group-item bg-transparent px-0 d-flex justify-content-between gap-2">
-                    <span>{nameOf(s.exerciseKey)}<small className="d-block text-body-secondary">{date(s.completedAt)} · {t('Sets')}: {s.setsDone} · {t('Pain')}: {s.painLevel}/10</small></span>
-                    <span className={`badge rounded-pill align-self-center ${s.confirmedAt ? 'text-bg-success' : 'text-bg-warning'}`}>{s.confirmedAt ? t('Confirmed by therapist') : t('Awaiting review')}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <Empty>{t('No sessions yet.')}</Empty>}
-          </Load>
-        </Card>
+        <div className="tw-flex tw-flex-wrap tw-gap-2">
+          {camera === 'idle' ? <Btn disabled={!current} onClick={() => current && void start(current)}>{t('Allow camera and start')}</Btn> : <Btn k="d" onClick={end}>{t('End session')}</Btn>}
+          <Btn k="o" disabled={!current} onClick={() => setSample(!sample)}>{sample ? t('Hide sample motion') : t('Show sample motion (arm raise)')}</Btn>
+        </div>
+        <Engines />
       </div>
     </div>
   );
+}
+
+function Exercises() {
+  const q = useQuery({ queryKey: ['my-exercises'], queryFn: api.myExercises });
+  return <Load q={q}>{(items) => <Session items={items} />}</Load>;
 }
 
 export function PatientPhysioPage() {
   const { t } = useLang();
   const access = useQuery({ queryKey: ['physio-access'], queryFn: api.hasPhysioAccess });
-  if (access.isPending) return <Loading />;
   return (
-    <div className="container py-4">
-      <PageTitle>{t('Physical therapy')}</PageTitle>
-      {access.data ? <PhysioContent /> : (
-        <Card><p>{t('This section opens after you book a physical therapy appointment.')}</p><Link className="btn btn-primary" to="/book?specialty=physical_therapy">{t('Book an appointment')}</Link></Card>
-      )}
-    </div>
+    <Page name={t('Smart Physical Therapy')}>
+      <Load q={access}>{(open) => (open ? <Exercises /> : <Card>{t('Smart Physical Therapy opens after you book a physical therapy doctor.')}</Card>)}</Load>
+    </Page>
   );
 }

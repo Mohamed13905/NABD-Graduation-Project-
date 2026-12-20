@@ -1,6 +1,9 @@
+import '@fontsource/poppins/300.css';
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/500.css';
+import '@fontsource/tajawal/300.css';
 import '@fontsource/tajawal/400.css';
 import '@fontsource/tajawal/500.css';
-import '@fontsource/tajawal/700.css';
 import './styles/app.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

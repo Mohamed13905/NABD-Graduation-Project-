@@ -22,6 +22,12 @@ npm test
 npm run build
 ```
 
+## Look
+
+Every screen follows the original NABD page. Bootstrap is the base, and the original's Tailwind classes sit on top with the prefix `tw-`, so the two never clash. Colours outside the classes are in `src/styles/app.css`.
+
+The figures, ratings and reviews in `src/components/demoContent.ts` are invented. Replace them before real use.
+
 ## Mock API
 
 There is no backend yet. `src/api/mock` follows `docs/contracts/api.md` and keeps its data in your browser, rebuilt each day. Doctors, patients and figures are invented. Emails and payments are simulated, and triage asks fixed questions without calling an AI.

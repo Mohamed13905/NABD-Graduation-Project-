@@ -7,7 +7,7 @@ NABD is a graduation project: a clinic platform with booking, records, AI triage
 | Part | What exists today | Target |
 |---|---|---|
 | `backend/` | Empty | ASP.NET Core 8 API, built from scratch |
-| `frontend/` | `NABD_Last_Version.html`: one 529-line file, React 18 + htm + Tailwind from CDNs, all data hardcoded | Vite + React + Bootstrap 5, Arabic-first RTL, Tajawal, real API |
+| `frontend/` | `NABD_Last_Version.html`: one 529-line file, React 18 + htm + Tailwind from CDNs, all data hardcoded | Vite + React + Bootstrap 5, Arabic-first RTL, the original look, real API |
 | `rag/` | `Final_RAG_2.json`: 70+ node n8n workflow run over Telegram, diabetes and blood pressure only | Webhook-driven workflows called by the backend, isolated per specialty |
 | GitHub `main` | One commit: README, MIT LICENSE, Python `.gitignore` | Milestone commits pushed to `main` |
 
@@ -172,22 +172,21 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ## Frontend
 
-**Stack:** Vite, React 18, TypeScript, Bootstrap 5 RTL build, self-hosted Tajawal, React Router 7, TanStack Query, i18next, lucide-react. The SignalR client is added in milestone 2, when there is a server to connect to. Arabic is the default and English stays available. Brand colours (`#0B8FAC`, `#7BC1B7`, `#D2EBE7`) become Bootstrap variables, and dark mode uses Bootstrap's own theme switch.
+**Stack:** Vite, React 18, TypeScript, Bootstrap 5 RTL build, Tailwind 3.4 styles from the original page (prefixed `tw-`), self-hosted Poppins and Tajawal, React Router 7, TanStack Query, i18next, lucide-react. The SignalR client is added in milestone 2, when there is a server to connect to. Arabic is the default and English stays available. The original file is the only source for layout, colours, type, components and wording. Later phases keep that look.
 
 **Structure:** `src/{app,api,i18n,styles,components}` and `src/features/{auth,home,booking,triage,review,records,queue,physio,messages,articles,admin}`. Each existing screen is ported into its feature folder with its Arabic text kept.
 
 **UI fixes found in the current file**
 - **Reset password** button can never be enabled, and **Call** links lose their digits. Both come from doubled backslashes in regular expressions.
 - Chat history drawer and the NABD AI button are pinned left, which is wrong in RTL. The login page is forced to LTR.
-- Poppins loads ahead of Tajawal.
 - Greetings always say "Sara" or "Mohamed".
 - The "Edit / Reject" button only rejects, and briefings and lab drafts cannot be edited at all.
 - The doctor's day is titled "Sat 5 Dec" but lists Wed 2 Dec.
 - Recording time shows `0:75` after one minute.
 - Card number fields are removed in favour of Paymob checkout. Payment methods show only what your Paymob account has enabled.
 - The demo role bar and one-click login appear only in development.
-- "Continue with Google" is simulated, so it is hidden.
-- Invented figures (4.9/5 rating, 700+ patients) and testimonials are marked as demo content.
+- "Continue with Google" is simulated, so it is shown disabled. The role tabs on the login page are only visual: the account decides the role.
+- Figures, ratings and reviews (4.9/5, 700+ patients) are invented. Replace them in `src/components/demoContent.ts` before real use.
 
 **Main work**
 - **Dynamic specialties:** a single `GET /api/specialties` drives home, booking, triage, articles and admin. An admin change appears without a code edit.
@@ -221,7 +220,7 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ### Remaining phases
 
-Milestones 0 to 4 and phase 5.1 are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
+Milestones 0 to 4, phase 5.1 and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
 
 Every screen still uses the mock API, so connecting the frontend is part of these phases. Until its phase, a screen keeps its demo data.
 

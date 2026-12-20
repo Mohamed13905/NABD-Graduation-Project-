@@ -1,58 +1,73 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { api } from '../../api';
-import { Card, Empty, ErrorNote, Load, PageTitle, toast } from '../../components/ui';
+import { Btn, Card, ErrorNote, Load, Muted, PageName } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { PatientLink } from '../records/PatientDrawer';
+import { Engines } from './engines';
 
-export function TherapistPage() {
-  const { t, pick, date } = useLang();
-  const patients = useQuery({ queryKey: ['patients'], queryFn: api.patients });
-  const exercises = useQuery({ queryKey: ['exercises'], queryFn: api.exercises });
+function useTherapy() {
+  const { pick } = useLang();
+  const patients = useQuery({ queryKey: ['patients'], queryFn: api.patients }).data ?? [];
+  const exercises = useQuery({ queryKey: ['exercises'], queryFn: api.exercises }).data ?? [];
   const data = useQuery({ queryKey: ['therapist'], queryFn: api.therapistData });
-  const [f, setF] = useState({ patient: '', exercise: '', sets: 3, reps: 10 });
-  const add = useMutation({ mutationFn: () => api.prescribeExercise(f.patient, f.exercise, f.sets, f.reps), onSuccess: () => { toast(t('Exercise added')); setF({ ...f, exercise: '' }); } });
+  return {
+    patients, exercises, data,
+    patientOf: (id: string) => patients.find((x) => x.id === id),
+    exerciseName: (key: string) => { const e = exercises.find((x) => x.key === key); return e ? pick(e.nameEn, e.nameAr) : ''; },
+  };
+}
+
+export function TherapyReviewsPage() {
+  const { t } = useLang();
+  const { data, patientOf, exerciseName } = useTherapy();
   const confirm = useMutation({ mutationFn: api.confirmSession });
-  const patientName = (id: string) => { const p = patients.data?.find((x) => x.id === id); return p ? pick(p.nameEn, p.nameAr) : ''; };
-  const exerciseName = (key: string) => { const e = exercises.data?.find((x) => x.key === key); return e ? pick(e.nameEn, e.nameAr) : ''; };
-  const submit = (e: FormEvent) => { e.preventDefault(); add.mutate(); };
   return (
     <>
-      <PageTitle>{t('Exercises')}</PageTitle>
-      <div className="d-flex flex-column gap-4">
-        <Card title={t('Prescribe an exercise')}>
-          <form onSubmit={submit}>
-            <div className="row g-3">
-              <div className="col-md-4"><label className="form-label" htmlFor="x-p">{t('Patient')}</label><select id="x-p" className="form-select" value={f.patient} onChange={(e) => setF({ ...f, patient: e.target.value })}><option value="">{t('Select')}</option>{patients.data?.map((p) => <option key={p.id} value={p.id}>{pick(p.nameEn, p.nameAr)}</option>)}</select></div>
-              <div className="col-md-4"><label className="form-label" htmlFor="x-e">{t('Exercise')}</label><select id="x-e" className="form-select" value={f.exercise} onChange={(e) => setF({ ...f, exercise: e.target.value })}><option value="">{t('Select')}</option>{exercises.data?.map((x) => <option key={x.key} value={x.key}>{pick(x.nameEn, x.nameAr)}</option>)}</select></div>
-              <div className="col-6 col-md-2"><label className="form-label" htmlFor="x-s">{t('Sets')}</label><input id="x-s" type="number" min={1} max={20} className="form-control" value={f.sets} onChange={(e) => setF({ ...f, sets: +e.target.value })} /></div>
-              <div className="col-6 col-md-2"><label className="form-label" htmlFor="x-r">{t('Reps')}</label><input id="x-r" type="number" min={1} max={100} className="form-control" value={f.reps} onChange={(e) => setF({ ...f, reps: +e.target.value })} /></div>
-            </div>
-            <div className="mt-2"><ErrorNote error={add.error} /></div>
-            <button className="btn btn-primary mt-3" disabled={!f.patient || !f.exercise || add.isPending}>{t('Prescribe')}</button>
-          </form>
-        </Card>
+      <PageName>{t('Smart Physical Therapy')}</PageName>
+    <div className="tw-space-y-4">
+      <Card>
+        <div className="tw-mb-2 tw-font-medium">{t('Exercise sessions')}</div>
+        <ErrorNote error={confirm.error} />
         <Load q={data}>
-          {({ prescriptions, sessions }) => (
-            <>
-              <Card title={t('Patient sessions')}>
-                <ErrorNote error={confirm.error} />
-                {sessions.length ? (
-                  <ul className="list-group list-group-flush">
-                    {sessions.map((s) => (
-                      <li key={s.id} className="list-group-item bg-transparent px-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <span><strong>{patientName(s.patientId)}</strong> · {exerciseName(s.exerciseKey)}<small className="d-block text-body-secondary">{date(s.completedAt)} · {t('Sets')}: {s.setsDone} · {t('Pain')}: {s.painLevel}/10</small></span>
-                        {s.confirmedAt ? <span className="badge text-bg-success rounded-pill">{t('Reviewed')}</span> : <button type="button" className="btn btn-sm btn-outline-success" disabled={confirm.isPending} onClick={() => confirm.mutate(s.id)}>{t('Confirm reviewed')}</button>}
-                      </li>
-                    ))}
-                  </ul>
-                ) : <Empty>{t('No sessions yet.')}</Empty>}
-                <p className="small text-body-secondary mb-0 mt-2">{t('Patients enter these results themselves. Movement tracking is not connected.')}</p>
-              </Card>
-              <Card title={t('Prescribed exercises')}>{prescriptions.length ? <ul className="mb-0">{prescriptions.map((e) => <li key={e.id}>{patientName(e.patientId)}: {exerciseName(e.exerciseKey)}, {t('{{sets}} sets of {{reps}}', { sets: e.sets, reps: e.reps })}</li>)}</ul> : <Empty>{t('Nothing here yet.')}</Empty>}</Card>
-            </>
-          )}
+          {({ sessions }) => sessions.length === 0 ? <Muted>{t('No sessions yet.')}</Muted> : <>{sessions.map((s) => {
+            const p = patientOf(s.patientId);
+            return (
+              <div key={s.id} className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-t tw-py-3 tw-text-sm">
+                <span>{p && <PatientLink id={p.id} nameEn={p.nameEn} nameAr={p.nameAr} />} · {exerciseName(s.exerciseKey)}<div className="tw-text-xs tw-text-slate-500">{t('No motion data: awaiting integration')}</div></span>
+                {s.confirmedAt ? <span className="tw-text-xs">{t('Confirmed by doctor')}</span> : <span className="tw-flex tw-items-center tw-gap-2"><span className="tw-rounded-full tw-bg-[#F2A93B]/25 tw-px-3 tw-py-1 tw-text-xs">{t('Review Flag')}</span><Btn k="o" disabled={confirm.isPending} onClick={() => confirm.mutate(s.id)}>{t('Confirm reviewed')}</Btn></span>}
+              </div>
+            );
+          })}</>}
         </Load>
-      </div>
+      </Card>
+      <Engines />
+    </div>
     </>
+  );
+}
+
+export function ExercisesPage() {
+  const { t, pick } = useLang();
+  const { patients, exercises, data, patientOf, exerciseName } = useTherapy();
+  const [f, setF] = useState({ patient: '', exercise: '', sets: 3, reps: 10 });
+  const patient = f.patient || (patients[0]?.id ?? '');
+  const exercise = f.exercise || (exercises[0]?.key ?? '');
+  const add = useMutation({ mutationFn: () => api.prescribeExercise(patient, exercise, f.sets, f.reps) });
+  const input = 'tw-rounded-xl tw-border tw-p-2.5 tw-text-sm';
+  return (
+    <Card cls="tw-mx-auto tw-max-w-xl tw-space-y-3">
+      <h1 className="tw-font-medium">{t('Prescribe Smart PT Exercises')}</h1>
+      <div className="tw-grid tw-grid-cols-3 tw-gap-2">
+        <select aria-label={pick('Patient', 'المريض')} className={`tw-col-span-3 ${input}`} value={patient} onChange={(e) => setF({ ...f, patient: e.target.value })}>{patients.map((p) => <option key={p.id} value={p.id}>{pick(p.nameEn, p.nameAr)}</option>)}</select>
+        <select aria-label={t('Exercises')} className={`tw-col-span-3 ${input}`} value={exercise} onChange={(e) => setF({ ...f, exercise: e.target.value })}>{exercises.map((x) => <option key={x.key} value={x.key}>{pick(x.nameEn, x.nameAr)}</option>)}</select>
+        <input aria-label={t('sets')} type="number" min={1} max={20} className={input} value={f.sets} onChange={(e) => setF({ ...f, sets: +e.target.value })} />
+        <input aria-label={t('reps')} type="number" min={1} max={100} className={input} value={f.reps} onChange={(e) => setF({ ...f, reps: +e.target.value })} />
+        <Btn disabled={!patient || !exercise || add.isPending} onClick={() => add.mutate()}>{t('Prescribe')}</Btn>
+      </div>
+      <ErrorNote error={add.error} />
+      <div className="tw-text-xs tw-text-slate-500">{t('Sets · Reps — the patient sees these in Smart Physical Therapy.')}</div>
+      <Load q={data}>{({ prescriptions }) => <>{prescriptions.map((e) => { const p = patientOf(e.patientId); return <div key={e.id} className="tw-flex tw-justify-between tw-border-t tw-pt-2 tw-text-sm"><span>{exerciseName(e.exerciseKey)}{p && <> · <PatientLink id={p.id} nameEn={p.nameEn} nameAr={p.nameAr} /></>}</span><span className="tw-text-slate-500">{e.sets} × {e.reps}</span></div>; })}</>}</Load>
+    </Card>
   );
 }

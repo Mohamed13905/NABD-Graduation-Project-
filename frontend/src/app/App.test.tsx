@@ -7,7 +7,7 @@ import { DEMO_PASSWORD } from '../api/mock/seed';
 import { resetStore } from '../api/mock/store';
 import { clock } from '../components/duration';
 import { telHref, whatsappHref } from '../features/auth/validation';
-import { ageOf } from '../features/records/PatientsPages';
+import { ageOf } from '../features/records/age';
 import i18n from '../i18n';
 import { App } from './App';
 import { PrefsProvider } from './prefs';
@@ -28,9 +28,9 @@ describe('every page opens', () => {
   it.each<[string, string?]>([
     ['/', undefined], ['/login', undefined], ['/register', undefined], ['/forgot-password', undefined], ['/nowhere', undefined],
     ...['/book', '/appointments', '/queue', '/records', '/uploads', '/messages', '/triage', '/physio', '/profile', '/insurance'].map((p): [string, string] => [p, 'patient']),
-    ...['overview', 'review', 'review/c-demo1', 'queue', 'patients', 'patients/p2', 'prescriptions?patient=p2', 'messages', 'articles'].map((p): [string, string] => [`/doctor/${p}`, 'sara']),
-    ['/doctor/exercises', 'mariam'],
-    ...['appointments', 'emergencies', 'doctors', 'clinic', 'analytics', 'powerbi'].map((p): [string, string] => [`/admin/${p}`, 'admin']),
+    ...['overview', 'review', 'review/c-demo1', 'queue', 'patients', 'prescriptions?patient=p2', 'messages', 'articles'].map((p): [string, string] => [`/doctor/${p}`, 'sara']),
+    ['/doctor/exercises', 'mariam'], ['/doctor/physio', 'mariam'],
+    ...['appointments', 'payments', 'noshow', 'doctors', 'clinic', 'powerbi', 'analytics', 'emergencies'].map((p): [string, string] => [`/admin/${p}`, 'admin']),
   ])('%s', async (path, as) => {
     await open(path, as, 'ar');
     expect((await screen.findAllByRole('heading', { level: 1 })).length).toBeGreaterThan(0);
@@ -42,7 +42,7 @@ describe('every page opens', () => {
 
 it('sends visitors to sign in, and keeps roles apart', async () => {
   await open('/appointments');
-  expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Welcome Back!' })).toBeInTheDocument();
 });
 
 it('keeps a patient out of the doctor area', async () => {
@@ -52,12 +52,13 @@ it('keeps a patient out of the doctor area', async () => {
 
 it('lets a patient reset a password', async () => {
   const user = await open('/forgot-password');
-  await user.type(await screen.findByLabelText('Email'), 'patient@nabd.test');
-  await user.click(screen.getByRole('button', { name: 'Send code' }));
-  await user.type(await screen.findByLabelText('6-digit code'), '123456');
-  await user.type(screen.getByLabelText('New password'), 'Another12');
-  await user.click(screen.getByRole('button', { name: 'Change password' }));
-  expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  const box = within(await screen.findByRole('dialog'));
+  await user.type(box.getByLabelText('Email Address'), 'patient@nabd.test');
+  await user.click(box.getByRole('button', { name: 'Send code' }));
+  await user.type(await box.findByLabelText('6-digit code'), '123456');
+  await user.type(box.getByLabelText('New password'), 'Another12');
+  await user.click(box.getByRole('button', { name: 'Change password' }));
+  expect(await screen.findByRole('heading', { name: 'Welcome Back!' })).toBeInTheDocument();
 });
 
 it('books and pays', async () => {
@@ -68,10 +69,11 @@ it('books and pays', async () => {
     return screen.findByRole('group', { name: 'Time' });
   });
   await user.click(within(times).getAllByRole('button').find((b) => !(b as HTMLButtonElement).disabled)!);
-  await user.click(screen.getByRole('button', { name: 'Hold this time and continue' }));
-  await user.click(await screen.findByRole('button', { name: /Continue to pay/ }));
+  await user.click(screen.getByRole('button', { name: 'Continue to payment' }));
+  await user.click(await screen.findByRole('button', { name: /^Pay / }));
   await user.click(await screen.findByRole('button', { name: 'Simulate successful payment' }));
-  expect(await screen.findByRole('heading', { name: 'Booking confirmed' })).toBeInTheDocument();
+  expect(await screen.findByText('Booking confirmed')).toBeInTheDocument();
+  expect((await api.myAppointments()).some((a) => a.doctorId === 'd2' && a.status === 'Confirmed')).toBe(true);
 });
 
 it('stops the chat on a red flag and offers a call', async () => {
@@ -91,8 +93,8 @@ it('lets a doctor edit and release a case', async () => {
   const box = screen.getByLabelText('Text the patient will receive');
   await user.clear(box);
   await user.type(box, 'Please test your blood sugar.');
-  await user.click(screen.getByRole('button', { name: 'Release to patient' }));
-  expect(await screen.findByText('Approved with edits')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Approve & Release to Patient' }));
+  expect(await screen.findByText('APPROVED · RELEASED TO PATIENT')).toBeInTheDocument();
   expect(screen.getByText('Please test your blood sugar.')).toBeInTheDocument();
 });
 
@@ -108,4 +110,12 @@ it('formats durations, ages and phone links', () => {
   expect(ageOf('2000-06-15', new Date('2026-06-14T12:00'))).toBe(25);
   expect(telHref('+20 2 5550 0001')).toBe('tel:+20255500001');
   expect(whatsappHref('+20 2 5550 0001', 'hi')).toBe('https://wa.me/20255500001?text=hi');
+});
+
+it('signs a patient in from the login form', async () => {
+  const user = await open('/login');
+  await user.type(await screen.findByLabelText('Email Address'), 'patient@nabd.test');
+  await user.type(screen.getByLabelText('Password'), DEMO_PASSWORD);
+  await user.click(screen.getByRole('button', { name: 'Login' }));
+  expect(await screen.findByRole('heading', { name: 'Your health is our priority' })).toBeInTheDocument();
 });

@@ -1,54 +1,72 @@
 import { useQuery } from '@tanstack/react-query';
-import { Activity, ClipboardCheck, Dumbbell, LayoutDashboard, MessageSquare, Newspaper, Pill, Users } from 'lucide-react';
+import { Activity, Bot, ClipboardList, Dumbbell, LayoutDashboard, MessageCircle, PenLine, Pill, Users } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { api } from '../../api';
 import { useAuth } from '../../app/auth';
-import { useDoctors } from '../../components/catalogue';
+import { useDemoLogin } from '../../app/DemoBar';
+import { useDoctors, useNames } from '../../components/catalogue';
 import { SideLayout, type SideLink } from '../../components/SideLayout';
 import { useLang } from '../../i18n';
 import { ArticlesPage } from '../articles/ArticlesPage';
 import { MessagesPage } from '../messages/MessagesPage';
-import { TherapistPage } from '../physio/TherapistPage';
+import { ExercisesPage, TherapyReviewsPage } from '../physio/TherapistPage';
 import { DoctorQueuePage } from '../queue/QueuePages';
-import { PatientFilePage, PatientsPage } from '../records/PatientsPages';
+import { PatientDrawerProvider } from '../records/PatientDrawer';
+import { PatientsPage } from '../records/PatientsPages';
 import { PrescriptionPage } from '../records/PrescriptionPage';
 import { EmergencyAlerts } from './EmergencyAlerts';
 import { OverviewPage } from './OverviewPage';
-import { CasePage, ReviewPage } from './ReviewPages';
+import { CasePage, isOpen, ReviewPage } from './ReviewPages';
+
+/** Development only: opens another demo doctor's workspace. */
+function DemoDoctorSwitch() {
+  const { t, pick } = useLang();
+  const { user } = useAuth();
+  const names = useNames();
+  const enter = useDemoLogin();
+  const doctors = useDoctors().data ?? [];
+  const change = (id: string) => {
+    const d = doctors.find((x) => x.id === id);
+    if (d) void enter(d.nameEn.split(' ')[1].toLowerCase());
+  };
+  return <select aria-label={t('Demo role')} value={user?.doctorId} onChange={(e) => change(e.target.value)} className="tw-rounded-xl tw-border tw-p-2 tw-text-xs">{doctors.map((d) => <option key={d.id} value={d.id}>{pick(d.nameEn, d.nameAr)} · {names.specialty(d.specialtyKey)}</option>)}</select>;
+}
 
 export function DoctorArea() {
-  const { t } = useLang();
+  const { t, pick } = useLang();
   const { user } = useAuth();
   const doctors = useDoctors();
   const cases = useQuery({ queryKey: ['review-cases'], queryFn: api.reviewCases });
   const isTherapist = doctors.data?.find((d) => d.id === user?.doctorId)?.specialtyKey === 'physical_therapy';
   const links: SideLink[] = [
     { to: '/doctor/overview', label: t('Overview'), icon: LayoutDashboard },
-    { to: '/doctor/review', label: t('Case review'), icon: ClipboardCheck, count: cases.data?.filter((c) => c.state === 'PendingReview').length },
-    { to: '/doctor/queue', label: t('Live queue'), icon: Activity },
-    { to: '/doctor/patients', label: t('Patients'), icon: Users },
-    { to: '/doctor/prescriptions', label: t('E-prescription'), icon: Pill },
-    { to: '/doctor/messages', label: t('Messages'), icon: MessageSquare },
-    { to: '/doctor/articles', label: t('Articles'), icon: Newspaper },
+    { to: '/doctor/review', label: t('AI Review'), icon: Bot, count: cases.data?.filter(isOpen).length },
+    { to: '/doctor/queue', label: pick('Live Queue', 'قائمة الانتظار'), icon: Users },
+    { to: '/doctor/patients', label: t('Patients List'), icon: ClipboardList },
+    ...(isTherapist ? [{ to: '/doctor/physio', label: t('Smart Physical Therapy'), icon: Activity }] : []),
+    { to: '/doctor/prescriptions', label: t('E-Prescription'), icon: Pill },
+    { to: '/doctor/messages', label: t('Messages'), icon: MessageCircle },
+    { to: '/doctor/articles', label: t('Publish Article'), icon: PenLine },
+    ...(isTherapist ? [{ to: '/doctor/exercises', label: t('Exercises'), icon: Dumbbell }] : []),
   ];
-  if (isTherapist) links.push({ to: '/doctor/exercises', label: t('Exercises'), icon: Dumbbell });
   return (
-    <SideLayout label={t('Doctor workspace')} links={links}>
-      <EmergencyAlerts />
-      <Routes>
-        <Route path="overview" element={<OverviewPage />} />
-        <Route path="review" element={<ReviewPage />} />
-        <Route path="review/:id" element={<CasePage />} />
-        <Route path="queue" element={<DoctorQueuePage />} />
-        <Route path="patients" element={<PatientsPage />} />
-        <Route path="patients/:id" element={<PatientFilePage />} />
-        <Route path="prescriptions" element={<PrescriptionPage />} />
-        <Route path="messages" element={<MessagesPage bare />} />
-        <Route path="articles" element={<ArticlesPage />} />
-        {isTherapist && <Route path="exercises" element={<TherapistPage />} />}
-        {doctors.data && <Route path="*" element={<Navigate to="/doctor/overview" replace />} />}
-      </Routes>
-    </SideLayout>
+    <PatientDrawerProvider>
+      <SideLayout label={t('Doctor Workspace')} top={import.meta.env.DEV && <DemoDoctorSwitch />} links={links}>
+        <EmergencyAlerts />
+        <Routes>
+          <Route path="overview" element={<OverviewPage />} />
+          <Route path="review" element={<ReviewPage />} />
+          <Route path="review/:id" element={<CasePage />} />
+          <Route path="queue" element={<DoctorQueuePage />} />
+          <Route path="patients" element={<PatientsPage />} />
+          <Route path="prescriptions" element={<PrescriptionPage />} />
+          <Route path="messages" element={<MessagesPage bare />} />
+          <Route path="articles" element={<ArticlesPage />} />
+          {isTherapist && <Route path="physio" element={<TherapyReviewsPage />} />}
+          {isTherapist && <Route path="exercises" element={<ExercisesPage />} />}
+          {doctors.data && <Route path="*" element={<Navigate to="/doctor/overview" replace />} />}
+        </Routes>
+      </SideLayout>
+    </PatientDrawerProvider>
   );
 }
-

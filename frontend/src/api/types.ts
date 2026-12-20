@@ -70,6 +70,8 @@ export interface Appointment {
   status: AppointmentStatus;
   fee: number;
   holdExpiresAt?: string;
+  noteEn?: string;
+  noteAr?: string;
 }
 
 export type PaymentMethod = 'card' | 'wallet' | 'kiosk';
@@ -118,6 +120,14 @@ export type CaseState =
   | 'AppointmentRequested'
   | 'Rejected';
 
+/** One extracted lab value. `missing` means it could not be read, and it is never guessed. */
+export interface LabValue {
+  test: string;
+  value: string;
+  ref: string;
+  flag: 'high' | 'normal' | 'missing';
+}
+
 export interface AuditEntry {
   at: string;
   actorId: string;
@@ -128,6 +138,9 @@ export interface AuditEntry {
 export interface ReviewCase {
   id: string;
   kind: 'Triage' | 'Upload';
+  titleEn?: string;
+  titleAr?: string;
+  labs?: LabValue[];
   conversationId?: string;
   patientId: string;
   patientNameEn: string;
@@ -157,6 +170,8 @@ export interface PatientCase {
   state: CaseState;
   createdAt: string;
   isEmergency: boolean;
+  titleEn?: string;
+  titleAr?: string;
   releasedText?: string;
 }
 
@@ -172,6 +187,7 @@ export interface PatientRecord {
   bloodType: string;
   allergies: string[];
   chronic: string[];
+  photo?: string;
   insurance?: { providerEn: string; providerAr: string; policyNumber: string; coveragePercent: number; validUntil: string };
 }
 
@@ -243,6 +259,9 @@ export interface Article {
   specialtyKey: string | null;
   authorId: string;
   createdAt: string;
+  excerptEn?: string;
+  excerptAr?: string;
+  cover?: string;
 }
 
 export interface Exercise {
@@ -265,8 +284,6 @@ export interface PhysioSession {
   patientId: string;
   exerciseKey: string;
   completedAt: string;
-  setsDone: number;
-  painLevel: number;
   confirmedAt?: string;
 }
 

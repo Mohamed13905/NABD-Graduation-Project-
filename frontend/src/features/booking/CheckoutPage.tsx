@@ -1,55 +1,54 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CircleCheck, CircleX } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useNames } from '../../components/catalogue';
-import { Card, ErrorNote, Load } from '../../components/ui';
+import { Btn, btn, ErrorNote, Load } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { BookingFrame } from './BookingFrame';
 
 /** Shows the payment result. In demo mode it also stands in for Paymob's hosted page. */
 export function CheckoutPage() {
   const { id = '' } = useParams();
-  const { t, date, time, money } = useLang();
+  const { t, day, time, money } = useLang();
   const names = useNames();
   const q = useQuery({ queryKey: ['payment', id], queryFn: () => api.payment(id) });
   const pay = useMutation({ mutationFn: (ok: boolean) => api.simulateWebhook(id, ok) });
   return (
-    <div className="container py-5" style={{ maxWidth: '34rem' }}>
+    <BookingFrame step={q.data?.status === 'Paid' ? 5 : 4}>
       <Load q={q}>
         {(p) => (
-          <Card className="text-center">
+          <div className="tw-space-y-2 tw-text-center">
             {p.status === 'Pending' && (
               <>
-                <h1 className="h4">{t('Demo payment page')}</h1>
-                <p>{t('Paymob’s secure page opens here in the real system. No money is charged.')}</p>
-                <p className="fs-3 fw-bold">{money(p.amount)}</p>
+                <div className="tw-text-lg tw-font-medium">{t('Demo payment page')}</div>
+                <div className="tw-text-sm tw-text-slate-500">{t('Paymob’s secure page opens here in the real system. No money is charged.')}</div>
+                <div className="tw-rounded-xl tw-bg-[#D2EBE7] tw-p-3 tw-text-lg tw-font-medium">{money(p.amount)}</div>
                 <ErrorNote error={pay.error} />
-                <div className="d-grid gap-2">
-                  <button type="button" className="btn btn-success" disabled={pay.isPending} onClick={() => pay.mutate(true)}>{t('Simulate successful payment')}</button>
-                  <button type="button" className="btn btn-outline-danger" disabled={pay.isPending} onClick={() => pay.mutate(false)}>{t('Simulate failed payment')}</button>
-                </div>
+                <Btn k="g" cls="tw-w-full" disabled={pay.isPending} onClick={() => pay.mutate(true)}>{t('Simulate successful payment')}</Btn>
+                <Btn k="o" cls="tw-w-full" disabled={pay.isPending} onClick={() => pay.mutate(false)}>{t('Simulate failed payment')}</Btn>
               </>
             )}
             {p.status === 'Paid' && (
               <>
-                <CircleCheck size={56} className="text-success mb-2" aria-hidden />
-                <h1 className="h4">{t('Booking confirmed')}</h1>
-                <p>{names.doctor(p.appointment.doctorId)}<br />{date(p.appointment.startsAt)} · {time(p.appointment.startsAt)}<br />{names.branch(p.appointment.branchId)}</p>
-                <p className="small text-body-secondary">{t('Receipt')} <span dir="ltr">{p.id.slice(0, 8).toUpperCase()}</span></p>
-                <Link className="btn btn-primary" to="/appointments">{t('My appointments')}</Link>
+                <div className="tw-mx-auto tw-flex tw-h-14 tw-w-14 tw-items-center tw-justify-center tw-rounded-full tw-bg-[#2FB67C] tw-text-white"><Check size={28} aria-hidden /></div>
+                <div className="tw-text-lg tw-font-medium" role="status">{t('Booking confirmed')}</div>
+                <div className="tw-text-sm">{names.doctor(p.appointment.doctorId)} · {day(p.appointment.startsAt)} · {time(p.appointment.startsAt)}</div>
+                <div className="tw-text-xs tw-text-slate-500">{t('Receipt #PAY-')}{p.id.slice(0, 8).toUpperCase()}</div>
+                <Link className={btn()} to="/">{t('Done')}</Link>
               </>
             )}
             {p.status === 'Failed' && (
               <>
-                <CircleX size={56} className="text-danger mb-2" aria-hidden />
-                <h1 className="h4">{t('Payment did not go through')}</h1>
-                <p>{t('Your appointment is not confirmed. You can try again.')}</p>
-                <Link className="btn btn-primary" to={`/book?doctor=${p.appointment.doctorId}`}>{t('Try again')}</Link>
+                <div className="tw-mx-auto tw-flex tw-h-14 tw-w-14 tw-items-center tw-justify-center tw-rounded-full tw-bg-[#E0575B] tw-text-white"><X size={28} aria-hidden /></div>
+                <div className="tw-text-lg tw-font-medium" role="status">{t('Payment did not go through')}</div>
+                <div className="tw-text-sm">{t('Your appointment is not confirmed. You can try again.')}</div>
+                <Link className={btn()} to={`/book?doctor=${p.appointment.doctorId}`}>{t('Try again')}</Link>
               </>
             )}
-          </Card>
+          </div>
         )}
       </Load>
-    </div>
+    </BookingFrame>
   );
 }

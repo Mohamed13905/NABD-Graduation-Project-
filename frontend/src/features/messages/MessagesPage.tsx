@@ -2,79 +2,56 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api, type Attachment, type MessageThread } from '../../api';
 import { useAuth } from '../../app/auth';
-import { AttachmentView } from '../../components/Attachment';
+import { Bubble } from '../../components/Attachment';
 import { useNames } from '../../components/catalogue';
 import { ChatComposer } from '../../components/ChatComposer';
-import { Card, Empty, Load, PageTitle } from '../../components/ui';
+import { Card, Load, Muted, Page, PageName } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { PatientLink } from '../records/PatientDrawer';
 
 const idOf = (x: MessageThread) => `${x.patientId}|${x.doctorId}`;
 
-function Thread({ thread, title }: { thread: MessageThread; title: string }) {
-  const { t, date, time } = useLang();
+function Log({ thread }: { thread: MessageThread }) {
+  const { t } = useLang();
   const { user } = useAuth();
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { void end.current?.scrollIntoView({ block: 'nearest' }); }, [thread.messages.length]);
   const send = async (text: string, attachment?: Attachment) => { await api.sendDirect({ patientId: thread.patientId, doctorId: thread.doctorId }, text, attachment); };
   return (
-    <div className="nabd-chat" style={{ height: '65dvh' }}>
-      <div className="border-bottom px-3 py-2 fw-bold">{title}</div>
-      <div className="nabd-chat-log" aria-live="polite">
-        {!thread.messages.length && <Empty>{t('No messages yet. Write the first one.')}</Empty>}
-        {thread.messages.map((m) => (
-          <div key={m.id} className={`bubble ${m.from === user?.role ? 'mine' : ''}`}>
-            {m.attachment && <AttachmentView a={m.attachment} />}
-            {m.text && <div className="prewrap" dir="auto">{m.text}</div>}
-            <div className="small opacity-75">{date(m.at)} · {time(m.at)}</div>
-          </div>
-        ))}
-        <div ref={end} />
+    <>
+      <div className="tw-flex-1 tw-space-y-2 tw-overflow-y-auto tw-p-3" aria-live="polite">{thread.messages.map((m) => <Bubble key={m.id} mine={m.from === user?.role} text={m.text} attachment={m.attachment} />)}<div ref={end} /></div>
+      <div className="tw-border-t tw-p-3"><ChatComposer placeholder={t('Write a message…')} onSend={send} /></div>
+    </>
+  );
+}
+
+function Threads({ list }: { list: MessageThread[] }) {
+  const { t, pick } = useLang();
+  const { user } = useAuth();
+  const names = useNames();
+  const isDoctor = user?.role === 'Doctor';
+  const patients = useQuery({ queryKey: ['patients'], queryFn: api.patients, enabled: isDoctor });
+  const [active, setActive] = useState('');
+  const current = list.find((x) => idOf(x) === active) ?? list[0];
+  const patient = (x: MessageThread) => patients.data?.find((p) => p.id === x.patientId);
+  const title = (x: MessageThread) => { const p = patient(x); return isDoctor ? (p ? pick(p.nameEn, p.nameAr) : '') : names.doctor(x.doctorId); };
+  if (!current) return <Card><Muted>{isDoctor ? t('No messages yet.') : t('Book an appointment to message a doctor.')}</Muted></Card>;
+  const p = patient(current);
+  return (
+    <div className="tw-mx-auto tw-flex tw-h-[520px] tw-max-w-lg tw-flex-col tw-rounded-2xl tw-border tw-bg-white">
+      <div className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-border-b tw-p-3 tw-font-medium">
+        <div>{isDoctor ? p && <PatientLink id={p.id} nameEn={p.nameEn} nameAr={p.nameAr} /> : title(current)} <span className="tw-text-xs tw-font-normal tw-text-slate-500">{isDoctor ? pick('Patient', 'المريض') : t('Your assigned doctor')}</span></div>
+        {list.length > 1 && <select aria-label={t('Choose a conversation')} value={idOf(current)} onChange={(e) => setActive(e.target.value)} className="tw-rounded-xl tw-border tw-p-1 tw-text-xs">{list.map((x) => <option key={idOf(x)} value={idOf(x)}>{title(x)}</option>)}</select>}
       </div>
-      <div className="border-top p-3">
-        <ChatComposer placeholder={t('Write a message…')} onSend={send} />
-        {user?.role === 'Patient' && <small className="d-block text-center text-body-secondary mt-2">{t('Not for emergencies. In an emergency, call 123.')}</small>}
-      </div>
+      <Log key={idOf(current)} thread={current} />
     </div>
   );
 }
 
 /** Patient and doctor messages. Used by both roles. */
 export function MessagesPage({ bare }: { bare?: boolean }) {
-  const { t, pick } = useLang();
-  const { user } = useAuth();
-  const names = useNames();
-  const isDoctor = user?.role === 'Doctor';
+  const { t } = useLang();
   const threads = useQuery({ queryKey: ['threads'], queryFn: api.threads });
-  const patients = useQuery({ queryKey: ['patients'], queryFn: api.patients, enabled: isDoctor });
-  const [active, setActive] = useState('');
-  const title = (x: MessageThread) => {
-    if (!isDoctor) return names.doctor(x.doctorId);
-    const p = patients.data?.find((y) => y.id === x.patientId);
-    return p ? pick(p.nameEn, p.nameAr) : '';
-  };
-  return (
-    <div className={bare ? '' : 'container py-4'}>
-      <PageTitle>{isDoctor ? t('Patient messages') : t('Doctor messages')}</PageTitle>
-      <Load q={threads}>
-        {(list) => {
-          const current = list.find((x) => idOf(x) === active) ?? list[0];
-          if (!current) return <Card><Empty>{isDoctor ? t('No messages yet.') : t('Book an appointment to message a doctor.')}</Empty></Card>;
-          return (
-            <div className="row g-3">
-              <div className="col-md-4">
-                <div className="list-group">
-                  {list.map((x) => (
-                    <button key={idOf(x)} type="button" aria-pressed={x === current} className={`list-group-item list-group-item-action ${x === current ? 'nabd-tint' : ''}`} onClick={() => setActive(idOf(x))}>
-                      <strong>{title(x)}</strong><span className="d-block small text-truncate" dir="auto">{x.messages.at(-1)?.text}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="col-md-8"><Thread key={idOf(current)} thread={current} title={title(current)} /></div>
-            </div>
-          );
-        }}
-      </Load>
-    </div>
-  );
+  const body = <Load q={threads}>{(list) => <Threads list={list} />}</Load>;
+  return bare ? <><PageName>{t('Messages')}</PageName>{body}</> : <Page name={t('Doctor Chat')}>{body}</Page>;
 }

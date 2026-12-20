@@ -1,9 +1,9 @@
 import { Mic, Paperclip, Send, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { toAttachment, type Attachment } from '../api';
 import { useLang } from '../i18n';
 import { clock } from './duration';
-import { ErrorNote } from './ui';
+import { Btn, ErrorNote, useFilePicker } from './ui';
 
 const MAX_SECONDS = 120;
 
@@ -18,7 +18,6 @@ export function ChatComposer({ placeholder, onSend }: { placeholder: string; onS
   const mounted = useRef(true);
   const keep = useRef(false);
   const elapsed = useRef(0);
-  const picker = useRef<HTMLInputElement>(null);
 
   const send = async (value: string, attachment?: Attachment) => {
     setBusy(true);
@@ -36,16 +35,13 @@ export function ChatComposer({ placeholder, onSend }: { placeholder: string; onS
     e.preventDefault();
     if (text.trim() && !busy) void send(text);
   };
-  const pick = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const [picker, openPicker] = useFilePicker('image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf', ([file]) => {
     try {
       void send('', toAttachment(file));
     } catch (err) {
       setError(err);
     }
-  };
+  });
 
   const stop = (sendIt: boolean) => {
     keep.current = sendIt;
@@ -99,24 +95,23 @@ export function ChatComposer({ placeholder, onSend }: { placeholder: string; onS
 
   if (recording) {
     return (
-      <div className="d-flex align-items-center gap-3 p-2 border border-danger rounded-4">
-        <span className="spinner-grow spinner-grow-sm text-danger" aria-hidden />
-        <span className="flex-grow-1" role="timer">{t('Recording')} <span dir="ltr">{clock(seconds)}</span></span>
-        <button type="button" className="btn btn-outline-secondary" aria-label={t('Discard recording')} onClick={() => stop(false)}><Trash2 size={18} /></button>
-        <button type="button" className="btn btn-primary" aria-label={t('Send recording')} onClick={() => stop(true)}><Send size={18} /></button>
+      <div className="tw-flex tw-items-center tw-gap-3 tw-rounded-xl tw-border tw-border-[#E0575B] tw-p-2">
+        <span className="tw-h-3 tw-w-3 tw-animate-pulse tw-rounded-full tw-bg-[#E0575B]" />
+        <span className="tw-w-10 tw-text-sm tw-tabular-nums" role="timer" dir="ltr">{clock(seconds)}</span>
+        <div className="tw-flex tw-h-6 tw-flex-1 tw-items-center tw-gap-0.5" aria-hidden>{Array.from({ length: 26 }, (_, i) => <span key={i} className="tw-w-1 tw-rounded tw-bg-[#0B8FAC]" style={{ height: '100%', animation: 'wv .9s ease-in-out infinite', animationDelay: `${i * 60}ms` }} />)}</div>
+        <button type="button" className="tw-p-2 tw-text-slate-500" aria-label={t('Discard recording')} onClick={() => stop(false)}><Trash2 size={18} /></button>
+        <Btn cls="!tw-px-3 !tw-py-2" aria-label={t('Send recording')} onClick={() => stop(true)}><Send size={16} /></Btn>
       </div>
     );
   }
   return (
-    <form onSubmit={submit} className="d-flex flex-column gap-2">
-      <ErrorNote error={error} />
-      <div className="d-flex gap-2">
-        <input ref={picker} type="file" hidden accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf" onChange={pick} data-testid="file" />
-        <button type="button" className="btn btn-outline-secondary" aria-label={t('Attach a file')} disabled={busy} onClick={() => picker.current?.click()}><Paperclip size={18} /></button>
-        <input className="form-control rounded-pill" dir="auto" aria-label={placeholder} placeholder={placeholder} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
-        <button type="button" className="btn btn-outline-secondary" aria-label={t('Record a voice note')} disabled={busy} onClick={() => void start()}><Mic size={18} /></button>
-        <button className="btn btn-primary" aria-label={t('Send')} disabled={busy || !text.trim()}><Send size={18} /></button>
-      </div>
+    <form onSubmit={submit} className="tw-flex tw-flex-wrap tw-gap-2">
+      {!!error && <div className="tw-w-full"><ErrorNote error={error} /></div>}
+      {picker}
+      <button type="button" title={t('Attach image or PDF')} disabled={busy} onClick={openPicker} className="tw-rounded-full tw-border tw-p-2.5"><Paperclip size={18} /></button>
+      <input className="tw-min-w-0 tw-flex-1 tw-rounded-full tw-border tw-px-4 tw-text-sm" dir="auto" aria-label={placeholder} placeholder={placeholder} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
+      <button type="button" title={t('Record voice note')} disabled={busy} onClick={() => void start()} className="tw-rounded-full tw-border tw-p-2.5"><Mic size={18} /></button>
+      <Btn k="n" type="submit" cls="!tw-px-3" aria-label={t('Send')} disabled={busy}><Send size={16} /></Btn>
     </form>
   );
 }

@@ -1,89 +1,76 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { FlaskConical, ScanLine, X } from 'lucide-react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { api, type Medication, type OrderedTest } from '../../api';
-import { Card, ErrorNote, Load, PageTitle, toast } from '../../components/ui';
+import { api, type Medication, type OrderedTest, type PatientRecord } from '../../api';
+import { Btn, Card, ErrorNote, Load, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
-import { PatientSummary } from './PatientsPages';
 
 const EMPTY: Medication = { name: '', dosage: '', frequency: '', duration: '', instructions: '' };
+const QUICK: OrderedTest[] = [{ name: 'CBC', kind: 'lab' }, { name: 'HbA1c', kind: 'lab' }, { name: 'Lipid panel', kind: 'lab' }, { name: 'Chest X-Ray', kind: 'radiology' }, { name: 'Knee MRI', kind: 'radiology' }];
 
-function Builder({ patientId, onSent }: { patientId: string; onSent: () => void }) {
-  const { t } = useLang();
+function Builder({ list, p, choose }: { list: PatientRecord[]; p: PatientRecord; choose: (id: string) => void }) {
+  const { t, pick } = useLang();
+  const [notes, setNotes] = useState('');
   const [meds, setMeds] = useState<Medication[]>([EMPTY]);
   const [tests, setTests] = useState<OrderedTest[]>([]);
   const [test, setTest] = useState<OrderedTest>({ name: '', kind: 'lab' });
-  const [diagnosis, setDiagnosis] = useState('');
-  const [notes, setNotes] = useState('');
+  const [sentTo, setSentTo] = useState('');
   const filled = meds.filter((m) => m.name.trim());
   // A row with details but no drug name must not be dropped silently.
-  const nameless = meds.some((m) => !m.name.trim() && Object.values(m).some((v) => v.trim()));
-  const incomplete = filled.some((m) => !m.dosage.trim() || !m.frequency.trim());
-  const pendingTest = !!test.name.trim();
+  const incomplete = meds.some((m) => (m.name.trim() ? !m.dosage.trim() || !m.frequency.trim() : Object.values(m).some((v) => v.trim())));
+  const withTest = (x: OrderedTest, all = tests) => (!x.name.trim() || all.some((y) => y.name === x.name.trim()) ? all : [...all, { ...x, name: x.name.trim() }]);
+  const wanted = withTest(test);
+  const name = pick(p.nameEn, p.nameAr);
   const send = useMutation({
-    mutationFn: () => api.prescribe({ patientId, diagnosis: diagnosis.trim(), notes: notes.trim(), medications: filled, tests }),
-    onSuccess: () => { toast(t('Prescription sent. The patient can see it now.')); onSent(); },
+    mutationFn: () => api.prescribe({ patientId: p.id, diagnosis: notes.trim() || '—', notes: notes.trim(), medications: filled, tests: wanted }),
+    onSuccess: () => { setNotes(''); setMeds([EMPTY]); setTests([]); setTest({ ...test, name: '' }); setSentTo(name); },
   });
-  const set = (i: number, k: keyof Medication, v: string) => setMeds(meds.map((m, j) => (j === i ? { ...m, [k]: v } : m)));
-  const labels: [keyof Medication, string, string][] = [['name', t('Medication name'), 'col-md-6'], ['dosage', t('Dosage'), 'col-6 col-md-3'], ['frequency', t('Frequency'), 'col-6 col-md-3'], ['duration', t('Duration'), 'col-6 col-md-4'], ['instructions', t('Instructions'), 'col-6 col-md-8']];
-  const addTest = () => { setTests([...tests, { ...test, name: test.name.trim() }]); setTest({ ...test, name: '' }); };
-  const submit = (e: FormEvent) => { e.preventDefault(); send.mutate(); };
+  const set = (i: number, k: keyof Medication, v: string) => { setSentTo(''); setMeds(meds.map((m, j) => (j === i ? { ...m, [k]: v } : m))); };
+  const fields: [keyof Medication, string][] = [['name', t('Medication Name')], ['dosage', t('Dosage')], ['frequency', t('Frequency')], ['duration', t('Duration')], ['instructions', t('Instructions')]];
+  const notesLabel = t('Clinical notes / diagnosis / patient instructions');
+  const add = () => { setTests(wanted); setTest({ ...test, name: '' }); };
   return (
-    <form onSubmit={submit} className="d-flex flex-column gap-4">
-      <Card title={t('Diagnosis')}><input className="form-control" dir="auto" aria-label={t('Diagnosis')} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} /></Card>
-      <Card title={t('Medications')} action={<button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setMeds([...meds, EMPTY])}><Plus size={15} aria-hidden /> {t('Add medication')}</button>}>
-        {meds.map((m, i) => (
-          <fieldset key={i} className="border rounded-4 p-3 mb-3">
-            <div className="row g-2">
-              {labels.map(([k, label, col]) => <div key={k} className={col}><label className="form-label small mb-1" htmlFor={`m${i}${k}`}>{label}</label><input id={`m${i}${k}`} className="form-control" dir="auto" value={m[k]} onChange={(e) => set(i, k, e.target.value)} /></div>)}
-            </div>
-            {meds.length > 1 && <button type="button" className="btn btn-sm btn-link text-danger px-0 mt-2" onClick={() => setMeds(meds.filter((_, j) => j !== i))}><Trash2 size={15} aria-hidden /> {t('Remove')}</button>}
-          </fieldset>
-        ))}
-      </Card>
-      <Card title={t('Requested labs & radiology')}>
-        <div className="d-flex flex-wrap gap-2">
-          <select className="form-select w-auto" aria-label={t('Test type')} value={test.kind} onChange={(e) => setTest({ ...test, kind: e.target.value as OrderedTest['kind'] })}><option value="lab">{t('Lab test')}</option><option value="radiology">{t('Radiology')}</option></select>
-          <input className="form-control flex-grow-1 w-auto" dir="auto" aria-label={t('Test name')} placeholder={t('e.g. CBC, Chest X-Ray')} value={test.name} onChange={(e) => setTest({ ...test, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (pendingTest) addTest(); } }} />
-          <button type="button" className="btn btn-outline-primary" disabled={!pendingTest} onClick={addTest}>{t('Add')}</button>
+    <Card cls="tw-space-y-3">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2"><h1 className="tw-font-medium">{t('E-Prescription Builder')}</h1><span className="tw-rounded-full tw-bg-[#D2EBE7] tw-px-3 tw-py-1 tw-text-xs tw-text-[#075f73]">{t('Selected patient: ')}{name}</span></div>
+      <select aria-label={pick('Patient', 'المريض')} value={p.id} onChange={(e) => choose(e.target.value)} className="tw-w-full tw-rounded-xl tw-border tw-p-2.5 tw-text-sm">{list.map((x) => <option key={x.id} value={x.id}>{pick(x.nameEn, x.nameAr)}</option>)}</select>
+      <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} dir="auto" aria-label={notesLabel} placeholder={notesLabel} className="tw-w-full tw-rounded-xl tw-border tw-p-2.5 tw-text-sm" />
+      {meds.map((m, i) => (
+        <div key={i} className="tw-grid tw-grid-cols-2 tw-gap-2 tw-rounded-xl tw-bg-[#D2EBE7] tw-p-2 md:tw-grid-cols-6">
+          {fields.map(([k, label]) => <input key={k} value={m[k]} onChange={(e) => set(i, k, e.target.value)} aria-label={label} placeholder={label} className="tw-rounded-lg tw-border tw-p-2 tw-text-xs" />)}
+          <Btn k="d" cls="!tw-py-1 tw-text-xs" disabled={meds.length === 1} onClick={() => setMeds(meds.filter((_, j) => j !== i))}>{t('Remove')}</Btn>
         </div>
-        <ul className="list-unstyled mb-0 mt-2">{tests.map((x, i) => <li key={i}>{x.name} ({x.kind === 'lab' ? t('Lab test') : t('Radiology')}) <button type="button" className="btn btn-sm btn-link text-danger" onClick={() => setTests(tests.filter((_, j) => j !== i))}>{t('Remove')}</button></li>)}</ul>
-      </Card>
-      <Card title={t('Notes for the patient')}><textarea className="form-control" rows={3} dir="auto" aria-label={t('Notes for the patient')} value={notes} onChange={(e) => setNotes(e.target.value)} /></Card>
-      {(nameless || incomplete) && <div className="alert alert-warning py-2 mb-0">{t('Every medication needs a name, dosage and frequency.')}</div>}
-      {pendingTest && <div className="alert alert-warning py-2 mb-0">{t('Press Add to include the test you typed.')}</div>}
+      ))}
+      <Btn k="o" onClick={() => setMeds([...meds, EMPTY])}>+ {t('Add medication')}</Btn>
+      <div className="tw-space-y-3 tw-rounded-2xl tw-border-2 tw-border-dashed tw-p-3">
+        <div className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-font-medium"><span className="tw-text-[#0B8FAC]"><FlaskConical size={18} aria-hidden /></span>{t('Requested Labs & Radiology')}</div>
+        <div className="tw-flex tw-flex-wrap tw-gap-2">
+          <select aria-label={t('Test type')} value={test.kind} onChange={(e) => setTest({ ...test, kind: e.target.value as OrderedTest['kind'] })} className="tw-rounded-xl tw-border tw-p-2 tw-text-sm"><option value="lab">{t('Lab test')}</option><option value="radiology">{t('Radiology')}</option></select>
+          <input value={test.name} onChange={(e) => setTest({ ...test, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} aria-label={t('Test name')} placeholder={t('e.g. CBC, Chest X-Ray')} className="tw-min-w-0 tw-flex-1 tw-rounded-xl tw-border tw-p-2 tw-text-sm" />
+          <Btn cls="!tw-py-2" onClick={add}>+ {t('Add')}</Btn>
+        </div>
+        <div className="tw-flex tw-flex-wrap tw-gap-1.5">{QUICK.map((x) => <button key={x.name} type="button" onClick={() => setTests(withTest(x))} className="tw-rounded-full tw-border tw-border-[#0B8FAC] tw-px-2.5 tw-py-0.5 tw-text-xs tw-text-[#0B8FAC]">+ {x.name}</button>)}</div>
+        {tests.length > 0 && <div className="tw-flex tw-flex-wrap tw-gap-2">{tests.map((x) => <span key={x.name} className="tw-flex tw-items-center tw-gap-2 tw-rounded-full tw-bg-[#D2EBE7] tw-px-3 tw-py-1 tw-text-xs tw-text-[#444444]">{x.kind === 'lab' ? <FlaskConical size={13} aria-hidden /> : <ScanLine size={13} aria-hidden />}{x.name}<button type="button" aria-label={`${t('Remove')}: ${x.name}`} onClick={() => setTests(tests.filter((y) => y !== x))}><X size={13} /></button></span>)}</div>}
+      </div>
+      {incomplete && <div className="tw-text-xs tw-text-[#E0575B]">{t('Every medication needs a name, dosage and frequency.')}</div>}
       <ErrorNote error={send.error} />
-      <button className="btn btn-primary align-self-start" disabled={!diagnosis.trim() || nameless || incomplete || pendingTest || (!filled.length && !tests.length) || send.isPending}>{t('Send prescription to patient')}</button>
-    </form>
+      <Btn k="g" disabled={incomplete || (!filled.length && !wanted.length) || send.isPending} onClick={() => send.mutate()}>{t('Send Prescription to Patient')}</Btn>
+      {sentTo && <div role="status" className="tw-rounded-xl tw-bg-[#2FB67C]/15 tw-p-2 tw-text-sm">{t('Prescription sent to ')}{sentTo}. {t('It now appears in the patient portal Medical History.')}</div>}
+    </Card>
   );
 }
 
 export function PrescriptionPage() {
-  const { t, pick } = useLang();
+  const { t } = useLang();
   const [params, setParams] = useSearchParams();
-  const [round, setRound] = useState(0);
   const q = useQuery({ queryKey: ['patients'], queryFn: api.patients });
-  const id = params.get('patient') ?? '';
   return (
-    <>
-      <PageTitle>{t('E-prescription')}</PageTitle>
-      <Load q={q}>
-        {(list) => {
-          const p = list.find((x) => x.id === id);
-          return (
-            <div className="d-flex flex-column gap-4">
-              <Card title={t('Patient')}>
-                <select className="form-select mb-2" aria-label={t('Patient')} value={p?.id ?? ''} onChange={(e) => setParams(e.target.value ? { patient: e.target.value } : {})}>
-                  <option value="">{t('Select')}</option>{list.map((x) => <option key={x.id} value={x.id}>{pick(x.nameEn, x.nameAr)}</option>)}
-                </select>
-                {p && <PatientSummary p={p} />}
-              </Card>
-              {p && <Builder key={`${p.id}-${round}`} patientId={p.id} onSent={() => setRound(round + 1)} />}
-            </div>
-          );
-        }}
-      </Load>
-    </>
+    <Load q={q}>
+      {(list) => {
+        const p = list.find((x) => x.id === params.get('patient')) ?? list[0];
+        // The key clears the form when the patient changes, so nothing goes to the wrong person.
+        return p ? <Builder key={p.id} list={list} p={p} choose={(patient) => setParams({ patient }, { replace: true })} /> : <Card><Muted>{t('No patients found.')}</Muted></Card>;
+      }}
+    </Load>
   );
 }

@@ -1,79 +1,89 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { PenLine } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api, type Article } from '../../api';
 import { useAuth } from '../../app/auth';
 import { useNames, useSpecialties } from '../../components/catalogue';
-import { Card, ConfirmButton, Empty, ErrorNote, Load, PageTitle, toast } from '../../components/ui';
+import { Btn, Card, ErrorNote, Load, Muted, shrinkImage, useFilePicker } from '../../components/ui';
 import { useLang } from '../../i18n';
 
-type Draft = Omit<Article, 'id' | 'authorId' | 'createdAt'> & { id?: string };
-const BLANK: Draft = { titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', specialtyKey: null };
+const INPUT = 'tw-w-full tw-rounded-xl tw-border tw-p-2.5 tw-text-sm';
 
-function Editor({ start, onDone }: { start: Draft; onDone: () => void }) {
-  const { t, pick } = useLang();
-  const specialties = useSpecialties();
-  const [d, setD] = useState(start);
-  // An article written in one language is shown as is in the other.
+function Editor({ article, onDone }: { article: Article | null; onDone: (saved: boolean) => void }) {
+  const { t, lang, pick } = useLang();
+  const specialties = useSpecialties().data?.filter((s) => s.aiEnabled || s.isBookable) ?? [];
+  const [f, setF] = useState({ title: article ? pick(article.titleEn, article.titleAr) : '', body: article ? pick(article.bodyEn, article.bodyAr) : '', specialtyKey: article?.specialtyKey ?? '', cover: article?.cover });
+  const [coverError, setCoverError] = useState<unknown>(null);
   const save = useMutation({
-    mutationFn: () => api.saveArticle({ ...d, titleAr: d.titleAr || d.titleEn, titleEn: d.titleEn || d.titleAr, bodyAr: d.bodyAr || d.bodyEn, bodyEn: d.bodyEn || d.bodyAr }),
-    onSuccess: () => { toast(t('Article saved')); onDone(); },
+    mutationFn: () => {
+      const [title, body] = [f.title.trim(), f.body.trim()];
+      const excerpt = body.length > 110 ? `${body.slice(0, 110)}…` : body;
+      const en = { titleEn: title, bodyEn: body, excerptEn: excerpt };
+      const ar = { titleAr: title, bodyAr: body, excerptAr: excerpt };
+      // A new article is shown as written in both languages. An edit changes only the language on screen.
+      const texts = article ? { ...article, ...(lang === 'ar' ? ar : en) } : { ...en, ...ar };
+      return api.saveArticle({ ...texts, id: article?.id, specialtyKey: f.specialtyKey || null, cover: f.cover });
+    },
+    onSuccess: () => onDone(true),
   });
-  const ok = (d.titleAr.trim() && d.bodyAr.trim()) || (d.titleEn.trim() && d.bodyEn.trim());
+  const [picker, openPicker] = useFilePicker('image/jpeg,image/png,image/webp', ([file]) => {
+    setCoverError(null);
+    shrinkImage(file, 960).then((cover) => setF((x) => ({ ...x, cover })), () => setCoverError(new Error(t('This image could not be opened.'))));
+  });
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
-    <form onSubmit={submit}>
-      <div className="row g-3">
-        <div className="col-md-6"><label className="form-label" htmlFor="a-tar">{t('Title in Arabic')}</label><input id="a-tar" className="form-control" dir="rtl" value={d.titleAr} onChange={(e) => setD({ ...d, titleAr: e.target.value })} /></div>
-        <div className="col-md-6"><label className="form-label" htmlFor="a-ten">{t('Title in English')}</label><input id="a-ten" className="form-control" dir="ltr" value={d.titleEn} onChange={(e) => setD({ ...d, titleEn: e.target.value })} /></div>
-        <div className="col-md-6"><label className="form-label" htmlFor="a-bar">{t('Text in Arabic')}</label><textarea id="a-bar" rows={6} className="form-control" dir="rtl" value={d.bodyAr} onChange={(e) => setD({ ...d, bodyAr: e.target.value })} /></div>
-        <div className="col-md-6"><label className="form-label" htmlFor="a-ben">{t('Text in English')}</label><textarea id="a-ben" rows={6} className="form-control" dir="ltr" value={d.bodyEn} onChange={(e) => setD({ ...d, bodyEn: e.target.value })} /></div>
-        <div className="col-md-6">
-          <label className="form-label" htmlFor="a-sp">{t('Specialty')}</label>
-          <select id="a-sp" className="form-select" value={d.specialtyKey ?? ''} onChange={(e) => setD({ ...d, specialtyKey: e.target.value || null })}><option value="">{t('Preventive care')}</option>{specialties.data?.map((s) => <option key={s.key} value={s.key}>{pick(s.nameEn, s.nameAr)}</option>)}</select>
-        </div>
+    <form onSubmit={submit} className="tw-space-y-3">
+      <h1 className="tw-font-medium">{article ? t('Edit Medical Article') : t('Publish Medical Article')}</h1>
+      <input className={INPUT} dir="auto" aria-label={t('Title')} placeholder={t('Title')} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <select className={INPUT} aria-label={t('Specialty')} value={f.specialtyKey} onChange={(e) => setF({ ...f, specialtyKey: e.target.value })}>{specialties.map((s) => <option key={s.key} value={s.key}>{pick(s.nameEn, s.nameAr)}</option>)}<option value="">{t('Preventive Care')}</option></select>
+      {picker}
+      <button type="button" onClick={openPicker} className="tw-flex tw-h-36 tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-xl tw-border-2 tw-border-dashed tw-text-sm tw-text-slate-500">{f.cover ? <img src={f.cover} alt="" className="tw-h-full tw-w-full tw-object-cover" /> : t('Upload cover image')}</button>
+      <textarea rows={6} className={INPUT} dir="auto" aria-label={t('Article content')} placeholder={t('Article content')} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+      <ErrorNote error={coverError ?? save.error} />
+      <div className="tw-flex tw-gap-2">
+        <Btn type="submit" disabled={!f.title.trim() || !f.body.trim() || save.isPending}><PenLine size={16} aria-hidden />{article ? t('Save changes') : t('Publish article')}</Btn>
+        {article && <Btn k="o" onClick={() => onDone(false)}>{t('Cancel')}</Btn>}
       </div>
-      <p className="small text-body-secondary mt-2">{t('Fill in at least one language.')}</p>
-      <ErrorNote error={save.error} />
-      <button className="btn btn-primary" disabled={!ok || save.isPending}>{d.id ? t('Save changes') : t('Publish article')}</button>
-      {d.id && <button type="button" className="btn btn-link" onClick={onDone}>{t('Go back')}</button>}
     </form>
   );
 }
 
 export function ArticlesPage() {
-  const { t, pick, date } = useLang();
+  const { t, pick } = useLang();
   const { user } = useAuth();
   const names = useNames();
   const q = useQuery({ queryKey: ['articles'], queryFn: api.articles });
-  const [editing, setEditing] = useState<Draft>(BLANK);
+  const [editing, setEditing] = useState<Article | null>(null);
   const [round, setRound] = useState(0);
+  const [saved, setSaved] = useState(false);
   const remove = useMutation({ mutationFn: api.deleteArticle });
-  const edit = (d: Draft) => { setEditing(d); setRound(round + 1); };
+  const edit = (a: Article | null, justSaved = false) => { setEditing(a); setSaved(justSaved); setRound(round + 1); };
+  const del = (a: Article) => {
+    if (!window.confirm(t('Delete this article? This cannot be undone.'))) return;
+    if (editing?.id === a.id) edit(null);
+    remove.mutate(a.id);
+  };
   return (
-    <>
-      <PageTitle>{t('Articles')}</PageTitle>
-      <div className="d-flex flex-column gap-4">
-        <Card title={editing.id ? t('Edit article') : t('New article')}><Editor key={round} start={editing} onDone={() => edit(BLANK)} /></Card>
-        <Card title={t('My articles')}>
-          <ErrorNote error={remove.error} />
-          <Load q={q}>
-            {(all) => {
-              const mine = all.filter((a) => a.authorId === user?.doctorId);
-              return mine.length ? (
-                <ul className="list-group list-group-flush">
-                  {mine.map((a) => (
-                    <li key={a.id} className="list-group-item bg-transparent px-0 d-flex flex-wrap align-items-center gap-2">
-                      <span className="flex-grow-1"><strong>{pick(a.titleEn, a.titleAr)}</strong><small className="d-block text-body-secondary">{a.specialtyKey ? names.specialty(a.specialtyKey) : t('Preventive care')} · {date(a.createdAt)}</small></span>
-                      <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => { edit(a); window.scrollTo(0, 0); }}>{t('Edit')}</button>
-                      <ConfirmButton label={t('Delete')} question={t('Delete this article? This cannot be undone.')} onConfirm={() => { if (editing.id === a.id) edit(BLANK); remove.mutate(a.id); }} />
-                    </li>
-                  ))}
-                </ul>
-              ) : <Empty>{t('No articles yet.')}</Empty>;
-            }}
-          </Load>
-        </Card>
+    <div className="tw-space-y-4">
+      <Card cls="tw-mx-auto tw-max-w-2xl tw-space-y-3">
+        <Editor key={round} article={editing} onDone={(ok) => edit(null, ok)} />
+        {saved && <div role="status" className="tw-rounded-xl tw-bg-[#2FB67C]/15 tw-p-2 tw-text-sm">{t('Article saved successfully.')}</div>}
+      </Card>
+      <div className="tw-space-y-2">
+        <div className="tw-font-medium">{t('Published articles')}</div>
+        <ErrorNote error={remove.error} />
+        <Load q={q}>
+          {(all) => {
+            const mine = all.filter((a) => a.authorId === user?.doctorId);
+            return mine.length === 0 ? <Muted>{t('No articles yet.')}</Muted> : <>{mine.map((a) => (
+              <Card key={a.id} cls="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
+                <div className="tw-min-w-0"><div className="tw-font-medium">{pick(a.titleEn, a.titleAr)}</div><div className="tw-text-xs tw-text-slate-500">{a.specialtyKey ? names.specialty(a.specialtyKey) : t('Preventive Care')}</div></div>
+                <div className="tw-flex tw-gap-2"><Btn k="ob" cls="!tw-px-3 !tw-py-1.5 tw-text-xs" onClick={() => { edit(a); window.scrollTo(0, 0); }}>{t('Edit')}</Btn><Btn k="d" cls="!tw-px-3 !tw-py-1.5 tw-text-xs" onClick={() => del(a)}>{t('Delete')}</Btn></div>
+              </Card>
+            ))}</>;
+          }}
+        </Load>
       </div>
-    </>
+    </div>
   );
 }

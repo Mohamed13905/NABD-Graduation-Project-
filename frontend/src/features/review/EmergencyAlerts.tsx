@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Siren } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type ReviewCase } from '../../api';
@@ -25,17 +25,15 @@ export function EmergencyAlerts() {
   const open = cases.data?.filter((c) => c.urgency === 'emergency' && !c.acknowledgedAt) ?? [];
   if (!open.length) return <ErrorNote error={cases.error} />;
   return (
-    <div className="nabd-emergency rounded-4 p-3 mb-4" role="alert">
-      <strong className="d-flex align-items-center gap-2"><Siren size={20} aria-hidden />{t('Emergency cases waiting for a response')}</strong>
-      <ul className="list-unstyled mb-0">
-        {open.map((c) => (
-          <li key={c.id} className="d-flex flex-wrap align-items-center gap-2 mt-2">
-            <span className="flex-grow-1">{pick(c.patientNameEn, c.patientNameAr)} · {names.specialty(c.specialtyKey)} · {time(c.createdAt)}{isOverdue(c, now) && <span className="badge text-bg-light ms-2">{t('No response for over {{n}} minutes', { n: ESCALATE_AFTER_MIN })}</span>}</span>
-            <button type="button" className="btn btn-sm btn-light" disabled={ack.isPending} onClick={() => ack.mutate(c.id)}>{t('I’m responding')}</button>
-            {user?.role === 'Doctor' && <Link className="btn btn-sm btn-outline-light" to={`/doctor/review/${c.id}`}>{t('Open case')}</Link>}
-          </li>
-        ))}
-      </ul>
+    <div className="tw-mb-4 tw-space-y-2 tw-rounded-2xl tw-bg-[#E0575B] tw-p-4 tw-text-sm tw-text-white" role="alert">
+      <div className="tw-flex tw-items-center tw-gap-2 tw-font-medium"><TriangleAlert size={18} aria-hidden />{t('Emergency cases waiting for a response')}</div>
+      {open.map((c) => (
+        <div key={c.id} className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-border-t tw-border-white/25 tw-pt-2">
+          <span className="tw-flex-1">{pick(c.patientNameEn, c.patientNameAr)} · {names.specialty(c.specialtyKey)} · {time(c.createdAt)}{isOverdue(c, now) && <span className="tw-ms-2 tw-rounded-full tw-bg-white tw-px-2 tw-py-0.5 tw-text-[11px] tw-text-[#E0575B]">{t('No response for over {{n}} minutes', { n: ESCALATE_AFTER_MIN })}</span>}</span>
+          <button type="button" className="tw-rounded-full tw-bg-white tw-px-3 tw-py-1 tw-text-xs tw-text-[#E0575B]" disabled={ack.isPending} onClick={() => ack.mutate(c.id)}>{t('I’m responding')}</button>
+          {user?.role === 'Doctor' && <Link className="tw-rounded-full tw-border tw-border-white/70 tw-px-3 tw-py-1 tw-text-xs" to={`/doctor/review/${c.id}`}>{t('Open case')}</Link>}
+        </div>
+      ))}
       <ErrorNote error={ack.error} />
     </div>
   );

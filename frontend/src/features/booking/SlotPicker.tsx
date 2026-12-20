@@ -1,37 +1,56 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api';
-import { Empty, Load } from '../../components/ui';
+import { Btn, Load, Loading, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
 
+const useDates = (doctorId: string) => useQuery({ queryKey: ['dates', doctorId], queryFn: () => api.doctorDates(doctorId) });
+const useSlots = (doctorId: string, date: string) => useQuery({ queryKey: ['slots', doctorId, date], queryFn: () => api.slots(doctorId, date), enabled: !!date });
+
+/** Day and time buttons of the booking window. */
 export function SlotPicker({ doctorId, value, onChange }: { doctorId: string; value: string | null; onChange: (startsAt: string | null) => void }) {
-  const { t, dayShort, time } = useLang();
-  const [picked, setPicked] = useState<string | null>(null);
-  const dates = useQuery({ queryKey: ['dates', doctorId], queryFn: () => api.doctorDates(doctorId) });
-  const date = picked ?? dates.data?.[0] ?? '';
-  const slots = useQuery({ queryKey: ['slots', doctorId, date], queryFn: () => api.slots(doctorId, date), enabled: !!date });
+  const { t, day, time } = useLang();
+  const [date, setDate] = useState('');
+  const dates = useDates(doctorId);
+  const slots = useSlots(doctorId, date);
   return (
     <Load q={dates}>
       {(days) => (
         <>
-          <div className="d-flex flex-wrap gap-2 mb-3" role="group" aria-label={t('Day')}>
-            {days.map((d) => (
-              <button key={d} type="button" aria-pressed={d === date} className={`btn btn-sm ${d === date ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => { setPicked(d); onChange(null); }}>{dayShort(d)}</button>
-            ))}
+          <div className="tw-flex tw-flex-wrap tw-gap-2" role="group" aria-label={t('Day')}>
+            {days.map((d) => <button key={d} type="button" aria-pressed={d === date} onClick={() => { setDate(d); onChange(null); }} className={`tw-rounded-lg tw-border tw-px-3 tw-py-1.5 tw-text-sm tw-font-semibold ${d === date ? 'tw-border-[#0B8FAC] tw-bg-[#D2EBE7]' : ''}`}>{day(d)}</button>)}
           </div>
-          <Load q={slots}>
-            {(list) => list.every((s) => !s.available) ? <Empty>{t('No times left on this day. Choose another day.')}</Empty> : (
-              <div className="row row-cols-3 row-cols-md-5 g-2" role="group" aria-label={t('Time')}>
-                {list.map((s) => (
-                  <div className="col" key={s.startsAt}>
-                    <button type="button" aria-pressed={value === s.startsAt} disabled={!s.available} className={`btn w-100 px-1 ${value === s.startsAt ? 'btn-primary' : 'btn-outline-secondary'}`} onClick={() => onChange(s.startsAt)}>{time(s.startsAt)}</button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Load>
+          {date && (
+            <Load q={slots}>
+              {(list) => list.every((s) => !s.available) ? <Muted>{t('No times left on this day. Choose another day.')}</Muted> : (
+                <div className="tw-grid tw-grid-cols-3 tw-gap-2" role="group" aria-label={t('Time')}>
+                  {list.map((s) => <Btn key={s.startsAt} k={value === s.startsAt ? 'p' : 'o'} aria-pressed={value === s.startsAt} disabled={!s.available} onClick={() => onChange(s.startsAt)}>{time(s.startsAt)}</Btn>)}
+                </div>
+              )}
+            </Load>
+          )}
         </>
       )}
     </Load>
+  );
+}
+
+/** Two lists and a save button, for moving an appointment. */
+export function SlotSelects({ doctorId, busy, onSave }: { doctorId: string; busy: boolean; onSave: (startsAt: string) => void }) {
+  const { t, day, time } = useLang();
+  const [picked, setPicked] = useState('');
+  const [at, setAt] = useState('');
+  const dates = useDates(doctorId);
+  const date = picked || (dates.data?.[0] ?? '');
+  const slots = useSlots(doctorId, date);
+  const free = slots.data?.filter((s) => s.available) ?? [];
+  const chosen = free.some((s) => s.startsAt === at) ? at : (free[0]?.startsAt ?? '');
+  if (!dates.data) return <Loading />;
+  return (
+    <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-2 tw-rounded-lg tw-bg-[#D2EBE7] tw-p-2 tw-text-[#444444]">
+      <select aria-label={t('Day')} value={date} onChange={(e) => setPicked(e.target.value)} className="tw-rounded tw-border tw-p-1">{dates.data.map((d) => <option key={d} value={d}>{day(d)}</option>)}</select>
+      <select aria-label={t('Time')} value={chosen} onChange={(e) => setAt(e.target.value)} className="tw-rounded tw-border tw-p-1">{free.map((s) => <option key={s.startsAt} value={s.startsAt}>{time(s.startsAt)}</option>)}</select>
+      <Btn k="g" cls="!tw-px-3 !tw-py-1" disabled={!chosen || busy} onClick={() => onSave(chosen)}>{t('Save')}</Btn>
+    </div>
   );
 }

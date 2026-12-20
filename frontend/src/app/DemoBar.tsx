@@ -1,35 +1,65 @@
-import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { DEMO_PASSWORD } from '../api/mock/seed';
-import { tk, useLang } from '../i18n';
+import { useLang } from '../i18n';
 import { homeFor, useAuth } from './auth';
+import { usePrefs } from './prefs';
 
-const ACCOUNTS: [string, string][] = [
-  ['patient@nabd.test', tk('Patient')],
-  ['sara@nabd.test', tk('Doctor: Internal Medicine')],
-  ['mariam@nabd.test', tk('Doctor: Physical Therapy')],
-  ['admin@nabd.test', tk('Clinic admin')],
-];
-
-/** Quick sign-in for local development. Left out of production builds. */
-export function DemoBar() {
-  const { t } = useLang();
-  const { user, refresh } = useAuth();
+/** Signs in to a demo account. Used only in development. */
+export function useDemoLogin() {
+  const { refresh } = useAuth();
   const navigate = useNavigate();
-  if (!import.meta.env.DEV) return null;
-  const enter = async (email: string) => {
-    const u = await api.login(email, DEMO_PASSWORD);
+  return async (name: string) => {
+    const u = await api.login(`${name}@nabd.test`, DEMO_PASSWORD);
     await refresh();
     navigate(homeFor(u.role));
   };
+}
+
+function DemoRoles() {
+  const { t } = useLang();
+  const { user, logout } = useAuth();
+  const enter = useDemoLogin();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const onLogin = /^\/(login|register|forgot)/.test(useLocation().pathname);
+  const [physio, setPhysio] = useState('null');
+  const role = onLogin ? 0 : user?.role === 'Doctor' ? 2 : user?.role === 'Admin' ? 3 : 1;
+  const roles: [string, () => void][] = [
+    [t('Auth / Login'), () => void logout().then(() => navigate('/login'))],
+    [t('Patient Portal'), () => void enter('patient')],
+    [t('Doctor Workspace'), () => void enter('sara')],
+    [t('Clinic Admin'), () => void enter('admin')],
+  ];
+  const setDemo = (v: string) => {
+    setPhysio(v);
+    api.setPhysioDemo(JSON.parse(v) as boolean | null);
+    void qc.invalidateQueries();
+  };
   return (
-    <div className="nabd-demo py-1">
-      <div className="container-xl d-flex flex-wrap align-items-center gap-2">
-        <span>{t('Development demo. Sign in as:')}</span>
-        {ACCOUNTS.map(([email, label]) => (
-          <button key={email} type="button" className="btn btn-sm py-0" aria-pressed={user?.email === email} onClick={() => void enter(email)}>{t(label)}</button>
-        ))}
-      </div>
+    <>
+      <span className="tw-text-white/60">{t('Demo role')}</span>
+      <div className="tw-flex tw-flex-wrap tw-gap-1">{roles.map(([label, go], i) => <button key={label} type="button" aria-pressed={role === i} onClick={go} className={`tw-rounded-full tw-px-3 tw-py-1 ${role === i ? 'tw-bg-[#0B8FAC]' : 'tw-bg-white/10'}`}>{label}</button>)}</div>
+      {role === 1 && (
+        <label className="tw-flex tw-items-center tw-gap-1">{t('Demo PT booking')}
+          <select id="demo-pt" className="tw-rounded tw-px-1" value={physio} onChange={(e) => setDemo(e.target.value)}>
+            <option value="null">{t('From bookings')}</option><option value="true">{t('With booking')}</option><option value="false">{t('Without booking')}</option>
+          </select>
+        </label>
+      )}
+    </>
+  );
+}
+
+/** Dark strip at the top: the language switch, plus demo roles in development. */
+export function DemoBar() {
+  const { lang, setLang } = usePrefs();
+  return (
+    <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-bg-[#333333] tw-px-4 tw-py-1.5 tw-text-xs tw-text-white">
+      {import.meta.env.DEV ? <DemoRoles /> : <span />}
+      <button type="button" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} className="tw-rounded-full tw-border tw-border-white/40 tw-px-3 tw-py-1">{lang === 'ar' ? 'EN (LTR)' : 'AR (RTL)'}</button>
     </div>
   );
 }

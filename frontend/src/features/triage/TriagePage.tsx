@@ -1,29 +1,17 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { HeartPulse, History, Phone, Plus, TriangleAlert } from 'lucide-react';
+import { HeartPulse, History, MessageCircle, Phone, Plus, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api, type Attachment, type Conversation } from '../../api';
+import { api, type Attachment, type Conversation, type TriageMessage } from '../../api';
 import { useAuth } from '../../app/auth';
-import { AttachmentView } from '../../components/Attachment';
-import { useNames, useSpecialties } from '../../components/catalogue';
+import { Bubble } from '../../components/Attachment';
+import { useSpecialties } from '../../components/catalogue';
 import { ChatComposer } from '../../components/ChatComposer';
 import { SpecialtyIcon } from '../../components/icons';
-import { ErrorNote, Load, Modal } from '../../components/ui';
+import { Btn, ErrorNote, Load, PageName, Unavailable } from '../../components/ui';
 import { tk, useLang } from '../../i18n';
 import { PatientCaseCard } from './PatientCaseCard';
 
-const CHIPS = [tk('Headache'), tk('Since 3 days'), tk('No allergies')];
-
-function EmergencyBanner() {
-  const { t } = useLang();
-  return (
-    <div className="nabd-emergency d-flex flex-wrap align-items-center justify-content-center gap-2 px-3 py-2 small">
-      <TriangleAlert size={16} aria-hidden />
-      <span>{t('Emergency? Do not wait for this chat.')}</span>
-      <a href="tel:123"><Phone size={14} aria-hidden /> {t('Call 123')}</a>
-    </div>
-  );
-}
+const CHIPS = [tk('Chest pain'), tk('Headache'), tk('Since 3 days'), tk('No allergies')];
 
 function Picker({ onStart }: { onStart: (c: Conversation) => void }) {
   const { t, lang, pick } = useLang();
@@ -33,29 +21,37 @@ function Picker({ onStart }: { onStart: (c: Conversation) => void }) {
   const start = useMutation({ mutationFn: (key: string) => api.startConversation(key, lang), onSuccess: onStart });
   const first = user ? pick(user.nameEn, user.nameAr).split(' ')[0] : '';
   return (
-    <div className="m-auto text-center w-100" style={{ maxWidth: '46rem' }}>
-      <h1 className="h2">{t('Hello, {{name}}', { name: first })}</h1>
-      <p className="text-body-secondary">{t('Choose a specialty to start. Only that specialty’s approved information is used.')}</p>
-      <div className="form-check d-inline-block text-start mb-3">
-        <input id="consent" type="checkbox" className="form-check-input" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <label htmlFor="consent" className="form-check-label">{t('I agree that an AI service processes my messages, and that a doctor reviews them.')}</label>
-      </div>
+    <div className="tw-space-y-6 tw-py-8 tw-text-center">
+      <div className="tw-bg-gradient-to-r tw-from-[#0B8FAC] tw-to-[#7BC1B7] tw-bg-clip-text tw-text-4xl tw-font-medium tw-text-transparent">{t('Hello, {{name}}', { name: first })}</div>
+      <div className="tw-text-slate-500">{t('Choose a specialty to start your triage conversation')}</div>
+      <label className="tw-flex tw-cursor-pointer tw-items-center tw-justify-center tw-gap-2 tw-text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="tw-h-4 tw-w-4 tw-accent-[#0B8FAC]" />{t('I agree that an AI service processes my messages, and that a doctor reviews them.')}</label>
       <ErrorNote error={start.error} />
       <Load q={list}>
         {(items) => (
-          <div className="row row-cols-2 row-cols-md-3 g-3 mt-1">
+          <div className="tw-grid tw-grid-cols-2 tw-gap-3 md:tw-grid-cols-3">
             {items.filter((s) => s.aiEnabled).map((s) => (
-              <div key={s.key} className="col">
-                <button type="button" className="nabd-choice" disabled={!s.isActive || !consent || start.isPending} onClick={() => start.mutate(s.key)}>
-                  <SpecialtyIcon name={s.icon} />
-                  <div className="mt-2 fw-medium">{pick(s.nameEn, s.nameAr)}</div>
-                  {!s.isActive && <small>{t('Unavailable')}</small>}
-                </button>
-              </div>
+              <button key={s.key} type="button" disabled={!s.isActive || !consent || start.isPending} onClick={() => start.mutate(s.key)} className="tw-flex tw-flex-col tw-items-center tw-gap-2 tw-rounded-2xl tw-border tw-bg-white tw-p-4 tw-text-sm tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-[#7BC1B7] hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)] disabled:tw-opacity-60">
+                <span className="tw-text-[#0B8FAC]"><SpecialtyIcon name={s.icon} /></span>{pick(s.nameEn, s.nameAr)}{!s.isActive && <Unavailable />}
+              </button>
             ))}
           </div>
         )}
       </Load>
+    </div>
+  );
+}
+
+function Message({ m }: { m: TriageMessage }) {
+  const { t } = useLang();
+  if (m.role === 'patient') return <Bubble mine text={m.text} attachment={m.attachment} />;
+  const red = m.kind === 'emergency';
+  return (
+    <div className="tw-flex tw-items-start tw-gap-3" role={red ? 'alert' : undefined}>
+      <span className={`tw-mt-0.5 tw-flex tw-h-8 tw-w-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-text-white ${red ? 'tw-bg-[#E0575B]' : 'tw-bg-[#0B8FAC]'}`}>{red ? <TriangleAlert size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}</span>
+      <div dir="auto" className={`prewrap tw-pt-1 tw-text-sm tw-leading-7 ${red ? 'tw-rounded-xl tw-bg-[#E0575B]/10 tw-px-3 tw-py-2 tw-text-[#E0575B]' : ''}`}>
+        {m.text}
+        {red && <div><a className="tw-inline-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-[#E0575B] tw-px-3 tw-py-1 tw-text-xs tw-text-white" href="tel:123"><Phone size={14} aria-hidden />{t('Call 123')}</a></div>}
+      </div>
     </div>
   );
 }
@@ -66,81 +62,68 @@ function ChatView({ c }: { c: Conversation }) {
   const cases = useQuery({ queryKey: ['my-cases'], queryFn: api.myCases });
   const submit = useMutation({ mutationFn: () => api.submitConversation(c.id, lang) });
   const chip = useMutation({ mutationFn: (text: string) => api.sendMessage(c.id, text, lang) });
-  const send = async (text: string, attachment?: Attachment) => {
-    await api.sendMessage(c.id, text, lang, attachment);
-  };
-  useEffect(() => { void end.current?.scrollIntoView({ block: 'end' }); }, [c.messages.length, c.status]);
+  const send = async (text: string, attachment?: Attachment) => { await api.sendMessage(c.id, text, lang, attachment); };
+  useEffect(() => { void end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [c.messages.length, c.status]);
   const mine = cases.data?.find((x) => x.id === c.caseId);
-  const canSubmit = c.messages.some((m) => m.role === 'patient');
   return (
     <>
-      <div className="nabd-chat-log" aria-live="polite">
-        {c.messages.map((m) => (
-          <div key={m.id} className={`bubble ${m.role === 'patient' ? 'mine' : ''} ${m.kind === 'emergency' ? 'danger' : ''}`} role={m.kind === 'emergency' ? 'alert' : undefined}>
-            {m.attachment && <AttachmentView a={m.attachment} />}
-            {m.text && <div className="prewrap" dir="auto">{m.text}</div>}
-            {m.kind === 'emergency' && <a className="btn btn-light mt-2 fw-bold text-danger" href="tel:123"><Phone size={16} aria-hidden /> {t('Call 123')}</a>}
-          </div>
-        ))}
-        {mine && <PatientCaseCard c={mine} />}
-        <div ref={end} />
-      </div>
-      <div className="border-top p-3 d-flex flex-column gap-2">
+      <div className="tw-flex-1 tw-overflow-y-auto"><div className="tw-mx-auto tw-w-full tw-max-w-3xl tw-space-y-4 tw-px-4 tw-py-6" aria-live="polite">{c.messages.map((m) => <Message key={m.id} m={m} />)}{mine && <PatientCaseCard c={mine} />}<div ref={end} /></div></div>
+      <div className="tw-mx-auto tw-w-full tw-max-w-3xl tw-space-y-2 tw-px-4 tw-pb-4">
         {c.status === 'Open' && (
           <>
             <ErrorNote error={submit.error ?? chip.error} />
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              {CHIPS.map((x) => <button key={x} type="button" className="btn btn-sm btn-outline-primary" disabled={chip.isPending} onClick={() => chip.mutate(t(x))}>{t(x)}</button>)}
-              <button type="button" className={`btn btn-sm ms-auto ${c.isComplete ? 'btn-success' : 'btn-outline-success'}`} disabled={!canSubmit || submit.isPending} onClick={() => submit.mutate()}>{t('Send case to doctor')}</button>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
+              {CHIPS.map((x) => <button key={x} type="button" disabled={chip.isPending} onClick={() => chip.mutate(t(x))} className="tw-rounded-full tw-border tw-border-[#0B8FAC] tw-px-3 tw-py-1 tw-text-xs tw-text-[#0B8FAC]">{t(x)}</button>)}
+              <span className="tw-flex-1" />
+              <Btn k="g" cls="!tw-px-4 !tw-py-1.5 tw-text-xs" disabled={!c.messages.some((m) => m.role === 'patient') || submit.isPending} onClick={() => submit.mutate()}>{t('Send Case to Doctor')}</Btn>
             </div>
-            <ChatComposer placeholder={t('Describe your symptoms…')} onSend={send} />
-            <small className="text-center text-body-secondary">{t('This assistant does not diagnose. A doctor reviews your case before you see any assessment.')}</small>
+            <ChatComposer placeholder={t('Ask NABD AI about your symptoms…')} onSend={send} />
           </>
         )}
-        {c.status === 'EmergencyLocked' && <strong className="text-center text-danger-emphasis">{t('This chat has stopped because of a possible emergency.')}</strong>}
-        {c.status === 'Submitted' && <span className="text-center">{t('Your case was sent. You can follow it here or in your records.')}</span>}
+        {c.status === 'EmergencyLocked' && <div className="tw-text-center tw-text-sm tw-font-medium tw-text-[#E0575B]">{t('This chat has stopped because of a possible emergency.')}</div>}
+        <div className="tw-text-center tw-text-[11px] tw-text-slate-500">{t('AI can make mistakes and never replaces a doctor.')}</div>
       </div>
     </>
   );
 }
 
 export function TriagePage() {
-  const { t, date } = useLang();
-  const names = useNames();
+  const { t } = useLang();
   const [active, setActive] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const list = useQuery({ queryKey: ['conversations'], queryFn: api.conversations });
   const current = list.data?.find((c) => c.id === active);
+  const openChat = (id: string | null) => { setActive(id); setHistory(false); };
+  const previous = t('Previous chats');
   return (
-    <div className="container-xl py-3">
-      <div className="nabd-chat">
-        <div className="d-flex align-items-center gap-2 border-bottom px-3 py-2">
-          <strong className="d-flex align-items-center gap-2 me-auto"><HeartPulse size={20} aria-hidden />{current ? names.specialty(current.specialtyKey) : t('NABD AI triage')}</strong>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setHistory(true)}><History size={16} aria-hidden /> {t('Previous chats')}</button>
-          {current && <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setActive(null)}><Plus size={16} aria-hidden /> {t('New')}</button>}
+    <div className="tw-mx-auto tw-max-w-6xl tw-p-3">
+      <PageName>NABD AI</PageName>
+      <div className="tw-relative tw-flex tw-h-[calc(100vh-190px)] tw-min-h-[560px] tw-overflow-hidden tw-rounded-2xl tw-border tw-bg-white" onKeyDown={(e) => e.key === 'Escape' && setHistory(false)}>
+        {history && <div onClick={() => setHistory(false)} className="tw-absolute tw-inset-0 tw-z-10 tw-bg-black/20" />}
+        <aside aria-label={previous} className={`tw-absolute tw-start-0 tw-top-0 tw-z-20 tw-flex tw-h-full tw-w-72 tw-flex-col tw-border-e tw-bg-white tw-shadow-xl tw-transition-[transform,visibility] tw-duration-300 ${history ? 'tw-translate-x-0' : 'tw-invisible ltr:-tw-translate-x-full rtl:tw-translate-x-full'}`}>
+          <div className="tw-flex tw-items-center tw-justify-between tw-border-b tw-p-3"><span className="tw-text-sm tw-font-medium">{previous}</span><button type="button" aria-label={t('Close')} onClick={() => setHistory(false)}><X size={18} /></button></div>
+          <div className="tw-p-3"><Btn cls="tw-w-full" onClick={() => openChat(null)}><Plus size={16} aria-hidden />{t('New conversation')}</Btn></div>
+          <div className="tw-flex-1 tw-space-y-1 tw-overflow-y-auto tw-px-3 tw-pb-3">
+            <Load q={list}>
+              {(items) => <>{items.map((c) => (
+                <button key={c.id} type="button" onClick={() => openChat(c.id)} className={`tw-flex tw-w-full tw-items-center tw-gap-2 tw-rounded-xl tw-px-3 tw-py-2.5 tw-text-start tw-text-sm tw-transition hover:tw-bg-[#7BC1B7]/30 ${c.id === active ? 'tw-bg-[#D2EBE7] tw-text-[#444444]' : ''}`}>
+                  <MessageCircle size={15} aria-hidden /><span className="tw-truncate">{c.messages.find((m) => m.role === 'patient')?.text.slice(0, 34) || t('New conversation')}</span>
+                </button>
+              ))}</>}
+            </Load>
+          </div>
+        </aside>
+        <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
+          <div className="tw-relative tw-flex tw-items-center tw-justify-center tw-border-b tw-px-14 tw-py-3">
+            <button type="button" aria-expanded={history} onClick={() => setHistory(true)} title={previous} className="tw-absolute tw-start-3 tw-top-1/2 tw-flex tw-h-9 tw-w-9 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-rounded-full tw-border hover:tw-bg-[#D2EBE7]"><History size={18} aria-hidden /></button>
+            <span className="tw-flex tw-items-center tw-gap-2 tw-font-medium tw-text-[#0B8FAC]"><HeartPulse size={20} aria-hidden />NABD AI</span>
+          </div>
+          <a href="tel:123" className="tw-flex tw-items-center tw-justify-center tw-gap-2 tw-bg-[#E0575B] tw-px-3 tw-py-1.5 tw-text-xs tw-text-white"><TriangleAlert size={14} aria-hidden />{t('Emergency? Call 123 now. This assistant does not diagnose.')}</a>
+          {current
+            ? <ChatView key={current.id} c={current} />
+            : <div className="tw-flex-1 tw-overflow-y-auto"><div className="tw-mx-auto tw-w-full tw-max-w-3xl tw-space-y-4 tw-px-4 tw-py-6"><Picker onStart={(c) => void list.refetch().then(() => setActive(c.id))} /></div></div>}
         </div>
-        <EmergencyBanner />
-        {current
-          ? <ChatView key={current.id} c={current} />
-          : <div className="nabd-chat-log"><Picker onStart={(c) => void list.refetch().then(() => setActive(c.id))} /></div>}
       </div>
-      {history && (
-        <Modal title={t('Previous chats')} onClose={() => setHistory(false)}>
-          <Load q={list}>
-            {(items) => items.length === 0 ? <p className="mb-0">{t('No previous chats yet.')}</p> : (
-              <div className="list-group list-group-flush">
-                {items.map((c) => (
-                  <button key={c.id} type="button" className="list-group-item list-group-item-action" onClick={() => { setActive(c.id); setHistory(false); }}>
-                    <span className="d-flex justify-content-between gap-2"><strong>{names.specialty(c.specialtyKey)}</strong><small>{date(c.createdAt)}</small></span>
-                    <span className="d-block text-truncate" dir="auto">{c.messages.find((m) => m.role === 'patient')?.text || t('New conversation')}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </Load>
-          <Link to="/records" className="btn btn-link px-0 mt-2">{t('See my reviewed cases')}</Link>
-        </Modal>
-      )}
     </div>
   );
 }

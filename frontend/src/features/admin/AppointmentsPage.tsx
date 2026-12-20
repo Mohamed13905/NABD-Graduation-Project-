@@ -1,56 +1,52 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api } from '../../api';
+import { api, type AppointmentStatus } from '../../api';
+import { localDate } from '../../api/mock/slots';
 import { useNames } from '../../components/catalogue';
-import { Card, Empty, Load, PageTitle, Stat } from '../../components/ui';
-import { useLang } from '../../i18n';
-import { APPOINTMENT_STATUS, StatusBadge } from '../booking/StatusBadge';
-import { RangePicker, useRange } from './range';
+import { Card, Load, Muted, Tag } from '../../components/ui';
+import { tk, useLang } from '../../i18n';
+import { Stats, type Range } from './range';
 
 const SHOWN = 40;
+const STATUS: Record<AppointmentStatus, [string, string]> = {
+  Attended: [tk('Attended'), 'tw-bg-[#2FB67C]/20'],
+  NoShow: [tk('No-show'), 'tw-bg-[#E0575B]/20'],
+  Cancelled: [tk('Cancelled'), 'tw-bg-[#F2A93B]/30'],
+  Confirmed: [tk('Confirmed'), 'tw-bg-[#0B8FAC]/20'],
+  Held: [tk('Held'), 'tw-bg-[#0B8FAC]/20'],
+};
 
-export function AdminAppointmentsPage() {
-  const { t, pick, date, time, money } = useLang();
+export function AdminAppointments({ range }: { range: Range }) {
+  const { t, pick, time } = useLang();
   const names = useNames();
-  const range = useRange(7, 14);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<AppointmentStatus | ''>('');
   const q = useQuery({ queryKey: ['admin-appointments', range.from, range.to], queryFn: () => api.adminAppointments(range.from, range.to) });
   const s = search.trim().toLowerCase();
+  const filters: [AppointmentStatus | '', string][] = [['', t('All')], ['Attended', t('Attended')], ['NoShow', pick('No-show', 'لم يحضر')], ['Cancelled', t('Cancelled')]];
+  const find = t('Search patient or doctor…');
   return (
-    <>
-      <PageTitle>{t('Appointments and payments')}</PageTitle>
-      <div className="d-flex flex-wrap align-items-end gap-3 mb-4">
-        <RangePicker {...range} />
-        <div><label className="form-label small mb-1" htmlFor="f-st">{t('Status')}</label><select id="f-st" className="form-select" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{t('All')}</option>{Object.entries(APPOINTMENT_STATUS).filter(([k]) => k !== 'Held').map(([k, [label]]) => <option key={k} value={k}>{t(label)}</option>)}</select></div>
-        <div className="flex-grow-1"><label className="form-label small mb-1" htmlFor="f-q">{t('Search')}</label><input id="f-q" type="search" className="form-control" placeholder={t('Patient or doctor name')} value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-      </div>
-      <Load q={q}>
-        {(all) => {
-          const list = all.filter((a) => (!status || a.status === status) && `${a.patientNameEn} ${a.patientNameAr} ${names.doctor(a.doctorId)}`.toLowerCase().includes(s));
-          const paid = list.filter((a) => a.status !== 'Cancelled');
-          return (
-            <>
-              <div className="row row-cols-1 row-cols-sm-3 g-3 mb-4">
-                <div className="col"><Stat label={t('Appointments')} value={list.length} /></div>
-                <div className="col"><Stat label={t('Collected payments')} value={money(paid.reduce((n, a) => n + a.fee, 0))} /></div>
-                <div className="col"><Stat label={t('No-shows')} value={list.filter((a) => a.status === 'NoShow').length} /></div>
-              </div>
-              <Card>
-                {list.length ? (
-                  <div className="scroll-x">
-                    <table className="table align-middle mb-0">
-                      <thead><tr><th>{t('Patient')}</th><th>{t('Doctor')}</th><th>{t('Date')}</th><th>{t('Fee')}</th><th>{t('Status')}</th></tr></thead>
-                      <tbody>{list.slice(0, SHOWN).map((a) => <tr key={a.id}><td>{pick(a.patientNameEn, a.patientNameAr)}</td><td>{names.doctor(a.doctorId)}</td><td className="text-nowrap">{date(a.startsAt)}<small className="d-block text-body-secondary">{time(a.startsAt)}</small></td><td className="text-nowrap">{money(a.fee)}</td><td><StatusBadge status={a.status} /></td></tr>)}</tbody>
-                    </table>
-                  </div>
-                ) : <Empty>{t('No appointments match.')}</Empty>}
-                {list.length > SHOWN && <p className="small text-body-secondary mt-2 mb-0">{t('Showing the latest {{shown}} of {{total}}. Narrow the dates or search.', { shown: SHOWN, total: list.length })}</p>}
-              </Card>
-            </>
-          );
-        }}
-      </Load>
-    </>
+    <Load q={q}>
+      {(all) => {
+        const list = all.filter((a) => (!status || a.status === status) && `${a.patientNameEn} ${a.patientNameAr} ${names.doctor(a.doctorId)}`.toLowerCase().includes(s)).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+        return (
+          <>
+            <Stats items={[[t('Total appointments'), all.length], [t('Attended'), all.filter((a) => a.status === 'Attended').length], [t('New online bookings'), all.filter((a) => a.status === 'Confirmed').length]]} />
+            <div className="tw-flex tw-flex-wrap tw-gap-2">
+              <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label={find} placeholder={find} className="tw-min-w-[220px] tw-flex-1 tw-rounded-xl tw-border tw-p-2.5 tw-text-sm" />
+              <div className="tw-flex tw-flex-wrap tw-gap-1">{filters.map(([k, label]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={`tw-rounded-full tw-border tw-px-3 tw-py-2 tw-text-xs ${status === k ? 'tw-border-[#0B8FAC] tw-bg-[#0B8FAC] tw-text-white' : ''}`}>{label}</button>)}</div>
+            </div>
+            <Card cls="tw-overflow-x-auto">
+              <table className="tw-w-full tw-text-sm">
+                <thead className="tw-text-xs tw-text-slate-500"><tr>{[t('Date'), t('Time'), pick('Patient', 'المريض'), t('Doctor'), t('Status')].map((h) => <th key={h} className="tw-text-start">{h}</th>)}</tr></thead>
+                <tbody>{list.slice(0, SHOWN).map((a) => <tr key={a.id} className="tw-border-t"><td className="tw-py-2">{localDate(new Date(a.startsAt))}</td><td>{time(a.startsAt)}</td><td>{pick(a.patientNameEn, a.patientNameAr)}</td><td>{names.doctor(a.doctorId)}</td><td><Tag c={STATUS[a.status][1]}>{t(STATUS[a.status][0])}</Tag></td></tr>)}</tbody>
+              </table>
+              {!list.length && <Muted>{t('No appointments match.')}</Muted>}
+              {list.length > SHOWN && <div className="tw-pt-2 tw-text-xs tw-text-slate-500">{t('Showing the latest 40 of ')}{list.length}</div>}
+            </Card>
+          </>
+        );
+      }}
+    </Load>
   );
 }

@@ -1,32 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useNames } from '../../components/catalogue';
-import { Card, Empty, Load, PageTitle } from '../../components/ui';
+import { Card, Load, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
-import { StateBadge } from '../review/caseLabels';
+import { CaseStatusText } from '../review/caseLabels';
 
 /** Admins follow up on response times. Medical details stay with the doctors. */
 export function EmergenciesPage() {
-  const { t, pick, date, time } = useLang();
+  const { t, pick, day, time } = useLang();
   const names = useNames();
   const q = useQuery({ queryKey: ['review-cases'], queryFn: api.reviewCases });
   return (
-    <>
-      <PageTitle>{t('Emergencies')}</PageTitle>
-      <Card>
-        <Load q={q}>
-          {(list) => list.length ? (
-            <ul className="list-group list-group-flush">
-              {list.map((c) => (
-                <li key={c.id} className="list-group-item bg-transparent px-0 d-flex flex-wrap justify-content-between gap-2">
-                  <span><strong>{pick(c.patientNameEn, c.patientNameAr)}</strong> · {names.specialty(c.specialtyKey)}<small className="d-block text-body-secondary">{date(c.createdAt)} · {time(c.createdAt)} · {c.acknowledgedAt ? t('Answered at {{time}}', { time: time(c.acknowledgedAt) }) : t('No response yet')}</small></span>
-                  <StateBadge state={c.state} />
-                </li>
-              ))}
-            </ul>
-          ) : <Empty>{t('No emergency cases.')}</Empty>}
-        </Load>
-      </Card>
-    </>
+    <Card>
+      <h1 className="tw-mb-2 tw-font-medium">{t('Emergencies')}</h1>
+      <Load q={q}>
+        {(list) => list.length === 0 ? <Muted>{t('No emergency cases.')}</Muted> : <>{list.map((c) => (
+          <div key={c.id} className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-t tw-py-3 tw-text-sm">
+            <span><b>{pick(c.patientNameEn, c.patientNameAr)}</b> · {names.specialty(c.specialtyKey)}<div className="tw-text-xs tw-text-slate-500">{day(c.createdAt)} · {time(c.createdAt)} · {c.acknowledgedAt ? t('Answered at {{time}}', { time: time(c.acknowledgedAt) }) : t('No response yet')}</div></span>
+            <CaseStatusText c={c} />
+          </div>
+        ))}</>}
+      </Load>
+    </Card>
   );
 }

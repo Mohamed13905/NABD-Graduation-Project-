@@ -1,46 +1,49 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useAuth } from '../../app/auth';
-import { useNames } from '../../components/catalogue';
-import { Card, Empty, Load, PageTitle, Stat } from '../../components/ui';
+import { useDoctors, useNames } from '../../components/catalogue';
+import { Card, Load, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
-import { StatusBadge } from '../booking/StatusBadge';
-import { CaseList, isOpen } from './ReviewPages';
+import { PatientLink } from '../records/PatientDrawer';
+import { isOpen } from './ReviewPages';
 
-export function OverviewPage() {
-  const { t, pick, date, time } = useLang();
+/** "Dr. Name – Specialty", shown above the overview and the review list. */
+export function DoctorHeading() {
   const { user } = useAuth();
   const names = useNames();
+  const doctor = useDoctors().data?.find((d) => d.id === user?.doctorId);
+  return <h1 className="tw-text-lg tw-font-medium">{names.doctor(user?.doctorId ?? '')} – {names.specialty(doctor?.specialtyKey ?? null)}</h1>;
+}
+
+export function OverviewPage() {
+  const { t, pick, day, time } = useLang();
   const appointments = useQuery({ queryKey: ['doctor-appointments'], queryFn: api.doctorAppointments });
   const cases = useQuery({ queryKey: ['review-cases'], queryFn: api.reviewCases });
   const queue = useQuery({ queryKey: ['doctor-queue'], queryFn: api.doctorQueue });
-  const today = new Date().toDateString();
+  const now = new Date();
   return (
-    <>
-      <PageTitle lead={date(new Date().toISOString())}>{user && t('Hello, {{name}}', { name: pick(user.nameEn, user.nameAr) })}</PageTitle>
+    <div className="tw-space-y-4">
+      <DoctorHeading />
       <Load q={appointments}>
         {(all) => {
-          const mine = all.filter((a) => new Date(a.startsAt).toDateString() === today && a.status !== 'Cancelled');
-          const upcoming = all.filter((a) => a.status === 'Confirmed' && new Date(a.startsAt).getTime() > Date.now() && !mine.includes(a)).slice(0, 5);
-          const row = (a: (typeof all)[number], label: string) => (
-            <li key={a.id} className="list-group-item bg-transparent px-0 d-flex flex-wrap justify-content-between gap-2">
-              <span><strong>{label}</strong> · {pick(a.patientNameEn, a.patientNameAr)} <small className="text-body-secondary">{names.branch(a.branchId)}</small></span><StatusBadge status={a.status} />
-            </li>
-          );
+          const today = all.filter((a) => new Date(a.startsAt).toDateString() === now.toDateString() && a.status !== 'Cancelled').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+          const stats: [string, number | undefined][] = [
+            [t('Today’s patients'), today.length],
+            [t('Waiting in queue'), queue.data?.filter((x) => x.status === 'Waiting').length],
+            [t('AI drafts to review'), cases.data?.filter(isOpen).length],
+          ];
           return (
-            <div className="d-flex flex-column gap-4">
-              <div className="row row-cols-1 row-cols-sm-3 g-3">
-                <div className="col"><Stat label={t('Today’s appointments')} value={mine.length} /></div>
-                <div className="col"><Stat label={t('Cases to review')} value={cases.data?.filter(isOpen).length ?? '—'} /></div>
-                <div className="col"><Stat label={t('Waiting in queue')} value={queue.data?.filter((x) => x.status === 'Waiting').length ?? '—'} /></div>
-              </div>
-              <Card title={t('Today’s appointments')}>{mine.length ? <ul className="list-group list-group-flush">{mine.map((a) => row(a, time(a.startsAt)))}</ul> : <Empty>{t('No appointments today.')}</Empty>}</Card>
-              <Card title={t('Next appointments')}>{upcoming.length ? <ul className="list-group list-group-flush">{upcoming.map((a) => row(a, `${date(a.startsAt)} ${time(a.startsAt)}`))}</ul> : <Empty>{t('No upcoming appointments.')}</Empty>}</Card>
-              <Card title={t('Cases to review')}><Load q={cases}>{(list) => <CaseList cases={list.filter(isOpen).slice(0, 5)} />}</Load></Card>
-            </div>
+            <>
+              <div className="tw-grid tw-gap-3 sm:tw-grid-cols-3">{stats.map(([label, n]) => <Card key={label}><div className="tw-text-xs tw-text-slate-500">{label}</div><div className="tw-text-2xl tw-font-medium">{n ?? '—'}</div></Card>)}</div>
+              <Card>
+                <div className="tw-mb-2 tw-font-medium">{t('Today’s Appointments')} · {day(now.toISOString())}</div>
+                {!today.length && <Muted>{t('No appointments today.')}</Muted>}
+                {today.map((a) => <div key={a.id} className="tw-flex tw-items-center tw-justify-between tw-border-b tw-py-2 tw-text-sm"><span><b>{time(a.startsAt)}</b> · <PatientLink id={a.patientId} nameEn={a.patientNameEn} nameAr={a.patientNameAr} /></span><span className="tw-text-xs tw-text-slate-500">{a.noteEn ? pick(a.noteEn, a.noteAr ?? a.noteEn) : t('New booking')}</span></div>)}
+              </Card>
+            </>
           );
         }}
       </Load>
-    </>
+    </div>
   );
 }

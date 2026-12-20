@@ -1,185 +1,155 @@
 import { useQuery } from '@tanstack/react-query';
-import { Clock, MapPin, MessageCircle, Phone, UserRound } from 'lucide-react';
+import { Atom, BookOpen, Camera, Heart, HeartPulse, IdCard, Star, Stethoscope, UserRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { api, type Article, type Doctor } from '../../api';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { api, type Doctor } from '../../api';
 import { useAuth } from '../../app/auth';
-import { useBranches, useDoctors, useNames, useSpecialties } from '../../components/catalogue';
+import { useBook } from '../../app/useBook';
+import { useBranches, useDoctors, useSpecialties } from '../../components/catalogue';
+import { FIGURES, gradient, ratingOf, REVIEWS, STRENGTHS } from '../../components/demoContent';
 import { SpecialtyIcon } from '../../components/icons';
-import { Empty, Load, Modal } from '../../components/ui';
-import { tk, useLang } from '../../i18n';
-import { telHref, whatsappHref } from '../auth/validation';
+import { Btn, btn, Load, Unavailable } from '../../components/ui';
+import { useLang } from '../../i18n';
+import { Articles } from './Articles';
+import { Branches } from './Branches';
+import { Footer, scrollToId } from './Footer';
 
-// Placeholder marketing content carried over from the prototype. It is labelled as demo content on the page.
-const FIGURES = [['20', tk('Years of experience')], ['700+', tk('Patients')], ['120', tk('Certificates')], ['40+', tk('Specialist doctors')]];
-const REVIEWS = [
-  [tk('After months of knee pain, the orthopedics team gave me a clear plan and I am walking comfortably again.'), tk('Orthopedics')],
-  [tk('Excellent service! Booking was smooth and the doctor explained my results very clearly.'), tk('Internal Medicine')],
-  [tk('Exceptional care. The doctor listened to my concerns and the staff were kind and professional.'), tk('ENT')],
-];
+const FIGURE_ICONS = [Atom, Heart, BookOpen, IdCard];
 
-function Section({ id, title, lead, tinted, children }: { id: string; title: string; lead?: string; tinted?: boolean; children: ReactNode }) {
-  return (
-    <section id={id} className={`py-5 ${tinted ? 'bg-body-tertiary' : ''}`}>
-      <div className="container">
-        <header className="text-center mb-4"><h2>{title}</h2>{lead && <p className="text-body-secondary mb-0">{lead}</p>}</header>
-        {children}
-      </div>
-    </section>
-  );
-}
+const Section = ({ id, alt, children }: { id: string; alt?: boolean; children: ReactNode }) => <section id={id} className={`tw-py-20 ${alt ? 'tw-bg-[#F8FAFC]' : 'tw-bg-white'}`}><div className="tw-mx-auto tw-max-w-6xl tw-px-5">{children}</div></section>;
 
-function DemoTag() {
-  const { t } = useLang();
-  return <p className="text-center mb-3"><span className="badge text-bg-warning rounded-pill">{t('Demo content')}</span></p>;
-}
+const Heading = ({ title, lead }: { title: string; lead: string }) => (
+  <div className="tw-mb-12 tw-text-center"><h2 className="tw-text-3xl tw-font-semibold tw-text-[#444444] md:tw-text-4xl">{title}</h2><div className="tw-mx-auto tw-mt-4 tw-h-1 tw-w-12 tw-rounded-full tw-bg-[#0B8FAC]" /><p className="tw-mx-auto tw-mt-4 tw-max-w-2xl tw-font-light tw-text-slate-500">{lead}</p></div>
+);
 
-function DoctorCard({ d, open }: { d: Doctor; open: boolean }) {
-  const { t, pick, money, weekday } = useLang();
+const Stars = ({ size }: { size: number }) => <>{[0, 1, 2, 3, 4].map((k) => <Star key={k} size={size} fill="currentColor" aria-hidden />)}</>;
+
+function DoctorCard({ d, index, open }: { d: Doctor; index: number; open: boolean }) {
+  const { t, pick, money, weekdays } = useLang();
+  const book = useBook();
   const name = pick(d.nameEn, d.nameAr);
+  const rating = ratingOf(d.id);
   return (
-    <div className="card nabd-card h-100 text-center">
-      <div className="card-body d-flex flex-column">
-        <span className="nabd-icon mx-auto mb-2" style={{ width: '5rem', height: '5rem' }}><UserRound size={40} aria-hidden /></span>
-        <h3 className="h5 mb-1">{name}</h3>
-        <div>{pick(d.titleEn, d.titleAr)}</div>
-        <p className="small text-body-secondary my-2">{pick(d.bioEn, d.bioAr)}</p>
-        <div className="small mb-3">{t('{{n}} years of experience', { n: d.years })} · {money(d.fee)}<br />{d.weekdays.map(weekday).join(' · ')}</div>
-        {open ? <Link className="btn btn-primary mt-auto" to={`/book?doctor=${d.id}`} aria-label={`${t('Book now')}: ${name}`}>{t('Book now')}</Link> : <span className="mt-auto text-body-secondary">{t('Unavailable')}</span>}
+    <div className={`tw-group tw-overflow-hidden tw-rounded-2xl tw-border tw-border-transparent tw-bg-white tw-shadow-md tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-[#7BC1B7] hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)] ${open ? '' : 'tw-opacity-75'}`}>
+      <div className={`tw-flex tw-h-52 tw-items-center tw-justify-center tw-bg-gradient-to-br tw-text-white/80 ${gradient(index)}`}><UserRound size={88} strokeWidth={1.5} aria-hidden /></div>
+      <div className="tw-space-y-1 tw-p-5 tw-text-center">
+        <div className="tw-text-lg tw-font-medium tw-text-[#444444]">{name}</div>
+        <div className="tw-font-medium tw-text-[#0B8FAC]">{pick(d.titleEn, d.titleAr)}</div>
+        <div className="tw-text-sm tw-text-slate-500">{t('Experience {{n}} years', { n: d.years })}</div>
+        <div className="tw-flex tw-items-center tw-justify-center tw-gap-3 tw-pt-1 tw-text-xs tw-text-slate-500">
+          {rating && <span className="tw-flex tw-items-center tw-gap-1 tw-text-[#F2A93B]"><Star size={13} fill="currentColor" aria-hidden />{rating}</span>}
+          <span>{money(d.fee)}</span><span>{weekdays(d.weekdays)}</span>
+        </div>
+        <Btn cls="tw-mt-3 tw-w-full" disabled={!open} onClick={() => book(`?doctor=${d.id}`)}>{open ? t('Book with {{name}}', { name }) : t('Unavailable')}</Btn>
       </div>
     </div>
   );
 }
 
-function Articles() {
-  const { t, pick, date } = useLang();
-  const names = useNames();
-  const q = useQuery({ queryKey: ['articles'], queryFn: api.articles });
-  const [filter, setFilter] = useState<string | null | 'all'>('all');
-  const [open, setOpen] = useState<Article | null>(null);
-  const label = (key: string | null) => (key ? names.specialty(key) : t('Preventive care'));
+function About() {
+  const { t } = useLang();
   return (
-    <Load q={q}>
-      {(all) => {
-        const list = filter === 'all' ? all : all.filter((a) => a.specialtyKey === filter);
-        return (
-          <>
-            <div className="d-flex flex-wrap justify-content-center gap-2 mb-4">
-              {['all' as const, ...new Set(all.map((a) => a.specialtyKey))].map((k) => (
-                <button key={k ?? 'general'} type="button" aria-pressed={filter === k} className={`btn btn-sm ${filter === k ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setFilter(k)}>{k === 'all' ? t('All') : label(k)}</button>
-              ))}
-            </div>
-            {!list.length && <Empty>{t('No articles yet.')}</Empty>}
-            <div className="row g-4">
-              {list.slice(0, 6).map((a) => (
-                <div key={a.id} className="col-md-4">
-                  <button type="button" className="nabd-choice text-start" onClick={() => setOpen(a)}>
-                    <span className="badge nabd-tint rounded-pill">{label(a.specialtyKey)}</span>
-                    <strong className="d-block my-2">{pick(a.titleEn, a.titleAr)}</strong>
-                    <small>{names.doctor(a.authorId)} · {date(a.createdAt)}</small>
-                  </button>
-                </div>
-              ))}
-            </div>
-            {open && (
-              <Modal title={pick(open.titleEn, open.titleAr)} onClose={() => setOpen(null)}>
-                <p className="small text-body-secondary">{names.doctor(open.authorId)} · {date(open.createdAt)}</p>
-                <p className="prewrap" dir="auto">{pick(open.bodyEn, open.bodyAr)}</p>
-                <p className="small text-body-secondary mb-0">{t('General information only. It does not replace a visit to a doctor.')}</p>
-              </Modal>
-            )}
-          </>
-        );
-      }}
-    </Load>
+    <Section id="about">
+      <div className="tw-grid tw-items-center tw-gap-12 md:tw-grid-cols-2">
+        <div className="tw-relative tw-flex tw-h-96 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-2xl tw-bg-gradient-to-br tw-from-[#7BC1B7] tw-to-[#0B8FAC] tw-text-white/80"><Stethoscope size={120} strokeWidth={1.2} aria-hidden /></div>
+        <div>
+          <h2 className="tw-text-3xl tw-font-semibold tw-text-[#444444]">{t('About Us')}</h2>
+          <div className="tw-mt-3 tw-h-0.5 tw-w-14 tw-bg-[#0B8FAC]" />
+          <p className="tw-mt-5 tw-font-light tw-leading-8 tw-text-slate-500">{t('NABD brings experienced consultants, modern diagnostic equipment and a friendly team together so every patient receives clear, personal and safe care, from the first booking to the follow-up.')}</p>
+          <div className="tw-mt-6 tw-space-y-5">
+            {STRENGTHS.map(([label, n]) => <div key={label}><div className="tw-flex tw-justify-between tw-text-sm"><span className="tw-font-medium">{t(label)}</span><span className="tw-text-xs">{n}%</span></div><div className="tw-mt-1 tw-h-1.5 tw-rounded-full tw-bg-[#DDDDDD]"><div className="tw-h-1.5 tw-rounded-full tw-bg-[#0B8FAC]" style={{ width: `${n}%` }} /></div></div>)}
+          </div>
+        </div>
+      </div>
+      <div className="tw-mt-14 tw-grid tw-grid-cols-2 tw-gap-6 tw-border-t tw-pt-10 tw-text-center md:tw-grid-cols-4">
+        {FIGURES.map(([n, label], i) => { const Icon = FIGURE_ICONS[i]; return <div key={label} className="tw-space-y-2 tw-text-[#0B8FAC]"><div className="tw-flex tw-justify-center"><Icon size={36} strokeWidth={1.3} aria-hidden /></div><div className="tw-text-3xl tw-font-medium tw-text-[#444444]">{n}</div><div className="tw-text-sm tw-text-slate-500">{t(label)}</div></div>; })}
+      </div>
+    </Section>
   );
+}
+
+/** Departments, with the doctors of the chosen one listed underneath. */
+function Departments({ doctors }: { doctors: ReactNode }) {
+  const { t } = useLang();
+  return <Section id="services" alt><Heading title={t('Our Departments')} lead={t('Six specialized departments, from standard consultations to smart AI tools')} />{doctors}</Section>;
 }
 
 export function HomePage() {
   const { t, pick } = useLang();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const book = useBook();
   const specialties = useSpecialties();
   const doctors = useDoctors();
   const branches = useBranches();
-  const active = new Set(specialties.data?.filter((s) => s.isActive && s.isBookable).map((s) => s.key));
+  const physio = useQuery({ queryKey: ['physio-access'], queryFn: api.hasPhysioAccess, enabled: user?.role === 'Patient' });
+  const [filter, setFilter] = useState<string | null>(null);
+  const chosen = specialties.data?.find((s) => s.key === filter);
+  const isOpen = (d: Doctor) => d.isActive && !!specialties.data?.some((s) => s.key === d.specialtyKey && s.isActive && s.isBookable);
+  const cards = (key?: string) => <Load q={doctors}>{(list) => <div className="tw-grid tw-gap-6 md:tw-grid-cols-3">{list.map((d, i) => (!key || d.specialtyKey === key) && <DoctorCard key={d.id} d={d} index={i} open={isOpen(d)} />)}</div>}</Load>;
   return (
-    <>
-      <section className="nabd-hero py-5 text-center">
-        <div className="container py-5">
-          <h1 className="display-4 fw-bold">{t('Your health is our priority')}</h1>
-          <p className="lead">{t('Comprehensive medical care for every member of your family')}</p>
-          <div className="d-flex flex-wrap justify-content-center gap-3 mt-4">
-            <Link className="btn btn-lg btn-light" to="/book">{t('Book an appointment')}</Link>
-            <Link className="btn btn-lg btn-outline-light" to="/triage">{t('Start AI triage')}</Link>
+    <div>
+      <section className="tw-relative tw-overflow-hidden tw-bg-gradient-to-br tw-from-[#333333] tw-via-[#097a93] tw-to-[#0B8FAC] tw-py-28 tw-text-center tw-text-white">
+        <div className="tw-absolute -tw-end-10 -tw-top-10 tw-text-white/10"><HeartPulse size={360} strokeWidth={1} aria-hidden /></div>
+        <div className="tw-relative tw-mx-auto tw-max-w-3xl tw-px-5">
+          <h1 className="tw-text-4xl tw-font-semibold md:tw-text-6xl">{t('Your health is our priority')}</h1>
+          <p className="tw-mt-4 tw-text-lg tw-font-light tw-text-white/85">{t('Comprehensive medical care for every member of your family')}</p>
+          <div className="tw-mt-8 tw-flex tw-flex-wrap tw-justify-center tw-gap-3">
+            <Btn cls="!tw-px-8 !tw-py-3" onClick={() => book()}>{t('Book Appointment')}</Btn>
+            <Link className={btn('ow', '!tw-px-8 !tw-py-3')} to="/triage">{t('Start AI Triage')}</Link>
           </div>
-          <p className="mt-4 mb-0">{t('In an emergency, call')} <a className="text-white fw-bold" href="tel:123">123</a></p>
         </div>
       </section>
-
-      <Section id="about" title={t('About us')}>
-        <p className="mx-auto text-center" style={{ maxWidth: '46rem' }}>{t('NABD brings experienced consultants, modern diagnostic equipment and a friendly team together so every patient receives clear, personal and safe care, from the first booking to the follow-up.')}</p>
-        <DemoTag />
-        <div className="row row-cols-2 row-cols-md-4 g-3 text-center">{FIGURES.map(([n, label]) => <div key={label} className="col"><div className="fs-2 fw-bold" dir="ltr">{n}</div>{t(label)}</div>)}</div>
-      </Section>
-
-      <Section id="services" tinted title={t('Our departments')} lead={t('From standard consultations to smart AI tools')}>
+      <About />
+      <Departments doctors={
         <Load q={specialties}>
           {(list) => (
-            <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
-              {list.map((s) => {
-                const body = <><span className="nabd-icon"><SpecialtyIcon name={s.icon} /></span><h3 className="h5 mt-3">{pick(s.nameEn, s.nameAr)}</h3><p className="mb-0">{pick(s.descriptionEn, s.descriptionAr)}</p></>;
-                return <div key={s.key} className="col">{s.isActive ? <Link className="nabd-choice" to={s.isBookable ? `/book?specialty=${s.key}` : '/uploads'}>{body}</Link> : <div className="nabd-choice opacity-75">{body}<small>{t('Unavailable')}</small></div>}</div>;
-              })}
-            </div>
-          )}
-        </Load>
-      </Section>
-
-      <Section id="team" title={t('Meet our medical team')} lead={t('Experienced specialists dedicated to your best care')}>
-        <Load q={doctors}>{(list) => <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">{list.map((d) => <div key={d.id} className="col"><DoctorCard d={d} open={d.isActive && active.has(d.specialtyKey)} /></div>)}</div>}</Load>
-      </Section>
-
-      <Section id="reviews" tinted title={t('What our patients say')}>
-        <DemoTag />
-        <div className="row g-4">{REVIEWS.map(([text, dept]) => <div key={dept} className="col-md-4"><figure className="card nabd-card h-100 mb-0"><div className="card-body"><blockquote className="mb-2">“{t(text)}”</blockquote><figcaption className="small text-body-secondary">{t(dept)}</figcaption></div></figure></div>)}</div>
-      </Section>
-
-      <Section id="blog" title={t('Medical blog')} lead={t('Articles and advice written by our doctors')}><Articles /></Section>
-
-      <Section id="locations" tinted title={t('Branches and working hours')}>
-        <p className="text-center"><Clock size={18} aria-hidden /> {t('Sat–Thu: 10 AM – 10 PM | Fri: Closed')}</p>
-        <Load q={branches}>
-          {(list) => (
-            <div className="row row-cols-1 row-cols-md-2 g-4">
-              {list.map((b) => (
-                <div key={b.id} className="col">
-                  <div className="card nabd-card h-100"><div className="card-body">
-                    <h3 className="h5">{pick(b.nameEn, b.nameAr)}</h3>
-                    <p className="mb-2">{pick(b.addressEn, b.addressAr)}<br /><span dir="ltr">{b.phone}</span></p>
-                    {b.isActive ? (
-                      <div className="d-flex flex-wrap gap-2">
-                        <a className="btn btn-sm btn-outline-primary" href={telHref(b.phone)}><Phone size={15} aria-hidden /> {t('Call')}</a>
-                        <a className="btn btn-sm btn-outline-primary" target="_blank" rel="noreferrer" href={whatsappHref(b.phone, t('Hello NABD Clinic, I would like to ask about an appointment.'))}><MessageCircle size={15} aria-hidden /> {t('WhatsApp')}</a>
-                        <a className="btn btn-sm btn-outline-primary" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.addressEn)}`}><MapPin size={15} aria-hidden /> {t('Map')}</a>
-                      </div>
-                    ) : <span className="text-body-secondary">{t('Unavailable')}</span>}
-                  </div></div>
+            <>
+              <div className="tw-grid tw-gap-6 sm:tw-grid-cols-2 lg:tw-grid-cols-3">
+                {list.map((s) => (
+                  <button key={s.key} type="button" disabled={!s.isActive} onClick={() => { if (!s.isBookable) return void navigate('/uploads'); setFilter(s.key); scrollToId('flt'); }} className="tw-group tw-rounded-2xl tw-border tw-border-transparent tw-bg-white tw-p-6 tw-text-center tw-shadow-md tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-[#7BC1B7] hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)] disabled:tw-opacity-60">
+                    <div className="tw-mx-auto tw-mb-4 tw-flex tw-h-16 tw-w-16 tw-items-center tw-justify-center tw-rounded-full tw-bg-[#D2EBE7] tw-text-[#0B8FAC] tw-transition group-hover:tw-bg-[#0B8FAC] group-hover:tw-text-white"><SpecialtyIcon name={s.icon} size={28} strokeWidth={1.6} /></div>
+                    <div className="tw-font-medium tw-text-[#444444]">{pick(s.nameEn, s.nameAr)}</div>
+                    <p className="tw-mt-2 tw-text-sm tw-font-light tw-leading-6 tw-text-slate-500">{pick(s.descriptionEn, s.descriptionAr)}</p>
+                    <div className="tw-mt-2 tw-text-sm tw-text-[#0B8FAC]">{!s.isActive ? <Unavailable /> : s.isBookable ? t('Book a doctor') : t('Open smart tool')}</div>
+                  </button>
+                ))}
+              </div>
+              {chosen && (
+                <div id="flt" className="tw-mt-14">
+                  <div className="tw-mb-6 tw-flex tw-items-center tw-justify-between"><h3 className="tw-text-xl tw-font-medium">{t('Doctors in {{name}}', { name: pick(chosen.nameEn, chosen.nameAr) })}</h3><button type="button" className="tw-text-sm tw-text-[#0B8FAC]" onClick={() => setFilter(null)}>{t('Clear filter')}</button></div>
+                  {cards(chosen.key)}
+                  {chosen.key === 'physical_therapy' && physio.data && (
+                    <div className="tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-rounded-2xl tw-bg-[#D2EBE7] tw-p-5 tw-text-[#444444]">
+                      <div><div className="tw-font-medium">{t('AI camera exercise assistant')}</div><div className="tw-text-sm">{t('Perform your prescribed exercises with real-time form correction.')}</div></div>
+                      <Link className={btn()} to="/physio"><Camera size={16} aria-hidden />{t('Open assistant')}</Link>
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </Load>
-      </Section>
-
-      <footer className="py-4 text-white" style={{ background: '#333' }}>
-        <div className="container text-center">
-          <nav className="d-flex flex-wrap justify-content-center gap-3 mb-3" aria-label={t('Quick links')}>
-            {([['about', t('About us')], ['services', t('Our departments')], ['team', t('Our doctors')], ['blog', t('Medical blog')], ['locations', t('Contact us')]]).map(([id, label]) => <a key={id} className="text-white" href={`#${id}`}>{label}</a>)}
-          </nav>
-          <p className="small mb-0">{t('NABD is a graduation project. Do not enter real medical data.')}</p>
+      } />
+      <Section id="team"><Heading title={t('Meet Our Medical Team')} lead={t('Experienced specialists dedicated to your best care')} />{cards()}</Section>
+      <Section id="reviews" alt>
+        <Heading title={t('What Our Patients Say')} lead={t('Hear from our satisfied patients')} />
+        <div className="tw-grid tw-gap-6 md:tw-grid-cols-3">
+          {REVIEWS.map(([text, name, dept]) => (
+            <div key={name} className="tw-rounded-2xl tw-border tw-border-transparent tw-bg-white tw-p-6 tw-shadow-md tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-[#7BC1B7] hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)]">
+              <div className="tw-flex tw-gap-1 tw-text-[#F2A93B]"><Stars size={18} /></div>
+              <p className="tw-mt-4 tw-text-sm tw-font-light tw-leading-7 tw-text-slate-500">“{t(text)}”</p><div className="tw-my-4 tw-border-t" />
+              <div className="tw-font-medium tw-text-[#444444]">{t(name)}</div><div className="tw-text-sm tw-text-[#0B8FAC]">{t(dept)}</div>
+            </div>
+          ))}
         </div>
-      </footer>
-      {user?.role !== 'Doctor' && user?.role !== 'Admin' && <Link className="btn btn-primary nabd-fab" to="/triage"><MessageCircle size={18} aria-hidden /> {t('NABD AI')}</Link>}
-    </>
+        <div className="tw-mt-8 tw-rounded-2xl tw-bg-white tw-p-8 tw-text-center tw-shadow-md"><div className="tw-flex tw-items-center tw-justify-center tw-gap-2 tw-text-2xl tw-font-medium tw-text-[#444444]">4.9/5 <span className="tw-flex tw-text-[#F2A93B]"><Stars size={22} /></span></div><div className="tw-mt-2 tw-text-sm tw-text-slate-500">{t('Based on 500+ patient reviews')}</div></div>
+      </Section>
+      <Section id="blog"><Heading title={t('Medical Blog')} lead={t('Articles and advice written by our doctors')} /><Articles /></Section>
+      <Section id="locations" alt><Heading title={t('Locations & Working Hours')} lead={t('Visit any of our four branches')} /><Load q={branches}>{(list) => <Branches list={list} />}</Load></Section>
+      <Footer />
+      {user?.role !== 'Doctor' && user?.role !== 'Admin' && <Link to="/triage" className="tw-fixed tw-bottom-4 tw-left-4 tw-z-30 tw-flex tw-items-center tw-gap-2 tw-rounded-full tw-bg-[#0B8FAC] tw-px-4 tw-py-2.5 tw-text-white tw-shadow-lg tw-transition hover:tw-bg-[#097a93]"><HeartPulse size={20} aria-hidden />NABD AI</Link>}
+      <Outlet />
+    </div>
   );
 }

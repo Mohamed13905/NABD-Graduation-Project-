@@ -65,6 +65,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useEffect(() => void i18n.changeLanguage(lang), [lang]);
   useEffect(() => {
     document.documentElement.dataset.bsTheme = theme;
+    document.body.classList.toggle('nabd-dark', theme === 'dark');
   }, [theme]);
 
   const value = useMemo<Prefs>(

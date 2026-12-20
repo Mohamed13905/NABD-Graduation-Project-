@@ -1,13 +1,14 @@
 import { Component, type ReactNode } from 'react';
+import { Btn } from '../components/ui';
 import { useLang } from '../i18n';
 
 function Fallback() {
   const { t } = useLang();
   return (
-    <div className="container py-5 text-center">
-      <h1 className="h3">{t('This page stopped working')}</h1>
+    <div className="tw-mx-auto tw-max-w-5xl tw-space-y-4 tw-p-8 tw-text-center">
+      <h1 className="tw-text-xl tw-font-medium">{t('This page stopped working')}</h1>
       <p>{t('Not for emergencies. In an emergency, call 123.')}</p>
-      <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>{t('Reload the page')}</button>
+      <Btn onClick={() => window.location.reload()}>{t('Reload the page')}</Btn>
     </div>
   );
 }

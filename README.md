@@ -5,7 +5,7 @@ A clinic platform with appointment booking, patient records, AI-assisted triage 
 | Folder | Contents |
 |---|---|
 | `backend/` | ASP.NET Core 8 Web API: Clean Architecture, CQRS, EF Core, SQL Server, SignalR |
-| `frontend/` | React with Bootstrap 5, Arabic-first RTL |
+| `frontend/` | React with Bootstrap 5, Arabic-first RTL, styled as the original NABD page |
 | `rag/` | The n8n workflow, using Google Gemini and Qdrant, isolated per specialty |
 | `docs/` | [Plan](docs/PLAN.md) and [contracts](docs/contracts) between the parts |
 

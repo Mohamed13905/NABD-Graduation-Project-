@@ -29,7 +29,7 @@ const publicUser = (u: StoredUser): User => ({
 });
 
 function currentUser(db: Db): StoredUser | undefined {
-  const userId = sessionStorage.getItem(SESSION);
+  const userId = sessionStorage.getItem(SESSION) ?? localStorage.getItem(SESSION);
   return db.users.find((u) => u.id === userId);
 }
 
@@ -101,6 +101,7 @@ const QUESTIONS = [
 const patientView = (c: ReviewCase): PatientCase => ({
   id: c.id, kind: c.kind, conversationId: c.conversationId, specialtyKey: c.specialtyKey, state: c.state, createdAt: c.createdAt,
   isEmergency: c.urgency === 'emergency',
+  ...(c.titleEn ? { titleEn: c.titleEn, titleAr: c.titleAr } : {}),
   // The review gate: text leaves only in the two released states.
   ...(c.state === 'Approved' || c.state === 'ApprovedWithEdits' ? { releasedText: c.releasedText } : {}),
 });
@@ -117,8 +118,11 @@ function newCase(db: Db, p: PatientRecord, parts: CaseParts): ReviewCase {
 
 const isBooked = (a: Appointment) => a.status === 'Confirmed' || a.status === 'Attended';
 
+/** Development only: pretends there is, or is not, a physiotherapy booking. Null follows the real bookings. */
+let physioDemo: boolean | null = null;
+
 const hasPhysioBooking = (db: Db, pid: string) =>
-  db.appointments.some((a) => a.patientId === pid && isBooked(a) && find(db.doctors, a.doctorId).specialtyKey === 'physical_therapy');
+  physioDemo ?? db.appointments.some((a) => a.patientId === pid && isBooked(a) && find(db.doctors, a.doctorId).specialtyKey === 'physical_therapy');
 
 function requirePhysio(db: Db): string {
   const pid = patientId(db);
@@ -188,13 +192,16 @@ export const mockApi = {
 
   // ---- Auth ----
   me: (): Promise<User | null> => read((db) => { const u = currentUser(db); return u ? publicUser(u) : null; }),
-  async login(email: string, password: string): Promise<User> {
+  /** `remember` keeps the sign-in after the browser closes. */
+  async login(email: string, password: string, remember = false): Promise<User> {
     const h = await hash(password);
     return read((db) => {
       const u = db.users.find((x) => x.email === email.trim().toLowerCase() && x.passwordHash === h);
       if (!u) throw new ApiError(401, 'Email or password is incorrect.');
       if (!u.verified) throw new ApiError(403, 'Confirm your email first.');
       sessionStorage.setItem(SESSION, u.id);
+      if (remember) localStorage.setItem(SESSION, u.id);
+      else localStorage.removeItem(SESSION);
       return publicUser(u);
     });
   },
@@ -228,7 +235,7 @@ export const mockApi = {
       u.passwordHash = h;
     });
   },
-  async logout(): Promise<void> { sessionStorage.removeItem(SESSION); },
+  async logout(): Promise<void> { sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION); },
 
   // ---- Catalogue ----
   specialties: (): Promise<Specialty[]> => read((db) => db.specialties),
@@ -273,7 +280,7 @@ export const mockApi = {
     a.status = 'Cancelled';
     return a;
   }),
-  paymentMethods: (): Promise<PaymentMethod[]> => read(() => ['card', 'wallet']),
+  paymentMethods: (): Promise<PaymentMethod[]> => read(() => ['card', 'wallet', 'kiosk']),
   checkout: (appointmentId: string, method: PaymentMethod): Promise<Payment> => write((db) => {
     const a = ownAppointment(db, appointmentId);
     if (a.status !== 'Held' || !blocksSlot(a, new Date())) throw new ApiError(409, 'Your hold has expired. Choose a time again.');
@@ -406,8 +413,8 @@ export const mockApi = {
   updateProfile: (changes: Partial<PatientRecord>): Promise<PatientRecord> => write((db) => {
     const u = requireRole(db, 'Patient');
     const p = find(db.patients, u.patientId!);
-    const { nameEn, nameAr, phone, dob, area, bloodType, allergies, chronic } = { ...p, ...changes };
-    Object.assign(p, { nameEn, nameAr, phone, dob, area, bloodType, allergies, chronic });
+    const { nameEn, nameAr, phone, dob, area, bloodType, allergies, chronic, photo } = { ...p, ...changes };
+    Object.assign(p, { nameEn, nameAr, phone, dob, area, bloodType, allergies, chronic, photo });
     Object.assign(u, { nameEn, nameAr });
     return p;
   }),
@@ -522,6 +529,7 @@ export const mockApi = {
   }),
 
   // ---- Physiotherapy ----
+  setPhysioDemo: (v: boolean | null): void => { physioDemo = v; notify(); },
   hasPhysioAccess: (): Promise<boolean> => read((db) => hasPhysioBooking(db, patientId(db))),
   exercises: (): Promise<Exercise[]> => read((db) => db.exercises),
   myExercises: (): Promise<ExercisePrescription[]> => read((db) => {
@@ -532,8 +540,8 @@ export const mockApi = {
     const pid = requirePhysio(db);
     return db.physioSessions.filter((s) => s.patientId === pid).reverse();
   }),
-  logSession: (exerciseKey: string, setsDone: number, painLevel: number): Promise<PhysioSession> => write((db) => {
-    const s: PhysioSession = { id: id(), patientId: requirePhysio(db), exerciseKey, completedAt: now(), setsDone, painLevel };
+  logSession: (exerciseKey: string): Promise<PhysioSession> => write((db) => {
+    const s: PhysioSession = { id: id(), patientId: requirePhysio(db), exerciseKey, completedAt: now() };
     db.physioSessions.push(s);
     return s;
   }),

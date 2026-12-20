@@ -1,35 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, HeartPulse, LogOut, Menu, Moon, ShieldPlus, Sun, UserRound } from 'lucide-react';
+import { CalendarDays, ChevronDown, Facebook, HeartPulse, Instagram, Linkedin, LogOut, Mail, MapPin, Moon, ShieldPlus, Sun, Twitter, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { useBranches } from '../components/catalogue';
+import { Btn, btn } from '../components/ui';
 import { useLang } from '../i18n';
 import { homeFor, useAuth } from './auth';
 import { DemoBar } from './DemoBar';
 import { ErrorBoundary } from './ErrorBoundary';
 import { usePrefs } from './prefs';
+import { useBook } from './useBook';
 
-export function Brand() {
-  const { t } = useLang();
-  return (
-    <span className="d-inline-flex align-items-center gap-2 fw-bold fs-5">
-      <span className="nabd-icon nabd-logo"><HeartPulse size={22} aria-hidden /></span>{t('NABD')}
-    </span>
-  );
-}
+const SOCIAL = { Facebook, Twitter, Linkedin, Instagram };
 
-export function PrefButtons() {
-  const { t } = useLang();
-  const { lang, theme, setLang, setTheme } = usePrefs();
+function ContactStrip() {
+  const { pick } = useLang();
+  const main = useBranches().data?.[0];
   return (
-    <>
-      <button type="button" className="btn btn-sm btn-outline-secondary" lang={lang === 'ar' ? 'en' : 'ar'} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
-        {lang === 'ar' ? 'English' : 'العربية'}
-      </button>
-      <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={theme === 'dark' ? t('Use light mode') : t('Use dark mode')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-        {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-      </button>
-    </>
+    <div className="tw-hidden tw-bg-[#F5F5F5] tw-px-4 tw-py-2 tw-text-xs tw-text-slate-500 md:tw-block">
+      <div className="tw-mx-auto tw-flex tw-max-w-6xl tw-items-center tw-justify-between tw-px-3">
+        <div className="tw-flex tw-gap-6">
+          <span className="tw-flex tw-items-center tw-gap-2"><span className="tw-text-[#0B8FAC]"><MapPin size={14} aria-hidden /></span>{main && pick(main.addressEn, main.addressAr)}</span>
+          <span className="tw-flex tw-items-center tw-gap-2"><span className="tw-text-[#0B8FAC]"><Mail size={14} aria-hidden /></span>hello@nabd.health</span>
+        </div>
+        <div className="tw-flex tw-gap-3">{Object.entries(SOCIAL).map(([name, Icon]) => <a key={name} href="#" onClick={(e) => e.preventDefault()} aria-label={`NABD ${name}`} className="hover:tw-text-[#0B8FAC]"><Icon size={14} aria-hidden /></a>)}</div>
+      </div>
+    </div>
   );
 }
 
@@ -40,69 +37,77 @@ function UserMenu() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc]);
-  if (!user) return <Link className="btn btn-sm btn-outline-primary" to="/login">{t('Sign in')}</Link>;
+  if (!user) return <Link className={btn('o', '!tw-py-2')} to="/login">{t('Sign in')}</Link>;
+  const item = 'tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm tw-text-[#0B8FAC] hover:tw-bg-[#D2EBE7]';
   return (
-    <div className="dropdown" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-      <button type="button" className="btn btn-sm btn-outline-secondary dropdown-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{pick(user.nameEn, user.nameAr)}</button>
-      <ul className={`dropdown-menu dropdown-menu-end ${open ? 'show' : ''}`} style={{ insetInlineEnd: 0 }}>
-        {user.role === 'Patient' && (
-          <>
-            <li><Link className="dropdown-item" to="/profile"><UserRound size={16} className="me-2" aria-hidden />{t('My profile')}</Link></li>
-            <li><Link className="dropdown-item" to="/appointments"><CalendarDays size={16} className="me-2" aria-hidden />{t('My appointments')}</Link></li>
-            <li><Link className="dropdown-item" to="/insurance"><ShieldPlus size={16} className="me-2" aria-hidden />{t('My insurance')}</Link></li>
-          </>
-        )}
-        <li><button type="button" className="dropdown-item" onClick={() => void logout().then(() => navigate('/'))}><LogOut size={16} className="me-2" aria-hidden />{t('Sign out')}</button></li>
-      </ul>
+    <div className="tw-relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="tw-flex tw-items-center tw-gap-1 tw-text-sm tw-text-[#444444]">{pick(user.nameEn, user.nameAr)}<ChevronDown size={14} aria-hidden /></button>
+      {open && (
+        <div className="tw-absolute tw-end-0 tw-top-full tw-z-40 tw-mt-2 tw-w-52 tw-rounded-xl tw-border tw-bg-white tw-p-2 tw-shadow-lg">
+          {user.role === 'Patient' && (
+            <>
+              <Link className={item} to="/profile"><UserRound size={18} aria-hidden />{t('My Profile')}</Link>
+              <Link className={item} to="/appointments"><CalendarDays size={18} aria-hidden />{t('My Appointments')}</Link>
+              <Link className={item} to="/insurance"><ShieldPlus size={18} aria-hidden />{t('My Medical Insurance')}</Link>
+            </>
+          )}
+          <button type="button" className={item} onClick={() => void logout().then(() => navigate('/login'))}><LogOut size={18} aria-hidden />{t('Logout')}</button>
+        </div>
+      )}
     </div>
   );
 }
 
 function PatientNav() {
-  const { t } = useLang();
-  const physio = useQuery({ queryKey: ['physio-access'], queryFn: api.hasPhysioAccess });
+  const { t, pick } = useLang();
+  const { user } = useAuth();
+  const physio = useQuery({ queryKey: ['physio-access'], queryFn: api.hasPhysioAccess, enabled: !!user });
   const links: [string, string][] = [
     ['/', t('Home')],
-    ['/appointments', t('My appointments')],
-    ['/queue', t('Live queue')],
-    ['/records', t('Records & prescriptions')],
-    ['/messages', t('Doctor messages')],
-    ['/triage', t('AI triage')],
+    ['/appointments', t('My Appointments')],
+    ['/queue', pick('Live Queue', 'متابعة الدور المباشر')],
+    ['/records', t('Medical History & Rx')],
+    ['/messages', t('Doctor Chat')],
+    ['/triage', t('AI Chat & Triage')],
   ];
-  if (physio.data) links.push(['/physio', t('Physical therapy')]);
+  if (physio.data) links.push(['/physio', t('Smart Physical Therapy')]);
   return (
-    <ul className="navbar-nav flex-wrap">
-      {links.map(([to, label]) => <li key={to} className="nav-item"><NavLink className="nav-link" to={to} end={to === '/'}>{label}</NavLink></li>)}
-    </ul>
+    <nav className="nabd-nav tw-flex tw-flex-wrap tw-gap-4 tw-text-sm" aria-label={t('Main menu')}>
+      {links.map(([to, label]) => (
+        <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `tw-group tw-relative tw-py-1.5 tw-transition-colors tw-duration-300 hover:tw-text-[#0B8FAC] ${isActive ? 'tw-text-[#0B8FAC]' : 'tw-text-[#444444]'}`}>
+          {({ isActive }) => <>{label}<span className={`tw-absolute tw-bottom-0 tw-start-0 tw-h-[2px] tw-rounded-full tw-bg-[#0B8FAC] tw-transition-all tw-duration-300 tw-ease-out ${isActive ? 'tw-w-full' : 'tw-w-0 group-hover:tw-w-full'}`} /></>}
+        </NavLink>
+      ))}
+    </nav>
   );
 }
 
 export function Layout() {
   const { t } = useLang();
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const loc = useLocation();
-  useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  const { theme, setTheme } = usePrefs();
+  const book = useBook();
+  const path = useLocation().pathname;
+  // Booking opens over the home page, so it must not reset that page.
+  const page = /^\/(book|checkout)/.test(path) ? '/' : path;
+  useEffect(() => { window.scrollTo(0, 0); }, [page]);
   return (
-    <div className="d-flex flex-column min-vh-100">
-      <a className="visually-hidden-focusable p-2" href="#main">{t('Skip to content')}</a>
+    <div className="tw-min-h-screen">
+      <a className="visually-hidden-focusable" href="#main">{t('Skip to content')}</a>
       <DemoBar />
-      <header className="nabd-header sticky-top">
-        <nav className="navbar navbar-expand-xl py-2" aria-label={t('Main menu')}>
-          <div className="container-xl gap-2">
-            <Link className="text-decoration-none" to={homeFor(user?.role)}><Brand /></Link>
-            <div className="d-flex align-items-center gap-2 order-xl-last ms-auto">
-              <PrefButtons />
-              <UserMenu />
-              {user?.role === 'Patient' && (
-                <button type="button" className="btn btn-sm btn-outline-secondary d-xl-none" aria-expanded={open} aria-label={t('Main menu')} onClick={() => setOpen(!open)}><Menu size={18} /></button>
-              )}
-            </div>
-            {user?.role === 'Patient' && <div className={`navbar-collapse collapse ${open ? 'show' : ''}`}><PatientNav /></div>}
+      <ContactStrip />
+      <header className="tw-sticky tw-top-0 tw-z-30 tw-border-b tw-bg-white">
+        <div className="nabd-hdr tw-mx-auto tw-flex tw-max-w-6xl tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-px-6 tw-py-3">
+          <Link to={homeFor(user?.role)} className="tw-flex tw-items-center tw-gap-2"><span className="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-full tw-bg-[#0B8FAC] tw-text-white"><HeartPulse size={22} aria-hidden /></span><span className="tw-text-xl tw-font-medium tw-text-[#0B8FAC]">{t('NABD')}</span></Link>
+          {(!user || user.role === 'Patient') && <PatientNav />}
+          <div className="nabd-actions tw-flex tw-items-center tw-gap-2">
+            <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title={t('Toggle dark / light mode')} className="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-full tw-border tw-text-[#444444]">{theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}</button>
+            <UserMenu />
+            <Btn cls="!tw-py-2.5" onClick={() => book()}>{t('Book Now')}</Btn>
           </div>
-        </nav>
+        </div>
       </header>
-      <main id="main" className="flex-grow-1"><ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary></main>
+      <main id="main"><ErrorBoundary key={page}><Outlet /></ErrorBoundary></main>
     </div>
   );
 }

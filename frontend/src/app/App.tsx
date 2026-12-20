@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { useEffect, useState } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { api } from '../api';
-import { PageTitle, ToastHost } from '../components/ui';
+import { btn, ToastHost } from '../components/ui';
 import { AdminArea } from '../features/admin/AdminArea';
-import { ForgotPage, LoginPage, RegisterPage } from '../features/auth/AuthPages';
+import { LoginPage, RegisterPage } from '../features/auth/AuthPages';
 import { AppointmentsPage } from '../features/booking/AppointmentsPage';
 import { BookingPage } from '../features/booking/BookingPage';
 import { CheckoutPage } from '../features/booking/CheckoutPage';
@@ -31,9 +31,10 @@ function LiveUpdates() {
 function NotFound() {
   const { t } = useLang();
   return (
-    <div className="container py-5 text-center">
-      <PageTitle lead={t('Check the address, or go back to the home page.')}>{t('Page not found')}</PageTitle>
-      <Link className="btn btn-primary" to="/">{t('Home')}</Link>
+    <div className="tw-mx-auto tw-max-w-5xl tw-space-y-4 tw-p-8 tw-text-center">
+      <h1 className="tw-text-xl tw-font-medium">{t('Page not found')}</h1>
+      <p>{t('Check the address, or go back to the home page.')}</p>
+      <Link className={btn()} to="/">{t('Home')}</Link>
     </div>
   );
 }
@@ -49,11 +50,13 @@ export function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPage />} />
+          <Route path="/forgot-password" element={<LoginPage forgot />} />
           <Route element={<Layout />}>
-            <Route index element={<HomePage />} />
-            <Route path="book" element={patient(<BookingPage />)} />
-            <Route path="checkout/:id" element={patient(<CheckoutPage />)} />
+            <Route element={<HomePage />}>
+              <Route index element={null} />
+              <Route path="book" element={patient(<BookingPage />)} />
+              <Route path="checkout/:id" element={patient(<CheckoutPage />)} />
+            </Route>
             <Route path="appointments" element={patient(<AppointmentsPage />)} />
             <Route path="queue" element={patient(<PatientQueuePage />)} />
             <Route path="records" element={patient(<RecordsPage />)} />
