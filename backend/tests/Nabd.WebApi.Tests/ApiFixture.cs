@@ -12,14 +12,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nabd.Application;
+using Nabd.Application.Conversations;
 using Nabd.Application.Payments;
 using Nabd.Domain.Common;
+using Nabd.Infrastructure.Ai;
 using Nabd.Infrastructure.Payments;
 using Nabd.Infrastructure.Persistence;
 
 namespace Nabd.WebApi.Tests;
 
-/// <summary>Runs the real API on a temporary SQL Server database. Only the clock, the outgoing emails and Paymob's servers are replaced.</summary>
+/// <summary>Runs the real API on a temporary SQL Server database. Only the clock, the outgoing emails, Paymob's servers and n8n are replaced.</summary>
 public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string Password = "Correct-horse-1";
@@ -34,10 +36,12 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
     }.ConnectionString;
 
     private readonly string _connection = NewConnection();
+    private readonly string _uploads = Path.Combine(Path.GetTempPath(), $"NabdTest_{Guid.NewGuid():N}");
 
     internal TestClock Clock { get; } = new();
     internal CapturedEmails Emails { get; } = new();
     internal FakePaymob Paymob { get; } = new();
+    internal FakeN8n N8n { get; } = new();
     public ApiClient Platform { get; private set; } = null!;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -52,8 +56,12 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("Paymob:CallbackUrl", "https://example.com/api/payments/paymob/webhook");
         builder.UseSetting("Paymob:RedirectUrl", "https://example.com/payment");
         builder.UseSetting("Paymob:IntegrationIds:Card", FakePaymob.IntegrationId.ToString());
+        builder.UseSetting("N8n:BaseUrl", "https://n8n.example.com");
+        builder.UseSetting("N8n:WebhookSecret", FakeN8n.Secret);
+        builder.UseSetting("Storage:RootPath", _uploads);
         builder.ConfigureTestServices(s =>
         {
+            s.AddHttpClient<IAiAssistant, N8nAssistant>().ConfigurePrimaryHttpMessageHandler(() => N8n).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
             s.AddHttpClient<IPaymentGateway, PaymobGateway>().ConfigurePrimaryHttpMessageHandler(() => Paymob).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
             s.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
             s.Replace(ServiceDescriptor.Singleton<IEmailQueue>(Emails));
@@ -71,6 +79,7 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
     async Task IAsyncLifetime.DisposeAsync()
     {
         await using (var scope = Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<NabdDbContext>().Database.EnsureDeletedAsync();
+        if (Directory.Exists(_uploads)) Directory.Delete(_uploads, recursive: true);
         await DisposeAsync();
     }
 

@@ -2,7 +2,7 @@
 
 ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
-**Status:** Phases 1 to 3 of 4 are done: the domain, database, sign-in, clinic management, access rules, booking, payment, the live queue and notifications. AI chat and doctor review come next, in phases 5.1 and 5.2 of the [plan](../docs/PLAN.md).
+**Status:** the domain, database, sign-in, clinic management, access rules, booking, payment, the live queue, notifications, AI chat and emergency alerts are done. Doctor review comes next, in phase 5.2 of the [plan](../docs/PLAN.md).
 
 | Project | Contents |
 |---|---|
@@ -47,6 +47,13 @@ You need the .NET 8 SDK and SQL Server. Run these in `backend/`.
 | `Paymob:CallbackUrl` | Public https address that ends in `/api/payments/paymob/webhook`. On your own machine this needs a tunnel |
 | `Paymob:RedirectUrl` | Frontend page that patients return to |
 
+**AI chat.** Without n8n, the chat stores messages and finds emergencies but does not answer. To connect it, activate the workflow from [rag/README.md](../rag/README.md), then save both of these:
+
+```
+dotnet user-secrets set "N8n:BaseUrl" "https://<your name>.app.n8n.cloud" --project src/Nabd.WebApi
+dotnet user-secrets set "N8n:WebhookSecret" "<the same secret as in n8n>" --project src/Nabd.WebApi
+```
+
 **After pulling a new version,** update the database:
 
 ```
@@ -77,6 +84,10 @@ The database and API tests create temporary `NabdTest_…` databases on `.\SQLEX
 
 - **Only Paymob's signed callback confirms a paid booking.** The signature is HMAC-SHA512, the payment is found by a signed field, and repeated callbacks change nothing.
 - **No payment is lost.** A payment that arrives after the time was given up, or a second payment for one booking, goes on the admins' refund list.
+- **Emergencies do not depend on the AI.** Fixed Arabic and English rules check each message before n8n is called. The emergency and its staff alerts are saved together. The list needs a clinician's approval.
+- **A patient message is never lost.** It is saved before the AI is asked. Each message gets at most one answer, also when it is sent twice.
+- **An AI answer is checked again here.** An answer that uses another specialty's documents, or an assessment without a source, is discarded.
+- **Uploads are checked by content.** The first bytes must match the file type. Files are only sent as downloads, after an access check.
 - **Live updates carry ids only.** The server works out who may receive each one, and browsers then read the data through the API.
 
 Save related changes in one `SaveChangesAsync`. Domain events are sent after the save and are only for live updates and alerts.
@@ -95,12 +106,13 @@ Secrets go in user-secrets or environment variables, never in `appsettings.json`
 | `Cors:AllowedOrigins` | No | 2 | Frontend addresses. The refresh cookie needs the frontend and API on the same site, such as `app.example.com` and `api.example.com` |
 | `Clinic:DefaultSlug` | No | 2 | Clinic used when a visitor sends no `X-NABD-Clinic` header |
 | `RateLimit:AuthPerMinute` | No | 2 | Sign-in requests per IP address, 30 by default |
+| `RateLimit:ChatPerMinute` | No | 5.1 | Chat requests per person, 30 by default |
 | `Paymob:SecretKey`, `Paymob:HmacSecret` | Yes | 3 | API calls and HMAC-SHA512 callback checks |
 | `Paymob:PublicKey`, `Paymob:IntegrationIds:Card`, `Paymob:IntegrationIds:Wallet`, `Paymob:CallbackUrl`, `Paymob:RedirectUrl` | No | 3 | Checkout |
 | `Paymob:BaseUrl`, `Paymob:CheckoutUrl` | No | 3 | Paymob's addresses. The defaults are for Egypt |
-| `N8n:WebhookSecret` | Yes | 4 | `X-NABD-Webhook-Secret`, in both directions |
-| `N8n:BaseUrl`, `N8n:TimeoutSeconds` | No | 4 | Where the four n8n webhooks are |
-| `Emergency:EscalateAfterMinutes` | No | 4 | Second alert, 5 by default |
-| `Storage:RootPath` | No | 4 | Uploaded files |
+| `N8n:WebhookSecret` | Yes | 5.1 | `X-NABD-Webhook-Secret`, in both directions |
+| `N8n:BaseUrl`, `N8n:TimeoutSeconds` | No | 5.1 | Your n8n address without `/webhook`, and how long to wait for an answer, 60 by default |
+| `Emergency:EscalateAfterMinutes` | No | 5.1 | Second alert, 5 by default |
+| `Storage:RootPath` | No | 5.1 | Folder for uploaded files, `uploads` by default. They are medical data: limit who can open it and back it up |
 
 **Specialty collections are not configuration.** Each specialty's `QdrantCollectionName` and `RagConfigurationKey` are columns in the database, so an admin can add a specialty without a code change.

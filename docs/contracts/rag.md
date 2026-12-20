@@ -140,7 +140,7 @@ n8n cannot know which doctor may review which case. **The backend must check tha
 
 ## Callbacks to the backend
 
-Callbacks carry the secret and an `Idempotency-Key` header, and are tried three times. Apply each event once. The backend endpoints arrive in Phase 4.
+Callbacks carry the secret and an `Idempotency-Key` header, and are tried three times. Apply each event once. The backend endpoints arrive in phase 5.2.
 
 ## Error codes
 
@@ -155,8 +155,8 @@ Callbacks carry the secret and an `Idempotency-Key` header, and are tried three 
 
 ## Backend rules
 
-1. Run the same emergency rules before calling n8n, so they work when n8n is down. Use the higher urgency and never lower it.
+1. Run the same emergency rules before calling n8n, so they work when n8n is down. Use the higher urgency and never lower it. The two lists must stay the same: `EmergencyRules.cs` in the backend and the `Check Warning Signs` node in n8n. The backend also reads Arabic digits in blood pressure values.
 2. If any source's `specialtyId` differs from the conversation's, discard the whole reply and log it.
 3. Never return an `assessment`, `preliminaryAssessment` or `responseForPatient` to the patient before a doctor decides.
-4. On a timeout or 502, show a neutral message. The patient can still end the conversation.
+4. On a timeout or 502, show a neutral message. The patient can still end the conversation. Text that n8n missed is added to the front of the next `message`.
 5. The backend's database is the system of record. n8n keeps a working copy for memory and the specialty lock.

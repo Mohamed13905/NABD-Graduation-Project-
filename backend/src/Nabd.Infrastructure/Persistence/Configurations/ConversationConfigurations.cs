@@ -44,6 +44,7 @@ internal sealed class ConversationMessageConfiguration : IEntityTypeConfiguratio
         // No length limit: a long AI reply must never be lost. Patient messages are limited by the domain.
         b.HasIndex(x => new { x.ConversationId, x.Sequence }).IsUnique();
         b.HasIndex(x => new { x.ConversationId, x.ClientMessageId }).IsUnique().HasFilter("[ClientMessageId] IS NOT NULL");
+        b.HasIndex(x => new { x.ConversationId, x.InReplyToId }).IsUnique().HasFilter("[InReplyToId] IS NOT NULL");
         b.OwnsMany(x => x.Sources, s => s.ToJson());
         b.BelongsTo<MedicalFile>(nameof(ConversationMessage.MedicalFileId));
     }

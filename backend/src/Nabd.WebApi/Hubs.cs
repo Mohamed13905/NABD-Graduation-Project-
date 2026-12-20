@@ -27,8 +27,9 @@ public abstract class LiveHub : Hub
 
 public sealed class QueueHub : LiveHub;
 public sealed class NotificationsHub : LiveHub;
+public sealed class ConversationsHub : LiveHub;
 
-internal sealed class LiveUpdates(IHubContext<QueueHub> queue, IHubContext<NotificationsHub> notifications) : ILiveUpdates
+internal sealed class LiveUpdates(IHubContext<QueueHub> queue, IHubContext<NotificationsHub> notifications, IHubContext<ConversationsHub> conversations) : ILiveUpdates
 {
     public Task SendAsync(LiveChannel channel, IReadOnlyCollection<Guid> userIds, string message, object payload) =>
         Clients(channel).Groups(userIds.Select(id => LiveHub.UserGroup(id.ToString()))).SendAsync(message, payload);
@@ -40,6 +41,7 @@ internal sealed class LiveUpdates(IHubContext<QueueHub> queue, IHubContext<Notif
     {
         LiveChannel.Queue => queue.Clients,
         LiveChannel.Notifications => notifications.Clients,
+        LiveChannel.Conversations => conversations.Clients,
         _ => throw new ArgumentOutOfRangeException(nameof(channel)),
     };
 }

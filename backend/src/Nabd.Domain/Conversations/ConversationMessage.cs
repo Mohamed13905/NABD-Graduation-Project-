@@ -22,10 +22,10 @@ public sealed class ConversationMessage : TenantEntity
 
     internal ConversationMessage(
         Guid conversationId, int sequence, MessageRole role, MessageKind kind, string? text, Guid? medicalFileId, Guid? clientMessageId,
-        IEnumerable<MessageSource> sources, DateTime sentAt)
+        Guid? inReplyToId, IEnumerable<MessageSource> sources, DateTime sentAt)
     {
         (ConversationId, Sequence, Role, Kind, Content) = (conversationId, sequence, role, kind, text);
-        (MedicalFileId, ClientMessageId, SentAt) = (medicalFileId, clientMessageId, sentAt);
+        (MedicalFileId, ClientMessageId, InReplyToId, SentAt) = (medicalFileId, clientMessageId, inReplyToId, sentAt);
         _sources.AddRange(sources);
     }
 
@@ -38,6 +38,9 @@ public sealed class ConversationMessage : TenantEntity
     public string? Content { get; private set; }
     public Guid? MedicalFileId { get; private set; }
     public Guid? ClientMessageId { get; private set; }
+
+    /// <summary>The patient message an AI reply answers. Each message has at most one answer.</summary>
+    public Guid? InReplyToId { get; private set; }
     public DateTime SentAt { get; private set; }
     public IReadOnlyCollection<MessageSource> Sources => _sources;
 

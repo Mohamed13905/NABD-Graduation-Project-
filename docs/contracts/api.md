@@ -21,6 +21,7 @@ Follows the backend specification. Sign-in, account, catalogue, booking, payment
 | Payments | Patient: `GET /payments/methods`, `POST /payments/checkout`. Both: `GET /payments/{id}`. Admin: `GET /admin/refunds`, `POST /admin/payments/{id}/refund`. Paymob only: `POST /payments/paymob/webhook` |
 | AI chat, patient | `POST /conversations`, `GET /conversations`, `GET /conversations/{id}`, `POST /conversations/{id}/messages`, `/conversations/{id}/attachments`, `/conversations/{id}/end` |
 | AI review, doctor | `GET /reviews`, `GET /reviews/{conversationId}`, `POST /reviews/{conversationId}/confirm`, `/edit`, `/request-appointment` |
+| Files | `GET /files/{id}`, for anyone who may see the file |
 | Emergencies, staff | `GET /emergencies`, `POST /emergencies/{conversationId}/acknowledge` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read` |
 | Records | `GET /records/visits`, `GET/POST /prescriptions`, `GET/POST /documents` |
@@ -63,6 +64,21 @@ Patients can check in from one hour before their appointment, and staff at any t
 { "key": "ent", "nameAr": "الأنف والأذن والحنجرة", "nameEn": "ENT", "descriptionAr": "...", "descriptionEn": "...", "icon": "Ear", "module": "none", "isActive": true, "isBookable": true, "aiEnabled": true }
 ```
 
+### AI chat
+
+1. `POST /conversations` takes `specialtyKey` and `language` (`ar` by default). Both stay fixed. Another specialty needs a new conversation.
+2. `attachments` takes one form field, `file`, of at most 10 MB, and returns its `id`. Images, PDF files, voice notes and videos are accepted. The AI reads images and voice notes. The rest is for the doctor.
+3. `messages` takes `clientMessageId` (a new UUID per message), `text` and `attachmentId`. One of the last two is enough. It returns `aiAvailable` and the whole `conversation`.
+4. When `aiAvailable` is false, the message is saved but has no answer. Send it again with the same `clientMessageId` to retry. The patient can also go on or end the conversation.
+5. When `isEmergency` is true, the chat has stopped. Show the last message, which tells the patient to call 123.
+6. `end` sends the conversation to the doctors.
+
+An AI assessment never appears in `messages`. `hasAssessment` only says that one is waiting for the doctor. Allow about a minute for an answer. Each person can make 30 chat requests a minute.
+
+### Emergencies
+
+Doctors of the specialty and all admins get a notification and `EmergencyRaised` at once. If nobody calls `acknowledge` within five minutes, the admins get a second notification and an email without any patient details. `GET /emergencies` lists unanswered emergencies, then those answered in the last day, with the patient's name and phone.
+
 ### Conversation statuses
 
 | Status | Reached by |
@@ -85,7 +101,7 @@ Patient endpoints never contain an AI assessment, the AI summary or the original
 |---|---|
 | `/hubs/queue` | `QueueUpdated` { doctorId, branchId, day } |
 | `/hubs/notifications` | `NotificationCreated` { notificationId }, `AppointmentUpdated` { appointmentId, status }, `PaymentUpdated` { paymentId, appointmentId, status } |
-| `/hubs/conversations` | Phase 4: `ReviewCreated`, `ConversationStatusChanged`, `EmergencyRaised`, `EmergencyAcknowledged` |
+| `/hubs/conversations` | Patient: `ConversationStatusChanged` { conversationId, status }. Staff: `EmergencyRaised`, `EmergencyAcknowledged` { conversationId }. In phase 5.2: `ReviewCreated` |
 | `/hubs/chat` | Later: `MessageReceived` |
 
 Pass the access token with the client's `accessTokenFactory`. The connection closes when that token expires, so refresh and connect again. Messages carry ids and statuses only: read the data through the API after each one, and after every reconnect.

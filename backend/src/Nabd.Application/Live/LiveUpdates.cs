@@ -1,14 +1,16 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Nabd.Application.Conversations;
 using Nabd.Domain.Appointments;
 using Nabd.Domain.Common;
+using Nabd.Domain.Conversations;
 using Nabd.Domain.Engagement;
 using Nabd.Domain.Payments;
 
 namespace Nabd.Application.Live;
 
-public enum LiveChannel { Queue, Notifications }
+public enum LiveChannel { Queue, Notifications, Conversations }
 
 /// <summary>
 /// Tells open browsers that something changed. Messages carry ids and statuses only, and the browser then reads the data through the API,
@@ -24,6 +26,8 @@ public sealed record QueueUpdate(Guid DoctorId, Guid BranchId, DateOnly Day);
 public sealed record AppointmentUpdate(Guid AppointmentId, AppointmentStatus Status);
 public sealed record PaymentUpdate(Guid PaymentId, Guid AppointmentId, PaymentStatus Status);
 public sealed record NotificationUpdate(Guid NotificationId);
+public sealed record ConversationUpdate(Guid ConversationId, ConversationStatus Status);
+public sealed record EmergencyUpdate(Guid ConversationId);
 
 /// <summary>
 /// Works out who may know about a change at the moment it happens, so nobody keeps receiving updates they lost the right to.
@@ -36,7 +40,10 @@ public sealed class LiveUpdateHandlers(INabdDb db, ITenantContext tenant, ILiveU
     INotificationHandler<DomainEventNotification<AppointmentRescheduled>>,
     INotificationHandler<DomainEventNotification<PaymentSucceeded>>,
     INotificationHandler<DomainEventNotification<PaymentFailed>>,
-    INotificationHandler<DomainEventNotification<NotificationCreated>>
+    INotificationHandler<DomainEventNotification<NotificationCreated>>,
+    INotificationHandler<DomainEventNotification<ConversationStatusChanged>>,
+    INotificationHandler<DomainEventNotification<EmergencyRaised>>,
+    INotificationHandler<DomainEventNotification<EmergencyAcknowledged>>
 {
     public Task Handle(DomainEventNotification<QueueChanged> n, CancellationToken ct) => TryAsync(async () =>
     {
@@ -58,6 +65,22 @@ public sealed class LiveUpdateHandlers(INabdDb db, ITenantContext tenant, ILiveU
 
     public Task Handle(DomainEventNotification<NotificationCreated> n, CancellationToken ct) => TryAsync(() =>
         live.SendAsync(LiveChannel.Notifications, [n.Event.UserId], "NotificationCreated", new NotificationUpdate(n.Event.NotificationId)));
+
+    public Task Handle(DomainEventNotification<ConversationStatusChanged> n, CancellationToken ct) => TryAsync(async () =>
+    {
+        var patient = await db.Patients.Where(p => p.Id == n.Event.PatientId).Select(p => p.UserId).SingleAsync();
+        await live.SendAsync(LiveChannel.Conversations, [patient], "ConversationStatusChanged", new ConversationUpdate(n.Event.ConversationId, n.Event.Status));
+    });
+
+    public Task Handle(DomainEventNotification<EmergencyRaised> n, CancellationToken ct) => EmergencyAsync("EmergencyRaised", n.Event.ConversationId, n.Event.SpecialtyId);
+    public Task Handle(DomainEventNotification<EmergencyAcknowledged> n, CancellationToken ct) => EmergencyAsync("EmergencyAcknowledged", n.Event.ConversationId, n.Event.SpecialtyId);
+
+    private Task EmergencyAsync(string message, Guid conversationId, Guid specialtyId) => TryAsync(async () =>
+    {
+        var update = new EmergencyUpdate(conversationId);
+        await live.SendAsync(LiveChannel.Conversations, await db.DoctorUsers(specialtyId).ToListAsync(), message, update);
+        await live.SendToAdminsAsync(LiveChannel.Conversations, tenant.TenantId!.Value, message, update);
+    });
 
     private Task AppointmentAsync(Guid id) => TryAsync(async () =>
     {

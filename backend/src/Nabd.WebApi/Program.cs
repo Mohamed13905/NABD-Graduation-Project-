@@ -8,8 +8,10 @@ using Nabd.Application;
 using Nabd.Application.Live;
 using Nabd.Domain.Common;
 using Nabd.Infrastructure;
+using Nabd.Infrastructure.Ai;
 using Nabd.Infrastructure.Payments;
 using Nabd.Infrastructure.Persistence;
+using Nabd.Infrastructure.Security;
 using Nabd.WebApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -48,6 +50,11 @@ services.AddRateLimiter(o =>
     o.AddPolicy(AuthEndpoints.RateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1) }));
+    // Per person, because every chat message can cost an AI call. It is far above what anyone types.
+    var chatPerMinute = builder.Configuration.GetValue("RateLimit:ChatPerMinute", 30);
+    o.AddPolicy(ConversationEndpoints.RateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirst(NabdClaims.UserId)?.Value ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = chatPerMinute, Window = TimeSpan.FromMinutes(1) }));
     o.OnRejected = async (context, _) =>
     {
         context.HttpContext.Response.Headers.RetryAfter = "60";
@@ -101,8 +108,8 @@ else
 
 app.UseRouting();
 app.UseCors();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseMiddleware<ClinicMiddleware>();
 app.UseAuthorization();
 
@@ -113,11 +120,15 @@ api.MapClinic();
 api.MapAdmin();
 api.MapBooking();
 api.MapPayments();
+api.MapConversations();
 app.MapHub<QueueHub>("/hubs/queue", o => o.CloseOnAuthenticationExpiration = true);
 app.MapHub<NotificationsHub>("/hubs/notifications", o => o.CloseOnAuthenticationExpiration = true);
+app.MapHub<ConversationsHub>("/hubs/conversations", o => o.CloseOnAuthenticationExpiration = true);
 
 if (app.Services.GetRequiredService<IOptions<PaymobSettings>>().Value is { IsConfigured: false })
     app.Logger.LogWarning("Paymob is not set up, so patients can only book free visits.");
+if (app.Services.GetRequiredService<IOptions<N8nSettings>>().Value is { IsConfigured: false })
+    app.Logger.LogWarning("n8n is not set up, so AI chat stores messages and finds emergencies but does not answer.");
 
 app.Run();
 return 0;

@@ -115,7 +115,7 @@ public class QueueTests(ApiFixture fixture) : BookingSteps(fixture), IClassFixtu
     {
         var c = await NewClinicAsync();
         using var http = api.CreateClient();
-        foreach (var hub in new[] { "queue", "notifications" })
+        foreach (var hub in new[] { "queue", "notifications", "conversations" })
         {
             Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsync($"/hubs/{hub}/negotiate?negotiateVersion=1", null)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await http.PostAsync($"/hubs/{hub}/negotiate?negotiateVersion=1&access_token={c.Admin.AccessToken}", null)).StatusCode);

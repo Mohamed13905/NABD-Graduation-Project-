@@ -58,7 +58,7 @@ public class ClinicTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         var routes = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is null && e.RoutePattern.RawText!.StartsWith("/api"))
-            .Select(e => (Path: e.RoutePattern.RawText!.Replace("{key}", "x").Replace("{id:guid}", Guid.Empty.ToString()).Replace("{scheduleId:guid}", Guid.Empty.ToString()),
+            .Select(e => (Path: e.RoutePattern.RawText!.Replace("{key}", "x").Replace("{id:guid}", Guid.Empty.ToString()).Replace("{scheduleId:guid}", Guid.Empty.ToString()).Replace("{conversationId:guid}", Guid.Empty.ToString()),
                 Method: new HttpMethod(e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0]))).ToList();
         Assert.True(routes.Count >= 40);
         foreach (var (path, method) in routes)
@@ -68,12 +68,14 @@ public class ClinicTests(ApiFixture api) : IClassFixture<ApiFixture>
                 _ when path.StartsWith("/api/platform") => new[] { patient, doctor, admin },
                 _ when path.StartsWith("/api/admin") => [patient, doctor],
                 _ when path.StartsWith("/api/patients") => [patient, admin],
+                _ when path.StartsWith("/api/conversations") => [doctor, admin],
+                _ when path.StartsWith("/api/emergencies") => [patient],
                 "/api/profile" => [doctor, admin],
                 "/api/appointments/hold" or "/api/appointments/mine" or "/api/queue/mine" or "/api/payments/methods" or "/api/payments/checkout" => [doctor, admin],
                 _ when path.StartsWith("/api/queue") && path != "/api/queue/check-in" => [patient],
                 _ when path.TrimEnd('/') == "/api/appointments" || path.EndsWith("/complete") || path.EndsWith("/no-show") => [patient],
                 // Open to every role. The handlers then look for the record among those the user may see.
-                _ when path == "/api/me" || path == "/api/queue/check-in" || path.StartsWith("/api/appointments/") || path.StartsWith("/api/payments/") || path.StartsWith("/api/notifications") => [],
+                _ when path == "/api/me" || path.StartsWith("/api/files/") || path == "/api/queue/check-in" || path.StartsWith("/api/appointments/") || path.StartsWith("/api/payments/") || path.StartsWith("/api/notifications") => [],
                 _ => throw new InvalidOperationException($"Say who may call {path}."),
             };
             await visitor.ExpectAsync(HttpStatusCode.Unauthorized, method, path);

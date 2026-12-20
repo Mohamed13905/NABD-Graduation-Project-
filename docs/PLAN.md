@@ -131,16 +131,17 @@ Pin MediatR to 12.x, because later versions need a commercial licence. Update th
 
 **Review states**
 
-| State | Reached by | Patient sees |
+| Status | Reached by | Patient sees |
 |---|---|---|
-| `PendingReview` | Case sent, or emergency auto-created | "Awaiting doctor" |
-| `InReview` | Doctor claims the case | "Awaiting doctor" |
-| `Approved` | Doctor confirms the draft | The draft |
-| `ApprovedWithEdits` | Doctor edits, then releases | The edited text only |
-| `AppointmentRequested` | Doctor asks for a visit | A pre-filled booking link |
-| `Rejected` | Doctor rejects, with an internal reason | A neutral message to book or contact the clinic |
+| `in_progress` | Patient starts a conversation | The chat |
+| `pending_doctor_review` | Patient ends it, or an emergency | "Awaiting doctor" |
+| `confirmed` | Doctor confirms the AI response | The AI response |
+| `edited` | Doctor edits the AI response | The edited text only |
+| `appointment_required` | Doctor requests a visit | A booking link |
+| `appointment_pending` | Patient holds a time | The held time |
+| `appointment_confirmed` | Payment is confirmed, or the visit is free | The appointment |
 
-The middle three release actions match Final_RAG's confirm, edit and booking buttons. The original AI draft is always kept for audit. A row version stops two doctors acting on the same case.
+The original AI draft is always kept for audit. A row version stops two doctors acting on the same case.
 
 **Escalation**
 1. The backend checks every message against Arabic and English red-flag rules **before** calling n8n, so it works when n8n is down.
@@ -167,7 +168,7 @@ The red-flag list and wording need sign-off from a clinician before real patient
 - n8n keeps a working copy of each conversation for memory and the lock. The backend stays the system of record.
 - The current diabetes and blood pressure PDFs must be loaded again into a new collection. `moVDB` is left untouched.
 - A specialty without documents asks questions, passes the case to a doctor and makes no medical claims.
-- Images, voice notes and one still from a video are analysed. PDF files from patients are for the doctor only.
+- Images and voice notes are analysed. Videos and PDF files from patients are for the doctor only. The workflow can read one still from a video, but the backend does not send one yet.
 
 ## Frontend
 
@@ -220,13 +221,13 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ### Remaining phases
 
-Milestones 0 to 4 are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
+Milestones 0 to 4 and phase 5.1 are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
 
 Every screen still uses the mock API, so connecting the frontend is part of these phases. Until its phase, a screen keeps its demo data.
 
 | Phase | Builds | You can verify |
 |---|---|---|
-| 5.1 | **Backend: AI chat and emergencies.** Conversations, attachments, the n8n client with timeout and fallback, emergency rules before n8n, alerts and the 5-minute second alert | Chat in Swagger, also with n8n off. An emergency raises an alert |
+| 5.1 (**done**, untested with a real n8n) | **Backend: AI chat and emergencies.** Conversations, attachments, the n8n client with timeout and fallback, emergency rules before n8n, alerts and the 5-minute second alert | Chat in Swagger, also with n8n off. An emergency raises an alert |
 | 5.2 | **Backend: doctor review.** AI Review list, the three actions, n8n callbacks, `/hubs/conversations`, link to booking | End a chat, then confirm, edit or request an appointment in Swagger |
 | 5.3 | **Frontend: real sign-in.** API client, token refresh, clinic, specialties, doctors, profile | Register with an email code and sign in by role in the browser |
 | 5.4 | **Frontend: AI chat and Doctor Workspace.** Live over SignalR | Patient chats in one window, doctor decides in another |

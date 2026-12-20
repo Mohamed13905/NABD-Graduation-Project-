@@ -5,8 +5,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Nabd.Application;
+using Nabd.Application.Conversations;
 using Nabd.Application.Payments;
 using Nabd.Domain.Common;
+using Nabd.Infrastructure.Ai;
+using Nabd.Infrastructure.Files;
 using Nabd.Infrastructure.Mail;
 using Nabd.Infrastructure.Payments;
 using Nabd.Infrastructure.Persistence;
@@ -53,6 +56,23 @@ public static class DependencyInjection
         services.AddSingleton<PaymobCallbackReader>();
         services.AddSingleton<HoldExpiry>();
         services.AddHostedService(s => s.GetRequiredService<HoldExpiry>());
+
+        services.AddOptions<N8nSettings>().Bind(configuration.GetSection("N8n"))
+            .Validate(n => n.IsValid, "n8n is only partly set up. Set N8n:BaseUrl (https) and N8n:WebhookSecret, or neither.").ValidateOnStart();
+        services.AddHttpClient<IAiAssistant, N8nAssistant>((s, http) =>
+            {
+                var settings = s.GetRequiredService<IOptions<N8nSettings>>().Value;
+                if (settings.IsConfigured) http.BaseAddress = new Uri(settings.BaseUrl);
+                http.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+                http.MaxResponseContentBufferSize = 1024 * 1024;
+            })
+            // A redirect would send the secret and the patient's message to another address.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        services.AddOptions<EmergencySettings>().Bind(configuration.GetSection("Emergency")).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<EmergencyEscalation>();
+        services.AddHostedService(s => s.GetRequiredService<EmergencyEscalation>());
+        services.Configure<StorageSettings>(configuration.GetSection("Storage"));
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
         return services;
     }
 }

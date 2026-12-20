@@ -4,6 +4,7 @@ using Nabd.Application.Access;
 using Nabd.Application.Appointments;
 using Nabd.Application.Auth;
 using Nabd.Application.Clinics;
+using Nabd.Application.Conversations;
 using Nabd.Application.Payments;
 
 namespace Nabd.Application;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<Availability>();
         services.AddScoped<BookingChanges>();
         services.AddScoped<PaymentCallbacks>();
+        services.AddScoped<EmergencyAlerts>();
         services.AddSingleton<TenantRunner>();
         services.AddSingleton(TimeProvider.System);
         return services;

@@ -83,21 +83,22 @@ public sealed class Conversation : TenantAggregate
         text = Text.Clean(text);
         if (text is null && medicalFileId is null) return Error.Validation("message.empty", "Write a message or attach a file.");
         if (text?.Length > TextLength.Long) return Error.Validation("message.length", $"A message can have at most {TextLength.Long} characters.");
-        return Append(new ConversationMessage(Id, MessageCount + 1, MessageRole.Patient, MessageKind.Text, text, medicalFileId, clientMessageId, [], now));
+        return Append(new ConversationMessage(Id, MessageCount + 1, MessageRole.Patient, MessageKind.Text, text, medicalFileId, clientMessageId, null, [], now));
     }
 
     /// <summary>
     /// Adds an AI reply. A reply with any source from another specialty is refused whole.
-    /// A reply that arrives after the conversation ended is refused too.
+    /// A reply that arrives after the conversation ended is refused too. A second reply to the same message returns the first one.
     /// </summary>
-    public Result<ConversationMessage> AddAiReply(string text, MessageKind kind, IReadOnlyCollection<MessageSource> sources, DateTime now)
+    public Result<ConversationMessage> AddAiReply(string text, MessageKind kind, IReadOnlyCollection<MessageSource> sources, DateTime now, Guid? inReplyToId = null)
     {
+        if (inReplyToId is not null && _messages.FirstOrDefault(m => m.InReplyToId == inReplyToId) is { } existing) return existing;
         if (Status != ConversationStatus.InProgress) return Ended;
         if (kind is MessageKind.Text or MessageKind.EmergencyGuidance) return Error.Validation("message.kind", "This is not an AI reply type.");
         if (Text.Clean(text) is not { } clean) return Error.Validation("message.empty", "The AI reply is empty.");
         if (sources.Any(s => s.SpecialtyKey != SpecialtyKey))
             return Error.Conflict("conversation.specialty_leak", "The AI reply used another specialty's documents and was discarded.");
-        return Append(new ConversationMessage(Id, MessageCount + 1, MessageRole.Assistant, kind, clean, null, null, sources, now));
+        return Append(new ConversationMessage(Id, MessageCount + 1, MessageRole.Assistant, kind, clean, null, null, inReplyToId, sources, now));
     }
 
     /// <summary>Urgency only ever goes up. Raising it to Emergency is done by <see cref="RaiseEmergency"/>.</summary>
@@ -105,6 +106,17 @@ public sealed class Conversation : TenantAggregate
     {
         if (urgency < Urgency.Emergency && urgency > Urgency) Urgency = urgency;
     }
+
+    /// <summary>
+    /// What the patient has written since the last AI reply, oldest first. After the AI was unavailable, this is more than the last message.
+    /// </summary>
+    public IReadOnlyCollection<ConversationMessage> UnansweredUpTo(ConversationMessage message)
+    {
+        var answered = _messages.Where(m => m.InReplyToId is not null && m.Sequence < message.Sequence).Select(m => m.Sequence).DefaultIfEmpty().Max();
+        return [.. _messages.Where(m => m.Role == MessageRole.Patient && m.Sequence > answered && m.Sequence <= message.Sequence).OrderBy(m => m.Sequence)];
+    }
+
+    public bool IsAnswered(Guid messageId) => _messages.Any(m => m.InReplyToId == messageId);
 
     public Result End(DateTime now)
     {
@@ -123,7 +135,7 @@ public sealed class Conversation : TenantAggregate
     {
         if (Status != ConversationStatus.InProgress) return Ended;
         if (Text.Clean(guidance) is not { } clean) return Error.Validation("emergency.guidance", "Emergency advice is required.");
-        Append(new ConversationMessage(Id, MessageCount + 1, MessageRole.System, MessageKind.EmergencyGuidance, clean, null, null, [], now));
+        Append(new ConversationMessage(Id, MessageCount + 1, MessageRole.System, MessageKind.EmergencyGuidance, clean, null, null, null, [], now));
         (Urgency, EmergencyRaisedAt) = (Urgency.Emergency, now);
         Close(Conversations.EndReason.Emergency, now);
         Review!.AddWarningSigns(warningSigns);
