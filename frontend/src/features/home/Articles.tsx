@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { api, type Article } from '../../api';
 import { useDoctors, useNames } from '../../components/catalogue';
 import { gradient } from '../../components/demoContent';
-import { Load, Overlay } from '../../components/ui';
+import { Load, Overlay, Page } from '../../components/ui';
 import { useLang } from '../../i18n';
 
 /** Cover picture, or the original coloured panel when there is none. */
@@ -30,16 +30,16 @@ function ArticleView({ a, label, onClose }: { a: Article; label: string; onClose
         </div>
         <div className="tw-space-y-3 tw-p-6">
           <span className="tw-rounded-full tw-bg-[#7BC1B7] tw-px-3 tw-py-0.5 tw-text-xs tw-text-[#333333]">{label}</span>
-          <h2 className="tw-text-2xl tw-font-semibold tw-text-[#444444]">{title}</h2>
+          <h2 className="tw-text-2xl tw-font-medium tw-text-[#444444]">{title}</h2>
           <div className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-slate-500"><UserRound size={16} aria-hidden />{author && `${pick(author.nameEn, author.nameAr)} · ${pick(author.titleEn, author.titleAr)} · `}{date(a.createdAt)}</div>
-          {pick(a.bodyEn, a.bodyAr).split(/\n{2,}/).map((p, i) => <p key={i} dir="auto" className="prewrap tw-font-light tw-leading-8">{p}</p>)}
+          {pick(a.bodyEn, a.bodyAr).split(/\n{2,}/).map((p, i) => <p key={i} dir="auto" className="prewrap tw-leading-8">{p}</p>)}
         </div>
       </article>
     </Overlay>
   );
 }
 
-export function Articles() {
+function Articles() {
   const { t, pick } = useLang();
   const names = useNames();
   const q = useQuery({ queryKey: ['articles'], queryFn: api.articles });
@@ -64,7 +64,7 @@ export function Articles() {
                 </div>
                 <div className="tw-space-y-2 tw-p-5">
                   <div className="tw-font-medium tw-text-[#444444]">{pick(a.titleEn, a.titleAr)}</div>
-                  <p className="tw-text-sm tw-font-light tw-leading-6 tw-text-slate-500">{pick(a.excerptEn ?? a.bodyEn, a.excerptAr ?? a.bodyAr).slice(0, 110)}</p>
+                  <p className="tw-text-sm tw-leading-6 tw-text-slate-500">{pick(a.excerptEn ?? a.bodyEn, a.excerptAr ?? a.bodyAr).slice(0, 110)}</p>
                   <div className="tw-pt-1 tw-text-xs tw-text-slate-400">{names.doctor(a.authorId)}</div>
                 </div>
               </button>
@@ -75,4 +75,10 @@ export function Articles() {
       )}
     </Load>
   );
+}
+
+/** Doctors' articles. Not linked from the top bar or home page, but the address keeps working. */
+export function ArticlesListPage() {
+  const { t } = useLang();
+  return <Page name={t('Medical Blog')}><Articles /></Page>;
 }

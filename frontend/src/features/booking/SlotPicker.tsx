@@ -18,7 +18,7 @@ export function SlotPicker({ doctorId, value, onChange }: { doctorId: string; va
       {(days) => (
         <>
           <div className="tw-flex tw-flex-wrap tw-gap-2" role="group" aria-label={t('Day')}>
-            {days.map((d) => <button key={d} type="button" aria-pressed={d === date} onClick={() => { setDate(d); onChange(null); }} className={`tw-rounded-lg tw-border tw-px-3 tw-py-1.5 tw-text-sm tw-font-semibold ${d === date ? 'tw-border-[#0B8FAC] tw-bg-[#D2EBE7]' : ''}`}>{day(d)}</button>)}
+            {days.map((d) => <button key={d} type="button" aria-pressed={d === date} onClick={() => { setDate(d); onChange(null); }} className={`tw-rounded-lg tw-border tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium ${d === date ? 'tw-border-[#0B8FAC] tw-bg-[#D2EBE7]' : ''}`}>{day(d)}</button>)}
           </div>
           {date && (
             <Load q={slots}>

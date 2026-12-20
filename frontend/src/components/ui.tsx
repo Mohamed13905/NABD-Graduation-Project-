@@ -15,7 +15,7 @@ const KINDS = {
 type Kind = keyof typeof KINDS;
 
 /** Button classes, for links that look like buttons. */
-export const btn = (k: Kind = 'p', cls = '') => `tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-rounded-full tw-px-5 tw-py-2.5 tw-text-sm tw-font-semibold tw-transition disabled:tw-opacity-40 ${KINDS[k]} ${cls}`;
+export const btn = (k: Kind = 'p', cls = '') => `tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-rounded-full tw-px-5 tw-py-2.5 tw-text-sm tw-font-medium tw-transition disabled:tw-opacity-40 ${KINDS[k]} ${cls}`;
 
 export function Btn({ k, cls, ...rest }: { k?: Kind; cls?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...rest} className={btn(k, cls)} />;

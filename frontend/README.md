@@ -28,6 +28,8 @@ Every screen follows the original NABD page. Bootstrap is the base, and the orig
 
 The figures, ratings and reviews in `src/components/demoContent.ts` are invented. Replace them before real use.
 
+Text uses only weights 400 and 500.
+
 ## Mock API
 
 There is no backend yet. `src/api/mock` follows `docs/contracts/api.md` and keeps its data in your browser, rebuilt each day. Doctors, patients and figures are invented. Emails and payments are simulated, and triage asks fixed questions without calling an AI.

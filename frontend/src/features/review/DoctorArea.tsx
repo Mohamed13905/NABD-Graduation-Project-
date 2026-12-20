@@ -4,7 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { api } from '../../api';
 import { useAuth } from '../../app/auth';
 import { useDemoLogin } from '../../app/DemoBar';
-import { useDoctors, useNames } from '../../components/catalogue';
+import { useDoctors, useNames, useSpecialties } from '../../components/catalogue';
 import { SideLayout, type SideLink } from '../../components/SideLayout';
 import { useLang } from '../../i18n';
 import { ArticlesPage } from '../articles/ArticlesPage';
@@ -37,7 +37,9 @@ export function DoctorArea() {
   const { user } = useAuth();
   const doctors = useDoctors();
   const cases = useQuery({ queryKey: ['review-cases'], queryFn: api.reviewCases });
-  const isTherapist = doctors.data?.find((d) => d.id === user?.doctorId)?.specialtyKey === 'physical_therapy';
+  const specialties = useSpecialties();
+  const mine = doctors.data?.find((d) => d.id === user?.doctorId)?.specialtyKey;
+  const isTherapist = specialties.data?.some((s) => s.key === mine && s.module === 'physical_therapy');
   const links: SideLink[] = [
     { to: '/doctor/overview', label: t('Overview'), icon: LayoutDashboard },
     { to: '/doctor/review', label: t('AI Review'), icon: Bot, count: cases.data?.filter(isOpen).length },
@@ -64,7 +66,7 @@ export function DoctorArea() {
           <Route path="articles" element={<ArticlesPage />} />
           {isTherapist && <Route path="physio" element={<TherapyReviewsPage />} />}
           {isTherapist && <Route path="exercises" element={<ExercisesPage />} />}
-          {doctors.data && <Route path="*" element={<Navigate to="/doctor/overview" replace />} />}
+          {doctors.data && specialties.data && <Route path="*" element={<Navigate to="/doctor/overview" replace />} />}
         </Routes>
       </SideLayout>
     </PatientDrawerProvider>

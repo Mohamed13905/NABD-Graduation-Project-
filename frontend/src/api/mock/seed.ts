@@ -37,7 +37,7 @@ export interface Db {
 export const DEMO_PASSWORD = 'NabdDemo1!';
 
 const sp = (key: string, nameEn: string, nameAr: string, icon: string, descriptionEn: string, descriptionAr: string, flags = {}): Specialty => ({
-  key, nameEn, nameAr, icon, descriptionEn, descriptionAr, isActive: true, isBookable: true, aiEnabled: true, ...flags,
+  key, nameEn, nameAr, icon, descriptionEn, descriptionAr, module: 'none', isActive: true, isBookable: true, aiEnabled: true, ...flags,
 });
 
 const specialties: Specialty[] = [
@@ -45,7 +45,7 @@ const specialties: Specialty[] = [
   sp('internal_medicine', 'Internal Medicine', 'الباطنة', 'Stethoscope', 'Comprehensive adult care and preventive checks.', 'رعاية شاملة للبالغين وفحوصات وقائية.'),
   sp('orthopedics', 'Orthopedics', 'العظام', 'Bone', 'Joints, spine and sports injuries.', 'المفاصل والعمود الفقري وإصابات الملاعب.'),
   sp('ent', 'ENT', 'الأنف والأذن والحنجرة', 'Ear', 'Ear, nose and throat care, including sinus conditions.', 'رعاية الأنف والأذن والحنجرة بما فيها الجيوب الأنفية.'),
-  sp('physical_therapy', 'Physical Therapy', 'العلاج الطبيعي', 'Dumbbell', 'Book a physical therapist, plus an AI camera assistant for guided exercises.', 'احجز أخصائي علاج طبيعي مع مساعد كاميرا ذكي لتمارين موجهة.'),
+  sp('physical_therapy', 'Physical Therapy', 'العلاج الطبيعي', 'Dumbbell', 'Recovery and rehabilitation with specialist therapists.', 'تأهيل وتعافٍ على يد أخصائيي العلاج الطبيعي.', { module: 'physical_therapy' }),
   sp('radiology_labs', 'AI Radiology & Lab Analysis', 'الأشعة والتحاليل الذكية', 'ScanLine', 'Upload an X-ray, MRI or lab image for doctor review.', 'ارفع صورة أشعة أو رنين أو تحليل ليراجعها الطبيب.', { isBookable: false, aiEnabled: false }),
 ];
 

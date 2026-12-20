@@ -28,14 +28,14 @@ export function Footer() {
   const { t, pick } = useLang();
   const specialties = useSpecialties().data ?? [];
   const [legal, setLegal] = useState<keyof typeof LEGAL | null>(null);
-  const links: [string, string][] = [['about', t('About us')], ['services', t('Departments')], ['team', t('Our doctors')], ['blog', t('Medical blog')], ['locations', t('Contact us')]];
+  const links: [string, string][] = [['about', t('About us')], ['services', t('Departments')], ['team', t('Our doctors')], ['locations', t('Contact us')]];
   const title = legal === 'privacy' ? t('Privacy Policy') : t('Terms of Service');
   return (
     <footer className="tw-bg-[#333333] tw-text-white">
       <div className="tw-mx-auto tw-grid tw-max-w-6xl tw-gap-10 tw-px-5 tw-py-16 md:tw-grid-cols-3">
         <div>
           <div className="tw-flex tw-items-center tw-gap-3 tw-text-xl tw-font-medium"><span className="tw-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-bg-[#0B8FAC]"><HeartPulse size={22} aria-hidden /></span>{t('NABD')}</div>
-          <p className="tw-mt-4 tw-text-sm tw-font-light tw-leading-7 tw-text-white/70">{t('Exceptional healthcare for our community with compassion, expertise and modern technology.')}</p>
+          <p className="tw-mt-4 tw-text-sm tw-leading-7 tw-text-white/70">{t('Exceptional healthcare for our community with compassion, expertise and modern technology.')}</p>
           <div className="tw-mt-5 tw-flex tw-gap-3">{Object.entries(SOCIAL).map(([name, Icon]) => <a key={name} href="#" onClick={(e) => e.preventDefault()} aria-label={`NABD ${name}`} className="tw-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-bg-white/10 tw-transition hover:tw-bg-[#0B8FAC]"><Icon size={18} aria-hidden /></a>)}</div>
         </div>
         <div><div className="tw-mb-4 tw-font-medium">{t('Quick Links')}</div><div className="tw-space-y-3 tw-text-sm tw-text-white/70">{links.map(([id, label]) => <button key={id} type="button" onClick={() => scrollToId(id)} className="tw-block hover:tw-text-white">{label}</button>)}</div></div>

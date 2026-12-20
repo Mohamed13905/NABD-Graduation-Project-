@@ -172,7 +172,7 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ## Frontend
 
-**Stack:** Vite, React 18, TypeScript, Bootstrap 5 RTL build, Tailwind 3.4 styles from the original page (prefixed `tw-`), self-hosted Poppins and Tajawal, React Router 7, TanStack Query, i18next, lucide-react. The SignalR client is added in milestone 2, when there is a server to connect to. Arabic is the default and English stays available. The original file is the only source for layout, colours, type, components and wording. Later phases keep that look.
+**Stack:** Vite, React 18, TypeScript, Bootstrap 5 RTL build, Tailwind 3.4 styles from the original page (prefixed `tw-`), self-hosted Poppins and Tajawal, React Router 7, TanStack Query, i18next, lucide-react. The SignalR client is added in milestone 2, when there is a server to connect to. Arabic is the default and English stays available. The original file is the only source for layout, colours, type, components and wording. Later phases keep that look, with the changes you asked for in the top bar, home page and dark mode.
 
 **Structure:** `src/{app,api,i18n,styles,components}` and `src/features/{auth,home,booking,triage,review,records,queue,physio,messages,articles,admin}`. Each existing screen is ported into its feature folder with its Arabic text kept.
 
@@ -189,7 +189,9 @@ The red-flag list and wording need sign-off from a clinician before real patient
 - Figures, ratings and reviews (4.9/5, 700+ patients) are invented. Replace them in `src/components/demoContent.ts` before real use.
 
 **Main work**
-- **Dynamic specialties:** a single `GET /api/specialties` drives home, booking, triage, articles and admin. An admin change appears without a code edit.
+- **Dynamic specialties:** a single `GET /api/specialties` drives home, booking, triage, articles and admin. An admin change appears without a code edit. Physiotherapy features follow the specialty's `module` value, never its name.
+- **Top bar:** one row on a computer, and a second row of links that scrolls sideways on smaller screens. Blog and Smart Physical Therapy are not linked from the top bar or home page. Booked patients open the exercise camera from My Appointments, and therapists from the Doctor Workspace. Articles stay at `/articles`.
+- **Type:** only weights 400 and 500.
 - **Triage chat:** one screen based on `AIPage` (the older `Chat` component is unused). It gets a fixed emergency banner, a locked emergency state, uploads, voice, retry, and live case status.
 - **Doctor review:** queue sorted by urgency then age, with transcript, sources and attachments, plus exactly three actions: confirm, edit and request appointment.
 - **Radiology and labs:** upload for doctor review only, with no AI analysis, as today.

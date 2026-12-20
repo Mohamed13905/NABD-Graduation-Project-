@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Camera } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, type Appointment } from '../../api';
 import { useNames } from '../../components/catalogue';
-import { Btn, Card, ErrorNote, Load, Muted, Page, Tag, toast } from '../../components/ui';
+import { Btn, btn, Card, ErrorNote, Load, Muted, Page, Tag, toast } from '../../components/ui';
 import { useLang } from '../../i18n';
 import { SlotSelects } from './SlotPicker';
 
@@ -27,6 +29,19 @@ function Upcoming({ a }: { a: Appointment }) {
   );
 }
 
+/** The only patient link to the exercise camera. The server opens it after a physical therapy booking. */
+function ExerciseEntry() {
+  const { t } = useLang();
+  const access = useQuery({ queryKey: ['physio-access'], queryFn: api.hasPhysioAccess });
+  if (!access.data) return null;
+  return (
+    <div className="tw-mb-4 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-rounded-2xl tw-bg-[#D2EBE7] tw-p-5 tw-text-[#444444]">
+      <div><div className="tw-font-medium">{t('AI camera exercise assistant')}</div><div className="tw-text-sm">{t('Perform your prescribed exercises with real-time form correction.')}</div></div>
+      <Link className={btn()} to="/physio"><Camera size={16} aria-hidden />{t('Open assistant')}</Link>
+    </div>
+  );
+}
+
 export function AppointmentsPage() {
   const { t, dayMonth, time } = useLang();
   const names = useNames();
@@ -34,6 +49,7 @@ export function AppointmentsPage() {
   const now = new Date().toISOString();
   return (
     <Page name={t('My Appointments')}>
+      <ExerciseEntry />
       <Load q={q}>
         {(all) => {
           const next = all.filter((a) => a.status === 'Confirmed' && a.startsAt > now);

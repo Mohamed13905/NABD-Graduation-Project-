@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { api } from '../api';
 import { DEMO_PASSWORD } from '../api/mock/seed';
 import { resetStore } from '../api/mock/store';
@@ -26,7 +26,7 @@ beforeEach(async () => { localStorage.clear(); await resetStore(); });
 
 describe('every page opens', () => {
   it.each<[string, string?]>([
-    ['/', undefined], ['/login', undefined], ['/register', undefined], ['/forgot-password', undefined], ['/nowhere', undefined],
+    ['/', undefined], ['/login', undefined], ['/register', undefined], ['/forgot-password', undefined], ['/nowhere', undefined], ['/articles', undefined],
     ...['/book', '/appointments', '/queue', '/records', '/uploads', '/messages', '/triage', '/physio', '/profile', '/insurance'].map((p): [string, string] => [p, 'patient']),
     ...['overview', 'review', 'review/c-demo1', 'queue', 'patients', 'prescriptions?patient=p2', 'messages', 'articles'].map((p): [string, string] => [`/doctor/${p}`, 'sara']),
     ['/doctor/exercises', 'mariam'], ['/doctor/physio', 'mariam'],
@@ -118,4 +118,34 @@ it('signs a patient in from the login form', async () => {
   await user.type(screen.getByLabelText('Password'), DEMO_PASSWORD);
   await user.click(screen.getByRole('button', { name: 'Login' }));
   expect(await screen.findByRole('heading', { name: 'Your health is our priority' })).toBeInTheDocument();
+});
+
+describe('top bar and physiotherapy access', () => {
+  afterEach(() => api.setPhysioDemo(null));
+
+  it('keeps blog and physiotherapy links off the home page, even with a booking', async () => {
+    api.setPhysioDemo(true);
+    await open('/', 'patient');
+    expect((await screen.findAllByText('Dermatology')).length).toBeGreaterThan(0);
+    expect(document.querySelector('a[href="/physio"], a[href="/articles"], #blog')).toBeNull();
+    expect(within(screen.getByRole('navigation', { name: 'Main menu' })).getAllByRole('link')).toHaveLength(6);
+  });
+
+  it.each([[true, 1], [false, 0]])('opens the exercise camera from appointments only with a booking (%s)', async (booked, links) => {
+    api.setPhysioDemo(booked);
+    await open('/appointments', 'patient');
+    await screen.findByText('Upcoming appointments');
+    await waitFor(() => expect(screen.queryAllByRole('link', { name: 'Open assistant' })).toHaveLength(links));
+  });
+
+  it('shows physiotherapy pages to therapists only', async () => {
+    await open('/doctor/physio', 'sara');
+    expect(await screen.findByRole('heading', { level: 1, name: /Dr. Sara Nabil/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Smart Physical Therapy' })).toBeNull();
+  });
+
+  it('gives therapists their physiotherapy menu', async () => {
+    await open('/doctor/overview', 'mariam');
+    expect(await screen.findByRole('link', { name: 'Smart Physical Therapy' })).toBeInTheDocument();
+  });
 });

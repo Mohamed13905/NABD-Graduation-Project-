@@ -121,8 +121,10 @@ const isBooked = (a: Appointment) => a.status === 'Confirmed' || a.status === 'A
 /** Development only: pretends there is, or is not, a physiotherapy booking. Null follows the real bookings. */
 let physioDemo: boolean | null = null;
 
+const isTherapist = (db: Db, d: Doctor) => db.specialties.some((s) => s.key === d.specialtyKey && s.module === 'physical_therapy');
+
 const hasPhysioBooking = (db: Db, pid: string) =>
-  physioDemo ?? db.appointments.some((a) => a.patientId === pid && isBooked(a) && find(db.doctors, a.doctorId).specialtyKey === 'physical_therapy');
+  physioDemo ?? db.appointments.some((a) => a.patientId === pid && isBooked(a) && isTherapist(db, find(db.doctors, a.doctorId)));
 
 function requirePhysio(db: Db): string {
   const pid = patientId(db);
@@ -145,7 +147,7 @@ function openPatient(db: Db, pid: string): Doctor {
 
 function requireTherapist(db: Db): Doctor {
   const d = doctorOf(db);
-  if (d.specialtyKey !== 'physical_therapy') throw new ApiError(403, 'You do not have access to this.');
+  if (!isTherapist(db, d)) throw new ApiError(403, 'You do not have access to this.');
   return d;
 }
 

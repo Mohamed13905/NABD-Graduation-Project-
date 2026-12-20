@@ -4,7 +4,9 @@
 :root { color-scheme: light; scroll-behavior: auto; }
 body { background: #F8FAFC; color: #444444; font-family: 'Poppins', 'Tajawal', system-ui, sans-serif; margin: 0; }
 button, input, select, textarea { font-family: inherit; }
+/* Two weights only: 400 and 500. Nothing in the app is bold. */
 h1, h2, h3, h4, th { font-weight: inherit; }
+b, strong, dt, optgroup { font-weight: 500; }
 [dir='rtl'] :is(h1, h2, h3) { font-weight: 500; }
 svg { flex-shrink: 0; }
 /* Undo Bootstrap defaults the original does not have. */
@@ -18,7 +20,6 @@ input::placeholder, textarea::placeholder { color: #9CA3AF; }
 
 @tailwind utilities;
 
-.tw-font-semibold, .tw-font-bold { font-weight: 500 !important; }
 .prewrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .spinner-border { color: #0B8FAC; }
 @keyframes wv { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
@@ -30,6 +31,10 @@ input::placeholder, textarea::placeholder { color: #9CA3AF; }
 
 #demo-pt, .nabd-dark #demo-pt { background-color: #1F2A2D !important; color: #FFFFFF !important; border: 1px solid #7BC1B7 !important; color-scheme: dark; padding: 2px 8px; }
 #demo-pt option { background-color: #1F2A2D; color: #FFFFFF; }
+select { color: #444444; }
+select option { background-color: #FFFFFF; color: #444444; }
+.nabd-dark select { color-scheme: dark; }
+.nabd-dark select option { background-color: #2A2A2A; color: #FFFFFF; }
 
 .nabd-dark { background: #333333 !important; color: #D2EBE7; }
 .nabd-dark .tw-bg-white { background: #262626 !important; }
@@ -37,6 +42,9 @@ input::placeholder, textarea::placeholder { color: #9CA3AF; }
 .nabd-dark [class*='bg-[#D2EBE7]'] { background: #2d4649 !important; }
 .nabd-dark :is(.tw-text-slate-500, .tw-text-slate-600, .tw-text-slate-700, .tw-text-slate-400) { color: #a9c7c3 !important; }
 .nabd-dark .tw-text-\[\#444444\] { color: #eaf6f4 !important; }
+/* Outline buttons, such as Reschedule, stay readable. */
+.nabd-dark .tw-bg-white.tw-text-\[\#333333\] { color: #eaf6f4; }
+.nabd-dark .tw-bg-white.tw-text-\[\#0B8FAC\] { color: #7BC1B7; }
 .nabd-dark :is(.tw-border, .tw-border-t, .tw-border-b) { border-color: #4a4a4a !important; }
 .nabd-dark :is(input, textarea, select) { background: #2A2A2A !important; color: #FFFFFF !important; border-color: #4a4a4a; }
 .nabd-dark :is(input, textarea)::placeholder { color: #A0A0A0; }
@@ -47,11 +55,26 @@ input::placeholder, textarea::placeholder { color: #9CA3AF; }
 .nabd-dark [class*='bg-[#E0575B]/20'] { color: #FCA5A5; }
 .nabd-dark :is([class*='bg-[#F2A93B]/30'], [class*='bg-[#F2A93B]/25']) { color: #FCD34D; }
 
+/* Top bar: one row on a computer. On smaller screens the links sit in a second row that scrolls sideways. */
+.nabd-hdr { flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+.nabd-nav { order: 1; flex: 1 0 100%; min-width: 0; column-gap: 1rem; overflow-x: auto; scrollbar-width: none; }
+.nabd-nav a, .nabd-actions :is(a, button), .nabd-demo { white-space: nowrap; }
+.nabd-nav a { flex: none; }
+.nabd-actions { min-width: 0; }
+.nabd-name { max-width: 6rem; }
+.nabd-demo { overflow-x: auto; scrollbar-width: none; }
+.nabd-demo > * { flex: none; }
+@media (max-width: 479px) {
+  .nabd-hdr { column-gap: 0.375rem; padding-inline: 0.75rem; }
+  .nabd-actions { gap: 0.375rem; }
+  .nabd-actions > button:last-child { padding-inline: 0.75rem; }
+  .nabd-name { max-width: 4.5rem; }
+}
 @media (min-width: 1024px) {
-  .nabd-hdr { flex-wrap: nowrap !important; max-width: 80rem !important; column-gap: 0.75rem !important; padding-inline: 1rem !important; }
-  .nabd-nav { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap !important; justify-content: safe center; column-gap: 0.75rem !important; overflow-x: auto; scrollbar-width: thin; font-size: 13px !important; }
-  .nabd-nav a, .nabd-actions, .nabd-actions :is(a, button) { white-space: nowrap; }
+  .nabd-hdr { flex-wrap: nowrap; }
+  .nabd-nav { order: 0; flex: 1 1 auto; justify-content: safe center; column-gap: 0.75rem; font-size: 13px !important; }
   .nabd-hdr > a, .nabd-actions { flex: none; }
+  .nabd-name { max-width: 10rem; }
 }
 @media print {
   body * { visibility: hidden; }

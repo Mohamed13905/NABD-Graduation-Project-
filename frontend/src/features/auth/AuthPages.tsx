@@ -21,13 +21,13 @@ function Shell({ title, lead, children }: { title: string; lead: string; childre
           <div className="tw-absolute -tw-bottom-10 -tw-end-10 tw-text-white/10"><Stethoscope size={420} strokeWidth={1} aria-hidden /></div>
           <div className="tw-absolute tw-start-1/3 tw-top-10 tw-text-white/5"><HeartPulse size={260} strokeWidth={1} aria-hidden /></div>
           <Link to="/" className="tw-relative tw-flex tw-items-center tw-gap-3 tw-text-2xl tw-font-medium"><HeartPulse size={40} aria-hidden />NABD</Link>
-          <div className="tw-relative tw-space-y-4"><div className="tw-text-4xl tw-font-medium tw-leading-tight lg:tw-text-5xl">{t('Together for a Healthier Life')}</div><p className="tw-max-w-sm tw-text-lg tw-font-light tw-text-white/90">{t('Get the best care, anytime, anywhere.')}</p><div className="tw-h-0.5 tw-w-16 tw-bg-white/80" /></div>
+          <div className="tw-relative tw-space-y-4"><div className="tw-text-4xl tw-font-medium tw-leading-tight lg:tw-text-5xl">{t('Together for a Healthier Life')}</div><p className="tw-max-w-sm tw-text-lg tw-text-white/90">{t('Get the best care, anytime, anywhere.')}</p><div className="tw-h-0.5 tw-w-16 tw-bg-white/80" /></div>
           <div className="tw-relative tw-grid tw-grid-cols-3 tw-gap-4">{trust.map(([Icon, label], i) => <div key={label} className={`tw-flex tw-flex-col tw-items-center tw-gap-2 tw-text-center tw-text-sm ${i > 0 ? 'tw-border-s tw-border-white/25' : ''}`}><span className="tw-flex tw-h-14 tw-w-14 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-white/50"><Icon size={24} strokeWidth={1.5} aria-hidden /></span>{label}</div>)}</div>
         </div>
         <main className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-p-6 md:tw-w-[55%]">
           <div className="tw-w-full tw-max-w-md tw-space-y-4">
             <Link to="/" className="tw-flex tw-items-center tw-gap-2 tw-text-xl tw-font-medium tw-text-[#0B8FAC] md:tw-hidden"><HeartPulse size={30} aria-hidden />NABD</Link>
-            <div><h1 className="tw-text-3xl tw-font-semibold tw-text-[#444444]">{title}</h1><p className="tw-mt-1 tw-text-sm tw-text-slate-500">{lead}</p></div>
+            <div><h1 className="tw-text-3xl tw-font-medium tw-text-[#444444]">{title}</h1><p className="tw-mt-1 tw-text-sm tw-text-slate-500">{lead}</p></div>
             {children}
           </div>
         </main>
@@ -179,7 +179,7 @@ export function LoginPage({ forgot }: { forgot?: boolean }) {
       </form>
       <div className="tw-flex tw-items-center tw-gap-3 tw-text-xs tw-text-slate-500"><span className="tw-h-px tw-flex-1 tw-bg-[#DDDDDD]" />{t('OR')}<span className="tw-h-px tw-flex-1 tw-bg-[#DDDDDD]" /></div>
       {/* Google sign-in is not connected, so the button stays disabled. */}
-      <button type="button" disabled className="tw-flex tw-w-full tw-items-center tw-justify-center tw-gap-3 tw-rounded-2xl tw-border tw-bg-white tw-py-3 tw-text-sm tw-transition hover:tw-bg-[#F8FAFC] disabled:tw-opacity-60"><span className="tw-text-lg tw-font-semibold" style={{ color: '#4285F4' }} aria-hidden>G</span>{t('Continue with Google')}</button>
+      <button type="button" disabled className="tw-flex tw-w-full tw-items-center tw-justify-center tw-gap-3 tw-rounded-2xl tw-border tw-bg-white tw-py-3 tw-text-sm tw-transition hover:tw-bg-[#F8FAFC] disabled:tw-opacity-60"><span className="tw-text-lg tw-font-medium" style={{ color: '#4285F4' }} aria-hidden>G</span>{t('Continue with Google')}</button>
       <div className="tw-text-center tw-text-sm tw-text-slate-500">{t('Don’t have an account?')} <Link to="/register" state={{ from }} className={LINK}>{t('Create Account')}</Link></div>
       {import.meta.env.DEV && <QuickDemo />}
       {reset && <ForgotDialog start={f.email} onClose={closeReset} />}

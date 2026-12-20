@@ -61,7 +61,7 @@ function Briefing({ c }: { c: ReviewCase }) {
       <div className="tw-mb-2 tw-font-medium">{t('AI Patient Briefing')}</div>
       <p className="prewrap tw-mb-2 tw-text-sm" dir="auto">{c.summary}</p>
       {lines.map(({ m, n }) => (
-        <div key={m.id} className="tw-mb-2 tw-flex tw-items-start tw-justify-between tw-gap-2 tw-text-sm"><span>{t('Patient reports: ')}<bdi>{m.text}</bdi></span><button type="button" onClick={() => setSource(`Chat message #${n} · ${time(m.at)}`)} className="tw-flex tw-shrink-0 tw-items-center tw-gap-1 tw-rounded-full tw-bg-[#D2EBE7] tw-px-2 tw-py-0.5 tw-text-[11px] tw-font-semibold"><LinkIcon size={11} aria-hidden />{t('Source')}</button></div>
+        <div key={m.id} className="tw-mb-2 tw-flex tw-items-start tw-justify-between tw-gap-2 tw-text-sm"><span>{t('Patient reports: ')}<bdi>{m.text}</bdi></span><button type="button" onClick={() => setSource(`Chat message #${n} · ${time(m.at)}`)} className="tw-flex tw-shrink-0 tw-items-center tw-gap-1 tw-rounded-full tw-bg-[#D2EBE7] tw-px-2 tw-py-0.5 tw-text-[11px] tw-font-medium"><LinkIcon size={11} aria-hidden />{t('Source')}</button></div>
       ))}
       {source && <div className="tw-mt-2 tw-rounded-lg tw-bg-[#333333] tw-p-2 tw-text-xs tw-text-white">{source} <button type="button" className="tw-ms-2 tw-underline" onClick={() => setSource('')}>{t('close')}</button></div>}
     </Card>
@@ -142,7 +142,7 @@ export function CasePage() {
   const q = useQuery({ queryKey: ['review-cases'], queryFn: api.reviewCases });
   return (
     <div className="tw-mx-auto tw-max-w-3xl tw-space-y-3">
-      <Link to="/doctor/review" className="tw-text-sm tw-font-semibold tw-text-[#0B8FAC]">← {t('Back')}</Link>
+      <Link to="/doctor/review" className="tw-text-sm tw-font-medium tw-text-[#0B8FAC]">← {t('Back')}</Link>
       <Load q={q}>{(all) => { const c = all.find((x) => x.id === id); return c ? <CaseView c={c} /> : <Muted>{t('Not found.')}</Muted>; }}</Load>
     </div>
   );

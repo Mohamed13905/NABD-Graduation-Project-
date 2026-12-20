@@ -14,6 +14,9 @@ export interface User {
   doctorId?: string;
 }
 
+/** Extra features a specialty turns on. Screens check this, never a specialty's name. */
+export type SpecialtyModule = 'none' | 'physical_therapy';
+
 export interface Specialty {
   key: string;
   nameEn: string;
@@ -21,6 +24,7 @@ export interface Specialty {
   descriptionEn: string;
   descriptionAr: string;
   icon: string;
+  module: SpecialtyModule;
   isActive: boolean;
   isBookable: boolean;
   aiEnabled: boolean;

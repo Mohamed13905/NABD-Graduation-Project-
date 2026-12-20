@@ -25,7 +25,7 @@ export function CaseStatus({ c }: { c: ReviewCase }) {
 export function CaseStatusText({ c }: { c: ReviewCase }) {
   const { t } = useLang();
   const text = { PendingReview: t('Awaiting review'), InReview: t('In review'), Approved: t('Approved'), ApprovedWithEdits: t('Approved with edits'), AppointmentRequested: t('Visit requested'), Rejected: t('Rejected') }[c.state];
-  return <span className="tw-text-xs tw-font-semibold">{text}</span>;
+  return <span className="tw-text-xs tw-font-medium">{text}</span>;
 }
 
 export function Emergency({ c }: { c: ReviewCase }) {
