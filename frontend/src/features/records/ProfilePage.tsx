@@ -41,10 +41,10 @@ function PersonalInfo({ p }: { p: PatientRecord }) {
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
     <form onSubmit={submit} className="tw-overflow-hidden tw-rounded-2xl tw-border tw-bg-white tw-shadow-sm">
-      <div className="tw-bg-[#0B8FAC] tw-py-2 tw-text-center tw-font-medium tw-text-white">{t('Manage Profile')}</div>
+      <div className="tw-bg-brand tw-py-2 tw-text-center tw-font-medium tw-text-white">{t('Manage Profile')}</div>
       <div className="tw-space-y-4 tw-p-5">
         <div className="tw-flex tw-items-center tw-gap-4">
-          <div className="tw-flex tw-h-20 tw-w-20 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-full tw-bg-[#D2EBE7] tw-text-[#0B8FAC]">{f.photo ? <img src={f.photo} alt="" className="tw-h-full tw-w-full tw-object-cover" /> : <UserRound size={40} aria-hidden />}</div>
+          <div className="tw-flex tw-h-20 tw-w-20 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-full tw-bg-brand-soft tw-text-brand">{f.photo ? <img src={f.photo} alt="" className="tw-h-full tw-w-full tw-object-cover" /> : <UserRound size={40} aria-hidden />}</div>
           {picker}<Btn k="o" onClick={openPicker}><Camera size={16} aria-hidden />{t('Change picture')}</Btn>
         </div>
         <Row id="p-name" label={pick('Full name', 'الاسم')} required><input id="p-name" className={INPUT} value={f.name} onChange={set('name')} /></Row>
@@ -127,7 +127,7 @@ export function ProfilePage() {
   return (
     <Page name={t('My Profile')}>
       <div className="tw-mx-auto tw-max-w-3xl tw-space-y-4">
-        <div className="tw-grid tw-grid-cols-3 tw-gap-1 tw-rounded-full tw-bg-[#D2EBE7] tw-p-1 tw-text-[#444444]">{tabs.map((x, i) => <button key={x} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} className={`tw-rounded-full tw-py-2 tw-text-sm ${tab === i ? 'tw-bg-[#0B8FAC] tw-text-white' : ''}`}>{x}</button>)}</div>
+        <div className="tw-grid tw-grid-cols-3 tw-gap-1 tw-rounded-full tw-bg-brand-soft tw-p-1 tw-text-[#444444]">{tabs.map((x, i) => <button key={x} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} className={`tw-rounded-full tw-py-2 tw-text-sm ${tab === i ? 'tw-bg-brand tw-text-white' : ''}`}>{x}</button>)}</div>
         <Load q={q}>{(p) => (tab === 0 ? <PersonalInfo key={lang} p={p} /> : tab === 1 ? <VisitHistory p={p} /> : <Documents />)}</Load>
       </div>
     </Page>
@@ -141,7 +141,7 @@ export function InsurancePage() {
     <Page name={t('My Medical Insurance')}>
       <div className="tw-mx-auto tw-max-w-md tw-space-y-3">
         <Card cls="tw-space-y-3">
-          <div className="tw-flex tw-items-center tw-gap-3"><span className="tw-flex tw-h-12 tw-w-12 tw-items-center tw-justify-center tw-rounded-full tw-bg-[#D2EBE7] tw-text-[#0B8FAC]"><ShieldPlus size={24} aria-hidden /></span><div><div className="tw-font-medium">{t('My Medical Insurance')}</div><div className="tw-text-xs tw-text-slate-500">{t('Policy details on file')}</div></div></div>
+          <div className="tw-flex tw-items-center tw-gap-3"><span className="tw-flex tw-h-12 tw-w-12 tw-items-center tw-justify-center tw-rounded-full tw-bg-brand-soft tw-text-brand"><ShieldPlus size={24} aria-hidden /></span><div><div className="tw-font-medium">{t('My Medical Insurance')}</div><div className="tw-text-xs tw-text-slate-500">{t('Policy details on file')}</div></div></div>
           <Load q={q}>
             {({ insurance: i }) => !i ? <Muted>{t('No insurance on file. Contact the clinic to add it.')}</Muted> : (
               <>

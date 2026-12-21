@@ -28,7 +28,7 @@ export function PatientQueuePage() {
       <div className="tw-mx-auto tw-max-w-md tw-space-y-3" aria-live="polite">
         <Load q={q}>
           {(data) => {
-            if (!data) return <Card><Muted>{t('You are not in a queue today.')}</Muted><div className="tw-mt-2 tw-text-sm">{t('Check in from My Appointments when you arrive, from one hour before your visit.')} <Link className="tw-text-[#0B8FAC]" to="/appointments">{t('My Appointments')}</Link></div></Card>;
+            if (!data) return <Card><Muted>{t('You are not in a queue today.')}</Muted><div className="tw-mt-2 tw-text-sm">{t('Check in from My Appointments when you arrive, from one hour before your visit.')} <Link className="tw-text-brand" to="/appointments">{t('My Appointments')}</Link></div></Card>;
             const { me, ahead, serving } = data;
             return (
               <>

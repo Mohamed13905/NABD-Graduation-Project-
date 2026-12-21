@@ -24,7 +24,7 @@ export function ReviewOutcome({ status, response, specialtyKey, linkId }: { stat
   if (status === 'pending_doctor_review') return null;
   const reviewed = status === 'confirmed' || status === 'edited';
   return (
-    <div className="tw-space-y-2 tw-rounded-xl tw-bg-[#D2EBE7] tw-p-3 tw-text-sm tw-text-[#444444]" data-status={status}>
+    <div className="tw-space-y-2 tw-rounded-xl tw-bg-brand-soft tw-p-3 tw-text-sm tw-text-[#444444]" data-status={status}>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2"><span className="tw-font-medium">{t('Doctor’s review')}</span><StatusBadge status={status} /></div>
       <p>{t(NOTICE[status])}</p>
       {reviewed && response && (

@@ -93,6 +93,13 @@ Patients name a doctor with `doctorId`; doctors name a patient with `patientId`.
 
 `POST` and `PUT` take `specialtyKey` (one of the doctor's own, or empty for preventive care), `titleEn`/`titleAr`, `bodyEn`/`bodyAr` (one language is enough, up to 20,000 characters) and `cover`. A cover is a `data:` address of a JPG, PNG or WebP image of at most 1 MB; anything else keeps the current one. Only the author may change or delete an article (404 `article.not_found`). `coverUrl` is relative to `/api`, works without signing in, and changes with each new image.
 
+### Admin and branding
+
+1. `PUT /admin/clinic` takes `nameEn`, `nameAr`, `contactEmail`, `contactPhone`, `logoUrl` (an `https` address, or empty for none), `primaryColor` and `secondaryColor` (`#RRGGBB`), `theme` (`light` or `dark`) and `language` (`ar` or `en`). `GET /clinic` returns them to everyone, so the frontend paints itself with the clinic's colours and name. Theme and language are only defaults: a visitor's own choice wins.
+2. `POST /admin/specialties` takes `key` (lowercase English, never changed later) and `details`: the fields below plus `qdrantCollectionName` and `ragConfigurationKey`. `PUT /admin/specialties/{key}` takes the details only. A new specialty appears on the home page and in booking at once. It is bookable only once a doctor has it and working hours.
+3. `POST /admin/doctors` takes `email` and `details` (names, titles, bios, `years`, `fee`, `specialtyKeys`, `isActive`) and emails an invitation. Working hours are added one block at a time with `POST /admin/doctors/{id}/schedules` (`branchId`, `day` such as `monday`, `startTime`, `endTime`, `slotMinutes`).
+4. `GET /admin/stats?from=&to=` (at most 366 days, 400 `stats.range` otherwise) returns one row per day, empty days included: `date`, `total`, `attended`, `noShow`, `cancelled` and `revenue` (paid payments only).
+
 ### Specialty
 
 ```json

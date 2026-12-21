@@ -30,7 +30,7 @@ function ArticleView({ a, label, onClose }: { a: Article; label: string; onClose
           <button type="button" aria-label={t('Close')} onClick={onClose} className="tw-absolute tw-end-3 tw-top-3 tw-rounded-full tw-bg-black/40 tw-p-2 tw-text-white"><X size={18} /></button>
         </div>
         <div className="tw-space-y-3 tw-p-6">
-          <span className="tw-rounded-full tw-bg-[#7BC1B7] tw-px-3 tw-py-0.5 tw-text-xs tw-text-[#333333]">{label}</span>
+          <span className="tw-rounded-full tw-bg-brand2 tw-px-3 tw-py-0.5 tw-text-xs tw-text-[#333333]">{label}</span>
           <h2 className="tw-text-2xl tw-font-medium tw-text-[#444444]">{title}</h2>
           <div className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-slate-500"><UserRound size={16} aria-hidden />{author && `${pick(author.nameEn, author.nameAr)} · ${pick(author.titleEn, author.titleAr)} · `}{date(a.createdAt)}</div>
           {pick(a.bodyEn, a.bodyAr).split(/\n{2,}/).map((p, i) => <p key={i} dir="auto" className="prewrap tw-leading-8">{p}</p>)}
@@ -53,15 +53,15 @@ function Articles() {
         <>
           <div className="tw-mb-6 tw-flex tw-flex-wrap tw-justify-center tw-gap-2">
             {['all' as const, ...new Set(all.map((a) => a.specialtyKey))].map((k) => (
-              <button key={k ?? 'general'} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={`tw-rounded-full tw-border tw-px-4 tw-py-1.5 tw-text-sm ${filter === k ? 'tw-border-[#0B8FAC] tw-bg-[#0B8FAC] tw-text-white' : ''}`}>{k === 'all' ? t('All') : label(k)}</button>
+              <button key={k ?? 'general'} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={`tw-rounded-full tw-border tw-px-4 tw-py-1.5 tw-text-sm ${filter === k ? 'tw-border-brand tw-bg-brand tw-text-white' : ''}`}>{k === 'all' ? t('All') : label(k)}</button>
             ))}
           </div>
           <div className="tw-grid tw-gap-6 md:tw-grid-cols-3">
             {all.filter((a) => filter === 'all' || a.specialtyKey === filter).slice(0, 6).map((a) => (
-              <button key={a.id} type="button" onClick={() => setOpen(a)} className="tw-overflow-hidden tw-rounded-2xl tw-border tw-border-transparent tw-bg-white tw-text-start tw-shadow-md tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-[#7BC1B7] hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)]">
+              <button key={a.id} type="button" onClick={() => setOpen(a)} className="tw-overflow-hidden tw-rounded-2xl tw-border tw-border-transparent tw-bg-white tw-text-start tw-shadow-md tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-brand2 hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)]">
                 <div className="tw-relative">
                   <Cover a={a} height="tw-h-44" icon={56} />
-                  <span className="tw-absolute tw-end-3 tw-top-3 tw-rounded-full tw-bg-[#7BC1B7] tw-px-3 tw-py-0.5 tw-text-xs tw-text-[#333333]">{label(a.specialtyKey)}</span>
+                  <span className="tw-absolute tw-end-3 tw-top-3 tw-rounded-full tw-bg-brand2 tw-px-3 tw-py-0.5 tw-text-xs tw-text-[#333333]">{label(a.specialtyKey)}</span>
                 </div>
                 <div className="tw-space-y-2 tw-p-5">
                   <div className="tw-font-medium tw-text-[#444444]">{pick(a.titleEn, a.titleAr)}</div>

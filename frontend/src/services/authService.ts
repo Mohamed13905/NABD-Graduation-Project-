@@ -1,5 +1,4 @@
 import { api, ApiError, type Role, type User } from '../api';
-import { DEMO_PASSWORD } from '../api/mock/seed';
 import { request, settings, usesServer } from './http';
 
 export interface RegisterInput { name: string; email: string; password: string; gender: 'm' | 'f'; dob: string }
@@ -138,33 +137,17 @@ export const httpAuth: AuthService = {
   async logout() {
     await request<void>('/auth/logout', { method: 'POST', anonymous: true }).catch(() => undefined);
     clear(false);
-    await api.logout();
   },
 };
 
-/** The demo account used by screens that still run on demo data, by the doctor's specialty. */
-const DEMO_DOCTORS: Record<string, string> = {
-  internal_medicine: 'sara', dermatology: 'hala', ent: 'youssef', orthopedics: 'ahmed', physical_therapy: 'mariam',
-};
-
-/**
- * Screens not yet connected to the server keep working on demo data, signed in as a demo account of the same role.
- * Their data is invented and is not the signed-in user's.
- */
-async function signInDemo(user: User): Promise<void> {
-  const name = user.role === 'Patient' ? 'patient' : user.role === 'Admin' ? 'admin' : DEMO_DOCTORS[user.specialtyKeys?.[0] ?? ''] ?? 'sara';
-  await api.login(`${name}@nabd.test`, DEMO_PASSWORD).catch(() => undefined);
-}
-
 const pick = () => (usesServer() ? httpAuth : mockAuth);
-const withDemo = async (user: User) => { if (usesServer()) await signInDemo(user); return user; };
 
 /** The backend when VITE_API_BASE_URL is set, otherwise the demo data. */
 export const authService: AuthService = {
-  me: async () => { const u = await pick().me(); return u && (await withDemo(u)); },
-  login: async (email, password, remember) => withDemo(await pick().login(email, password, remember)),
+  me: () => pick().me(),
+  login: (email, password, remember) => pick().login(email, password, remember),
   register: (input) => pick().register(input),
-  verifyEmail: async (email, code) => withDemo(await pick().verifyEmail(email, code)),
+  verifyEmail: (email, code) => pick().verifyEmail(email, code),
   resendCode: (email) => pick().resendCode(email),
   requestReset: (email) => pick().requestReset(email),
   resetPassword: (email, code, password) => pick().resetPassword(email, code, password),

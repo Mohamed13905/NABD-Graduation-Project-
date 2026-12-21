@@ -4,13 +4,13 @@ import { createPortal } from 'react-dom';
 import { useLang } from '../i18n';
 
 const KINDS = {
-  p: 'tw-bg-[#0B8FAC] tw-text-white hover:tw-bg-[#097a93]',
+  p: 'tw-bg-brand tw-text-white hover:tw-bg-brand-deep',
   n: 'tw-bg-[#444444] tw-text-white hover:tw-bg-[#333333]',
   g: 'tw-bg-[#2FB67C] tw-text-white hover:tw-opacity-90',
-  o: 'tw-border tw-border-[#333333]/30 tw-bg-white tw-text-[#333333] hover:tw-bg-[#D2EBE7]',
+  o: 'tw-border tw-border-[#333333]/30 tw-bg-white tw-text-[#333333] hover:tw-bg-brand-soft',
   d: 'tw-bg-[#E0575B] tw-text-white hover:tw-opacity-90',
   ow: 'tw-border tw-border-white/70 tw-bg-transparent tw-text-white hover:tw-bg-white/15',
-  ob: 'tw-border tw-border-[#0B8FAC] tw-bg-white tw-text-[#0B8FAC] hover:tw-bg-[#D2EBE7]',
+  ob: 'tw-border tw-border-brand tw-bg-white tw-text-brand hover:tw-bg-brand-soft',
 };
 type Kind = keyof typeof KINDS;
 
@@ -22,7 +22,7 @@ export function Btn({ k, cls, ...rest }: { k?: Kind; cls?: string } & ButtonHTML
 }
 
 /** Lift and glow of every card on hover. */
-export const HOVER = 'tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-[#7BC1B7] hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)]';
+export const HOVER = 'tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-brand2 hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)]';
 
 export function Card({ children, cls = '' }: { children: ReactNode; cls?: string }) {
   return <div className={`tw-rounded-2xl tw-border tw-border-[#333333]/10 tw-bg-white tw-p-4 tw-shadow-sm ${HOVER} ${cls}`}>{children}</div>;
@@ -74,7 +74,7 @@ export function Load<D>({ q, children }: { q: UseQueryResult<D>; children: (data
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={`tw-relative tw-inline-flex tw-h-6 tw-w-11 tw-items-center tw-rounded-full tw-transition ${checked ? 'tw-bg-[#0B8FAC]' : 'tw-bg-[#DDDDDD]'}`}>
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={`tw-relative tw-inline-flex tw-h-6 tw-w-11 tw-items-center tw-rounded-full tw-transition ${checked ? 'tw-bg-brand' : 'tw-bg-[#DDDDDD]'}`}>
       <span className={`tw-inline-block tw-h-5 tw-w-5 tw-rounded-full tw-bg-white tw-shadow tw-transition ${checked ? 'tw-translate-x-5 rtl:-tw-translate-x-5' : 'tw-translate-x-0.5 rtl:-tw-translate-x-0.5'}`} />
     </button>
   );

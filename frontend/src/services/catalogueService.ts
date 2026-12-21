@@ -1,14 +1,12 @@
-import { api, type Branch, type Doctor, type PatientRecord, type Specialty } from '../api';
+import { api, type Branch, type ClinicSettings, type Doctor, type PatientRecord, type Specialty } from '../api';
 import { request, usesServer } from './http';
 
-/** The clinic's name and contact details. */
-export interface Clinic { slug: string; nameEn: string; nameAr: string; contactEmail: string; contactPhone: string }
-
-const DEMO_CLINIC: Clinic = { slug: 'nabd', nameEn: 'NABD Medical Center', nameAr: 'مركز نبض الطبي', contactEmail: 'hello@nabd.health', contactPhone: '' };
+/** The clinic's name, contact details and branding. */
+export type Clinic = ClinicSettings;
 
 // ---- Server shapes. See docs/contracts/api.md ----
 
-interface ServerDoctor {
+export interface ServerDoctor {
   id: string; nameEn: string; nameAr: string; titleEn: string; titleAr: string; bioEn: string; bioAr: string; years: number; fee: number; currency: string;
   isActive: boolean; specialtyKeys: string[]; schedules: { day: string }[];
 }
@@ -35,7 +33,11 @@ export const fromServerPatient = (p: ServerPatient, email: string): PatientRecor
 
 /** Clinic, specialties, branches and doctors. Anyone may read them, signed in or not. */
 export const catalogueService = {
-  clinic: async (): Promise<Clinic> => (usesServer() ? request<Clinic>('/clinic') : DEMO_CLINIC),
+  clinic: async (): Promise<Clinic> => {
+    if (!usesServer()) return api.clinic();
+    const c = await request<Clinic & { logoUrl?: string | null }>('/clinic');
+    return { ...c, logoUrl: c.logoUrl ?? undefined };
+  },
   specialties: (): Promise<Specialty[]> => (usesServer() ? request<Specialty[]>('/specialties') : api.specialties()),
   branches: (): Promise<Branch[]> => (usesServer() ? request<Branch[]>('/branches') : api.branches()),
   doctors: async (): Promise<Doctor[]> => (usesServer() ? (await request<ServerDoctor[]>('/doctors')).map(fromServerDoctor) : api.doctors()),

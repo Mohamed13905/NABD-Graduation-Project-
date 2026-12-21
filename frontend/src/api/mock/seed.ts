@@ -1,6 +1,6 @@
 // DEMO DATA ONLY. People, phone numbers and figures are invented.
 import type {
-  AppNotification, Appointment, Article, Branch, StoredConversation, DirectMessage, Doctor, Exercise, ExercisePrescription, PatientDocument,
+  AppNotification, Appointment, Article, Branch, ClinicSettings, StoredConversation, DirectMessage, Doctor, Exercise, ExercisePrescription, PatientDocument,
   PatientRecord, Payment, PhysioSession, QueueEntry, ReviewCase, Specialty, User, Visit,
 } from '../types';
 import { addDays, localDate } from './slots';
@@ -32,6 +32,8 @@ export interface Db {
   exercisePrescriptions: ExercisePrescription[];
   physioSessions: PhysioSession[];
   powerBiUrl: string;
+  /** Set once an admin saves the clinic settings. */
+  clinic?: ClinicSettings;
 }
 
 /** Shared by every seeded account, for local demos only. */

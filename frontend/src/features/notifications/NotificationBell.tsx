@@ -52,8 +52,8 @@ export function NotificationBell() {
           {!list.length && <div className="tw-px-2 tw-py-3"><Muted>{t('No notifications yet.')}</Muted></div>}
           <div className="tw-max-h-96 tw-overflow-y-auto">
             {list.map((n) => (
-              <button key={n.id} type="button" onClick={() => go(n)} className={`tw-block tw-w-full tw-rounded-lg tw-px-2 tw-py-2 tw-text-start tw-text-xs tw-leading-5 hover:tw-bg-[#D2EBE7] ${n.isRead ? 'tw-text-slate-500' : 'tw-text-[#444444]'}`}>
-                <span className="tw-flex tw-items-start tw-gap-2">{!n.isRead && <span className="tw-mt-1.5 tw-h-2 tw-w-2 tw-shrink-0 tw-rounded-full tw-bg-[#0B8FAC]" aria-label={t('Unread')} />}<span dir="auto">{pick(n.bodyEn, n.bodyAr)}</span></span>
+              <button key={n.id} type="button" onClick={() => go(n)} className={`tw-block tw-w-full tw-rounded-lg tw-px-2 tw-py-2 tw-text-start tw-text-xs tw-leading-5 hover:tw-bg-brand-soft ${n.isRead ? 'tw-text-slate-500' : 'tw-text-[#444444]'}`}>
+                <span className="tw-flex tw-items-start tw-gap-2">{!n.isRead && <span className="tw-mt-1.5 tw-h-2 tw-w-2 tw-shrink-0 tw-rounded-full tw-bg-brand" aria-label={t('Unread')} />}<span dir="auto">{pick(n.bodyEn, n.bodyAr)}</span></span>
                 <span className="tw-mt-1 tw-block tw-text-[10px] tw-text-slate-500">{dayMonth(n.createdAt)} · {time(n.createdAt)}</span>
               </button>
             ))}

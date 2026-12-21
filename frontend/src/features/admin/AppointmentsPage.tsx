@@ -13,8 +13,8 @@ const STATUS: Record<AppointmentStatus, [string, string]> = {
   Attended: [tk('Attended'), 'tw-bg-[#2FB67C]/20'],
   NoShow: [tk('No-show'), 'tw-bg-[#E0575B]/20'],
   Cancelled: [tk('Cancelled'), 'tw-bg-[#F2A93B]/30'],
-  Confirmed: [tk('Confirmed'), 'tw-bg-[#0B8FAC]/20'],
-  Held: [tk('Held'), 'tw-bg-[#0B8FAC]/20'],
+  Confirmed: [tk('Confirmed'), 'tw-bg-brand/20'],
+  Held: [tk('Held'), 'tw-bg-brand/20'],
 };
 
 export function AdminAppointments({ range }: { range: Range }) {
@@ -35,7 +35,7 @@ export function AdminAppointments({ range }: { range: Range }) {
             <Stats items={[[t('Total appointments'), all.length], [t('Attended'), all.filter((a) => a.status === 'Attended').length], [t('New online bookings'), all.filter((a) => a.status === 'Confirmed').length]]} />
             <div className="tw-flex tw-flex-wrap tw-gap-2">
               <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label={find} placeholder={find} className="tw-min-w-[220px] tw-flex-1 tw-rounded-xl tw-border tw-p-2.5 tw-text-sm" />
-              <div className="tw-flex tw-flex-wrap tw-gap-1">{filters.map(([k, label]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={`tw-rounded-full tw-border tw-px-3 tw-py-2 tw-text-xs ${status === k ? 'tw-border-[#0B8FAC] tw-bg-[#0B8FAC] tw-text-white' : ''}`}>{label}</button>)}</div>
+              <div className="tw-flex tw-flex-wrap tw-gap-1">{filters.map(([k, label]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={`tw-rounded-full tw-border tw-px-3 tw-py-2 tw-text-xs ${status === k ? 'tw-border-brand tw-bg-brand tw-text-white' : ''}`}>{label}</button>)}</div>
             </div>
             <Card cls="tw-overflow-x-auto">
               <table className="tw-w-full tw-text-sm">

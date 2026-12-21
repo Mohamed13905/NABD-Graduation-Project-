@@ -1,4 +1,5 @@
-import { Facebook, HeartPulse, Instagram, Linkedin, Twitter, X } from 'lucide-react';
+import { Facebook, Instagram, Linkedin, Twitter, X } from 'lucide-react';
+import { BrandIcon, useBrandName } from '../../components/BrandMark';
 import { useState } from 'react';
 import { useSpecialties } from '../../components/catalogue';
 import { Btn, Overlay } from '../../components/ui';
@@ -26,6 +27,7 @@ const SOCIAL = { Linkedin, Instagram, Twitter, Facebook };
 
 export function Footer() {
   const { t, pick } = useLang();
+  const brand = useBrandName();
   const specialties = useSpecialties().data ?? [];
   const [legal, setLegal] = useState<keyof typeof LEGAL | null>(null);
   const links: [string, string][] = [['about', t('About us')], ['services', t('Departments')], ['team', t('Our doctors')], ['locations', t('Contact us')]];
@@ -34,16 +36,16 @@ export function Footer() {
     <footer className="tw-bg-[#333333] tw-text-white">
       <div className="tw-mx-auto tw-grid tw-max-w-6xl tw-gap-10 tw-px-5 tw-py-16 md:tw-grid-cols-3">
         <div>
-          <div className="tw-flex tw-items-center tw-gap-3 tw-text-xl tw-font-medium"><span className="tw-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-bg-[#0B8FAC]"><HeartPulse size={22} aria-hidden /></span>{t('NABD')}</div>
+          <div className="tw-flex tw-items-center tw-gap-3 tw-text-xl tw-font-medium"><span className="tw-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-bg-brand"><BrandIcon size={brand.own ? 44 : 22} /></span>{brand.name}</div>
           <p className="tw-mt-4 tw-text-sm tw-leading-7 tw-text-white/70">{t('Exceptional healthcare for our community with compassion, expertise and modern technology.')}</p>
-          <div className="tw-mt-5 tw-flex tw-gap-3">{Object.entries(SOCIAL).map(([name, Icon]) => <a key={name} href="#" onClick={(e) => e.preventDefault()} aria-label={`NABD ${name}`} className="tw-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-bg-white/10 tw-transition hover:tw-bg-[#0B8FAC]"><Icon size={18} aria-hidden /></a>)}</div>
+          <div className="tw-mt-5 tw-flex tw-gap-3">{Object.entries(SOCIAL).map(([name, Icon]) => <a key={name} href="#" onClick={(e) => e.preventDefault()} aria-label={`NABD ${name}`} className="tw-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-full tw-bg-white/10 tw-transition hover:tw-bg-brand"><Icon size={18} aria-hidden /></a>)}</div>
         </div>
         <div><div className="tw-mb-4 tw-font-medium">{t('Quick Links')}</div><div className="tw-space-y-3 tw-text-sm tw-text-white/70">{links.map(([id, label]) => <button key={id} type="button" onClick={() => scrollToId(id)} className="tw-block hover:tw-text-white">{label}</button>)}</div></div>
         <div><div className="tw-mb-4 tw-font-medium">{t('Departments')}</div><div className="tw-space-y-3 tw-text-sm tw-text-white/70">{specialties.map((s) => <div key={s.key}>{pick(s.nameEn, s.nameAr)}</div>)}</div></div>
       </div>
       <div className="tw-border-t tw-border-white/10">
         <div className="tw-mx-auto tw-flex tw-max-w-6xl tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-px-5 tw-py-5 tw-text-xs tw-text-white/60">
-          <span>© 2026 {t('NABD. All rights reserved.')}</span>
+          <span>© 2026 {brand.name}. {t('All rights reserved.')}</span>
           <span className="tw-flex tw-gap-4">
             <button type="button" onClick={() => setLegal('privacy')} className="hover:tw-text-white">{t('Privacy policy')}</button>
             <button type="button" onClick={() => setLegal('terms')} className="hover:tw-text-white">{t('Terms of service')}</button>

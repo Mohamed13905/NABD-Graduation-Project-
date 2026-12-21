@@ -37,7 +37,7 @@ function SessionRow({ s, patient, exercise }: { s: PhysioSession; patient?: Pati
       </div>
       <div className="tw-text-xs tw-text-slate-500">{dayMonth(s.completedAt)}{s.setsDone !== undefined && <> · {s.setsDone} {t('sets')} · {s.repsDone} {t('reps')} · {t('Pain: ')}{s.painLevel}/10</>}</div>
       <div className="tw-text-xs tw-text-slate-500">{s.formScore !== undefined ? <>{t('Form score: ')}{s.formScore}%</> : t('No motion data: awaiting integration')}</div>
-      {s.confirmedAt ? s.doctorComment && <div className="tw-rounded-xl tw-bg-[#D2EBE7] tw-p-2 tw-text-[#444444]">{s.doctorComment}</div> : (
+      {s.confirmedAt ? s.doctorComment && <div className="tw-rounded-xl tw-bg-brand-soft tw-p-2 tw-text-[#444444]">{s.doctorComment}</div> : (
         <div className="tw-flex tw-flex-wrap tw-gap-2">
           <input aria-label={t('Comment for the patient')} placeholder={t('Comment for the patient (optional)')} maxLength={1000} className="tw-min-w-0 tw-flex-1 tw-rounded-xl tw-border tw-p-2 tw-text-sm" value={comment} onChange={(e) => setComment(e.target.value)} />
           <Btn k="o" disabled={confirm.isPending} onClick={() => confirm.mutate()}>{t('Confirm reviewed')}</Btn>

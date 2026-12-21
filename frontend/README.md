@@ -50,14 +50,16 @@ These services use it so far:
 - `src/services/bookingService.ts`: free dates and times per branch, holding a time, checkout, the payment result, and the patient's and staff's appointments. A free visit (fee 0) is confirmed at checkout with no payment. A paid one goes to Paymob, which sends the patient back to `/payment-return`; set the backend's `Paymob:RedirectUrl` to that page. Only Paymob's signed callback confirms a payment, so the result page waits for it, live. Paid checkout has not been tried with a real Paymob account.
 - `src/services/messagesService.ts`: patient and doctor messages, with files. New messages arrive live from `/hubs/chat`.
 - `src/services/articlesService.ts`: health articles. Doctors publish their own, with a cover image; everyone reads them.
+- `src/services/adminService.ts`: the admin area. Clinic branding, specialties, branches, doctors with their working hours, daily statistics and the Power BI link.
+- `src/app/Branding.tsx`: paints the app with the clinic's colours, name and default language and theme. Tailwind's `brand` colours read CSS variables that it sets, and their defaults are the original NABD colours.
 - `src/services/physioService.ts`: Smart Physical Therapy. The therapist prescribes exercises, the patient logs each session by hand (sets, reps and pain), and the therapist confirms it with a comment. Camera tracking is not built yet.
 - `src/services/recordsService.ts`: prescriptions, uploaded lab and radiology files with the doctor's comment, and the doctor's list of patients. A file sent to a specialty lets that specialty's doctors open the patient's record.
 - `src/services/queueService.ts`: checking in (from one hour before a visit today), the patient's place in the line, and the doctor's queue.
-- `src/services/signalrService.ts`: live updates from `/hubs/conversations`, `/hubs/notifications` and `/hubs/queue`. Each screen stops listening when it closes, and the connections start again when a different user signs in.
+- `src/services/signalrService.ts`: live updates from `/hubs/conversations`, `/hubs/notifications`, `/hubs/queue` and `/hubs/chat`. Each screen stops listening when it closes, and the connections start again when a different user signs in.
 
 Doctors and admins are invited by email and set their password with **Forgot password**. Tabs of one browser share the sign-in cookie, so a reloaded tab shows whoever signed in last. To try a patient and a doctor side by side, use a second browser or a private window. With the backend on, the demo role bar and one-click demo sign-in are hidden.
 
-**Screens not connected yet** (messages, articles, admin pages) still use the demo data. With the backend on, the app signs them in to a demo account of the same role, so their data is invented and is not the signed-in user's. Each is connected in its own phase.
+Every screen uses the backend when it is set. The demo data is used only without one.
 
 ## Mock API
 

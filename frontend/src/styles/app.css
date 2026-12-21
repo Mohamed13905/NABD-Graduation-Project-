@@ -1,7 +1,11 @@
 /* Look of the original NABD page. Bootstrap (RTL or LTR build) loads first, see app/prefs.tsx. */
 @tailwind base;
 
-:root { color-scheme: light; scroll-behavior: auto; }
+:root {
+  color-scheme: light; scroll-behavior: auto;
+  /* Brand colours as RGB channels. The clinic's own replace them at runtime, see app/Branding.tsx. */
+  --nabd-primary: 11 143 172; --nabd-primary-deep: 9 122 147; --nabd-primary-dark: 7 89 107; --nabd-secondary: 123 193 183; --nabd-soft: 210 235 231;
+}
 body { background: #F8FAFC; color: #444444; font-family: 'Poppins', 'Tajawal', system-ui, sans-serif; margin: 0; }
 button, input, select, textarea { font-family: inherit; }
 /* Two weights only: 400 and 500. Nothing in the app is bold. */
@@ -16,17 +20,17 @@ th { text-align: center; }
 input, textarea, select { background: #FFFFFF; border: 1px solid #CBD5E1; }
 input::placeholder, textarea::placeholder { color: #9CA3AF; }
 ::-webkit-datetime-edit-fields-wrapper, ::-webkit-datetime-edit-text, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-year-field { padding: revert; }
-:focus-visible { outline: 2px solid #7BC1B7; outline-offset: 2px; }
+:focus-visible { outline: 2px solid rgb(var(--nabd-secondary)); outline-offset: 2px; }
 
 @tailwind utilities;
 
 .prewrap { white-space: pre-wrap; overflow-wrap: anywhere; }
-.spinner-border { color: #0B8FAC; }
+.spinner-border { color: rgb(var(--nabd-primary)); }
 @keyframes wv { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
 
 .bdg { border: 1px solid transparent; }
 .bdg-wait { background: #FEF3C7; color: #92400E; border-color: #F59E0B66; }
-.bdg-in { background: #D2EBE7; color: #075f73; border-color: #0B8FAC66; }
+.bdg-in { background: rgb(var(--nabd-soft)); color: #075f73; border-color: rgb(var(--nabd-primary) / 0.4); }
 .bdg-done { background: #DCFCE7; color: #166534; border-color: #2FB67C66; }
 
 #demo-pt, .nabd-dark #demo-pt { background-color: #1F2A2D !important; color: #FFFFFF !important; border: 1px solid #7BC1B7 !important; color-scheme: dark; padding: 2px 8px; }
@@ -39,17 +43,17 @@ select option { background-color: #FFFFFF; color: #444444; }
 .nabd-dark { background: #333333 !important; color: #D2EBE7; }
 .nabd-dark .tw-bg-white { background: #262626 !important; }
 .nabd-dark .tw-bg-\[\#F8FAFC\], .nabd-dark .tw-bg-\[\#F5F5F5\] { background: #2c2c2c !important; }
-.nabd-dark [class*='bg-[#D2EBE7]'] { background: #2d4649 !important; }
+.nabd-dark [class*='bg-brand-soft'] { background: #2d4649 !important; }
 .nabd-dark :is(.tw-text-slate-500, .tw-text-slate-600, .tw-text-slate-700, .tw-text-slate-400) { color: #a9c7c3 !important; }
 .nabd-dark .tw-text-\[\#444444\] { color: #eaf6f4 !important; }
 /* Outline buttons, such as Reschedule, stay readable. */
 .nabd-dark .tw-bg-white.tw-text-\[\#333333\] { color: #eaf6f4; }
-.nabd-dark .tw-bg-white.tw-text-\[\#0B8FAC\] { color: #7BC1B7; }
+.nabd-dark .tw-bg-white.tw-text-brand { color: rgb(var(--nabd-secondary)); }
 .nabd-dark :is(.tw-border, .tw-border-t, .tw-border-b) { border-color: #4a4a4a !important; }
 .nabd-dark :is(input, textarea, select) { background: #2A2A2A !important; color: #FFFFFF !important; border-color: #4a4a4a; }
 .nabd-dark :is(input, textarea)::placeholder { color: #A0A0A0; }
 .nabd-dark .bdg-wait { background: rgba(245, 158, 11, 0.2); color: #FCD34D; border-color: rgba(245, 158, 11, 0.35); }
-.nabd-dark .bdg-in { background: rgba(11, 143, 172, 0.28); color: #8FE3F2; border-color: rgba(11, 143, 172, 0.5); }
+.nabd-dark .bdg-in { background: rgb(var(--nabd-primary) / 0.28); color: #8FE3F2; border-color: rgb(var(--nabd-primary) / 0.5); }
 .nabd-dark .bdg-done { background: rgba(47, 182, 124, 0.2); color: #86EFAC; border-color: rgba(47, 182, 124, 0.4); }
 .nabd-dark [class*='bg-[#2FB67C]/20'] { color: #86EFAC; }
 .nabd-dark [class*='bg-[#E0575B]/20'] { color: #FCA5A5; }

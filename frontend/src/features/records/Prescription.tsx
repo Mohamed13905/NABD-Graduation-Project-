@@ -32,12 +32,12 @@ export function Prescription({ visit, name, dob, printable }: { visit: Visit; na
         {visit.tests.length > 0 && (
           <div className="tw-border-t tw-border-dashed tw-border-[#444444]/30 tw-pt-3">
             <div className="tw-mb-2 tw-text-sm tw-font-medium">{t('Requested Labs & Radiology')}</div>
-            <div className="tw-space-y-1.5">{visit.tests.map((x, i) => <div key={i} className="tw-flex tw-items-center tw-gap-2 tw-text-sm"><span className="tw-text-[#0B8FAC]">{x.kind === 'lab' ? <FlaskConical size={16} aria-hidden /> : <ScanLine size={16} aria-hidden />}</span><span>{x.name}</span><span className="tw-text-xs tw-text-slate-500">({x.kind === 'lab' ? t('Lab test') : t('Radiology')})</span></div>)}</div>
+            <div className="tw-space-y-1.5">{visit.tests.map((x, i) => <div key={i} className="tw-flex tw-items-center tw-gap-2 tw-text-sm"><span className="tw-text-brand">{x.kind === 'lab' ? <FlaskConical size={16} aria-hidden /> : <ScanLine size={16} aria-hidden />}</span><span>{x.name}</span><span className="tw-text-xs tw-text-slate-500">({x.kind === 'lab' ? t('Lab test') : t('Radiology')})</span></div>)}</div>
           </div>
         )}
         {visit.notes && <div className="prewrap tw-border-t tw-border-dashed tw-border-[#444444]/30 tw-pt-3 tw-text-xs tw-text-slate-500">{t('Doctor notes: ')}{visit.notes}</div>}
       </div>
-      {printable && <div className="tw-flex tw-justify-center tw-pb-6 print:tw-hidden"><button type="button" onClick={print} className="tw-rounded-full tw-bg-[#0B8FAC] tw-px-10 tw-py-3 tw-text-white tw-transition hover:tw-bg-[#097a93]">طباعة الروشتة / Print</button></div>}
+      {printable && <div className="tw-flex tw-justify-center tw-pb-6 print:tw-hidden"><button type="button" onClick={print} className="tw-rounded-full tw-bg-brand tw-px-10 tw-py-3 tw-text-white tw-transition hover:tw-bg-brand-deep">طباعة الروشتة / Print</button></div>}
     </article>
   );
 }

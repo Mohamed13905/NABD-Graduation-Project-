@@ -1,16 +1,17 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChartColumn } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { api } from '../../api';
 import { Btn, ErrorNote, Load } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { adminService } from '../../services/adminService';
 
 function PowerBi({ saved }: { saved: string }) {
   const { t } = useLang();
   const [url, setUrl] = useState(saved);
   const [full, setFull] = useState(false);
   const [round, setRound] = useState(0);
-  const save = useMutation({ mutationFn: () => api.setPowerBiUrl(url.trim()) });
+  const qc = useQueryClient();
+  const save = useMutation({ mutationFn: () => adminService.setPowerBi(url.trim()), onSuccess: () => qc.invalidateQueries({ queryKey: ['powerbi'] }) });
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
     <div className={`${full ? 'tw-fixed tw-inset-0 tw-z-50 tw-overflow-auto tw-bg-[#F8FAFC] tw-p-4 md:tw-p-8 ' : ''}tw-rounded-2xl tw-border tw-border-[#333333]/10 tw-bg-white tw-p-4 tw-shadow-sm`}>
@@ -32,6 +33,6 @@ function PowerBi({ saved }: { saved: string }) {
 }
 
 export function PowerBiPage() {
-  const q = useQuery({ queryKey: ['powerbi'], queryFn: api.powerBiUrl });
+  const q = useQuery({ queryKey: ['powerbi'], queryFn: adminService.powerBi });
   return <Load q={q}>{(saved) => <PowerBi saved={saved} />}</Load>;
 }

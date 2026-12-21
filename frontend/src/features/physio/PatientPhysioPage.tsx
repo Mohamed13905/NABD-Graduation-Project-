@@ -22,8 +22,8 @@ function SampleMotion({ angle }: { angle: number }) {
   const r = (angle * Math.PI) / 180;
   return (
     <svg viewBox="0 0 320 240" className="tw-absolute tw-inset-0 tw-h-full tw-w-full" aria-hidden>
-      <circle cx="160" cy="52" r="14" fill="none" stroke="#7BC1B7" strokeWidth="3" />
-      <g stroke="#7BC1B7" strokeWidth="4" strokeLinecap="round"><line x1="160" y1="66" x2="160" y2="145" /><line x1="160" y1="145" x2="135" y2="215" /><line x1="160" y1="145" x2="185" y2="215" /><line x1="160" y1="82" x2="132" y2="138" /><line x1="160" y1="82" x2={160 + 58 * Math.sin(r)} y2={82 + 58 * Math.cos(r)} /></g>
+      <circle cx="160" cy="52" r="14" fill="none" stroke="rgb(var(--nabd-secondary))" strokeWidth="3" />
+      <g stroke="rgb(var(--nabd-secondary))" strokeWidth="4" strokeLinecap="round"><line x1="160" y1="66" x2="160" y2="145" /><line x1="160" y1="145" x2="135" y2="215" /><line x1="160" y1="145" x2="185" y2="215" /><line x1="160" y1="82" x2="132" y2="138" /><line x1="160" y1="82" x2={160 + 58 * Math.sin(r)} y2={82 + 58 * Math.cos(r)} /></g>
     </svg>
   );
 }
@@ -64,7 +64,7 @@ function History({ exercises }: { exercises: Exercise[] }) {
         <div key={s.id} className="tw-space-y-1 tw-border-t tw-pt-2 tw-text-sm">
           <div className="tw-flex tw-items-center tw-justify-between tw-gap-2"><span className="tw-font-medium">{nameOf(s.exerciseKey)}</span>{s.confirmedAt ? <Tag c="tw-bg-[#2FB67C]/20">{t('Confirmed by doctor')}</Tag> : <Tag c="tw-bg-[#F2A93B]/25">{t('Awaiting review')}</Tag>}</div>
           <div className="tw-text-xs tw-text-slate-500">{dayMonth(s.completedAt)}{s.setsDone !== undefined && <> · {s.setsDone} {t('sets')} · {s.repsDone} {t('reps')} · {t('Pain: ')}{s.painLevel}/10</>}</div>
-          {s.doctorComment && <div className="tw-rounded-xl tw-bg-[#D2EBE7] tw-p-2 tw-text-[#444444]">{s.doctorComment}</div>}
+          {s.doctorComment && <div className="tw-rounded-xl tw-bg-brand-soft tw-p-2 tw-text-[#444444]">{s.doctorComment}</div>}
         </div>
       ))}</>}</Load>
     </Card>
@@ -110,7 +110,7 @@ function Session({ items }: { items: ExercisePrescription[] }) {
       <Card cls="tw-space-y-2">
         <div className="tw-font-medium">{t('Prescribed exercises')}</div>
         {!items.length && <Muted>{t('Your therapist has not added exercises yet.')}</Muted>}
-        {items.map((e) => <button key={e.id} type="button" aria-pressed={selected === e.id} disabled={camera !== 'idle' || sample} onClick={() => setSelected(e.id)} className={`tw-w-full tw-rounded-xl tw-border tw-p-3 tw-text-start tw-text-sm ${selected === e.id ? 'tw-border-[#0B8FAC] tw-bg-[#D2EBE7] tw-text-[#444444]' : ''}`}><div className="tw-font-medium">{nameOf(e.exerciseKey)}</div><div className="tw-text-xs tw-text-slate-500">{e.sets} {t('sets')} × {e.reps} {t('reps')}</div></button>)}
+        {items.map((e) => <button key={e.id} type="button" aria-pressed={selected === e.id} disabled={camera !== 'idle' || sample} onClick={() => setSelected(e.id)} className={`tw-w-full tw-rounded-xl tw-border tw-p-3 tw-text-start tw-text-sm ${selected === e.id ? 'tw-border-brand tw-bg-brand-soft tw-text-[#444444]' : ''}`}><div className="tw-font-medium">{nameOf(e.exerciseKey)}</div><div className="tw-text-xs tw-text-slate-500">{e.sets} {t('sets')} × {e.reps} {t('reps')}</div></button>)}
       </Card>
       <History exercises={exercises.data ?? []} />
       </div>

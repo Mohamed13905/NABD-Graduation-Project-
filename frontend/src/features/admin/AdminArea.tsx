@@ -7,6 +7,7 @@ import { PageName } from '../../components/ui';
 import { useLang } from '../../i18n';
 import { EmergencyAlerts, useEmergencies } from '../review/EmergencyAlerts';
 import { AdminAppointments } from './AppointmentsPage';
+import { BrandingForm } from './BrandingForm';
 import { EmergenciesPage } from './EmergenciesPage';
 import { ClinicTables, DoctorsTable } from './ManagePages';
 import { PowerBiPage } from './PowerBiPage';
@@ -35,7 +36,7 @@ export function AdminArea() {
         <Route path="payments" element={<Section name={names.payments}>{dates}<Revenue range={range} /></Section>} />
         <Route path="noshow" element={<Section name={names.noshow}>{dates}<NoShow range={range} /></Section>} />
         <Route path="doctors" element={<Section name={names.doctors}><DoctorsTable /></Section>} />
-        <Route path="clinic" element={<Section name={names.clinic}><DoctorsTable /><ClinicTables /></Section>} />
+        <Route path="clinic" element={<Section name={names.clinic}><BrandingForm /><ClinicTables /><DoctorsTable /></Section>} />
         <Route path="powerbi" element={<PowerBiPage />} />
         <Route path="analytics" element={<Section name={names.analytics}>{dates}<Revenue range={range} /><NoShow range={range} /></Section>} />
         <Route path="emergencies" element={<EmergenciesPage />} />

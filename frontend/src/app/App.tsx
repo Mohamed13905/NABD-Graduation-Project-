@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { ClinicBranding } from './Branding';
 import { useEffect, useState } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { api } from '../api';
+import { usesServer } from '../services/http';
 import { btn, ToastHost } from '../components/ui';
 import { AdminArea } from '../features/admin/AdminArea';
 import { LoginPage, RegisterPage } from '../features/auth/AuthPages';
@@ -25,7 +27,7 @@ import { Layout } from './Layout';
 /** Refreshes open screens when data changes. SignalR takes this over with the real backend. */
 function LiveUpdates() {
   const qc = useQueryClient();
-  useEffect(() => { const stop = api.subscribe(() => void qc.invalidateQueries()); return () => void stop(); }, [qc]);
+  useEffect(() => { if (usesServer()) return; const stop = api.subscribe(() => void qc.invalidateQueries()); return () => void stop(); }, [qc]);
   return null;
 }
 
@@ -47,6 +49,7 @@ export function App() {
   return (
     <QueryClientProvider client={client}>
       <LiveUpdates />
+      <ClinicBranding />
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />

@@ -90,6 +90,7 @@ internal static class ClinicEndpoints
         var admin = api.MapGroup("/admin").WithTags("Admin").RequireAuthorization(Policies.Admin);
         admin.MapPut("/clinic", async (UpdateClinicCommand c, ISender s, CancellationToken ct) => (await s.Send(c, ct)).ToHttp()).Produces<ClinicDto>();
         admin.MapGet("/power-bi", async (ISender s, CancellationToken ct) => (await s.Send(new GetPowerBiQuery(), ct)).ToHttp()).Produces<PowerBiDto>();
+        admin.MapGet("/stats", async (DateOnly from, DateOnly to, ISender s, CancellationToken ct) => (await s.Send(new GetStatsQuery(from, to), ct)).ToHttp()).Produces<DayStatsDto[]>();
         admin.MapPut("/power-bi", async (SetPowerBiCommand c, ISender s, CancellationToken ct) => (await s.Send(c, ct)).ToHttp()).Produces<PowerBiDto>();
 
         admin.MapGet("/specialties", async (ISender s, CancellationToken ct) => (await s.Send(new ListAllSpecialtiesQuery(), ct)).ToHttp()).Produces<AdminSpecialtyDto[]>();

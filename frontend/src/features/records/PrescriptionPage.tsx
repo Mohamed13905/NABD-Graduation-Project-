@@ -34,25 +34,25 @@ function Builder({ list, p, choose }: { list: PatientSummary[]; p: PatientSummar
   const add = () => { setTests(wanted); setTest({ ...test, name: '' }); };
   return (
     <Card cls="tw-space-y-3">
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2"><h1 className="tw-font-medium">{t('E-Prescription Builder')}</h1><span className="tw-rounded-full tw-bg-[#D2EBE7] tw-px-3 tw-py-1 tw-text-xs tw-text-[#075f73]">{t('Selected patient: ')}{name}</span></div>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2"><h1 className="tw-font-medium">{t('E-Prescription Builder')}</h1><span className="tw-rounded-full tw-bg-brand-soft tw-px-3 tw-py-1 tw-text-xs tw-text-[#075f73]">{t('Selected patient: ')}{name}</span></div>
       <select aria-label={pick('Patient', 'المريض')} value={p.id} onChange={(e) => choose(e.target.value)} className="tw-w-full tw-rounded-xl tw-border tw-p-2.5 tw-text-sm">{list.map((x) => <option key={x.id} value={x.id}>{pick(x.nameEn, x.nameAr)}</option>)}</select>
       <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} dir="auto" aria-label={notesLabel} placeholder={notesLabel} className="tw-w-full tw-rounded-xl tw-border tw-p-2.5 tw-text-sm" />
       {meds.map((m, i) => (
-        <div key={i} className="tw-grid tw-grid-cols-2 tw-gap-2 tw-rounded-xl tw-bg-[#D2EBE7] tw-p-2 md:tw-grid-cols-6">
+        <div key={i} className="tw-grid tw-grid-cols-2 tw-gap-2 tw-rounded-xl tw-bg-brand-soft tw-p-2 md:tw-grid-cols-6">
           {fields.map(([k, label]) => <input key={k} value={m[k]} onChange={(e) => set(i, k, e.target.value)} aria-label={label} placeholder={label} className="tw-rounded-lg tw-border tw-p-2 tw-text-xs" />)}
           <Btn k="d" cls="!tw-py-1 tw-text-xs" disabled={meds.length === 1} onClick={() => setMeds(meds.filter((_, j) => j !== i))}>{t('Remove')}</Btn>
         </div>
       ))}
       <Btn k="o" onClick={() => setMeds([...meds, EMPTY])}>+ {t('Add medication')}</Btn>
       <div className="tw-space-y-3 tw-rounded-2xl tw-border-2 tw-border-dashed tw-p-3">
-        <div className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-font-medium"><span className="tw-text-[#0B8FAC]"><FlaskConical size={18} aria-hidden /></span>{t('Requested Labs & Radiology')}</div>
+        <div className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-font-medium"><span className="tw-text-brand"><FlaskConical size={18} aria-hidden /></span>{t('Requested Labs & Radiology')}</div>
         <div className="tw-flex tw-flex-wrap tw-gap-2">
           <select aria-label={t('Test type')} value={test.kind} onChange={(e) => setTest({ ...test, kind: e.target.value as OrderedTest['kind'] })} className="tw-rounded-xl tw-border tw-p-2 tw-text-sm"><option value="lab">{t('Lab test')}</option><option value="radiology">{t('Radiology')}</option></select>
           <input value={test.name} onChange={(e) => setTest({ ...test, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} aria-label={t('Test name')} placeholder={t('e.g. CBC, Chest X-Ray')} className="tw-min-w-0 tw-flex-1 tw-rounded-xl tw-border tw-p-2 tw-text-sm" />
           <Btn cls="!tw-py-2" onClick={add}>+ {t('Add')}</Btn>
         </div>
-        <div className="tw-flex tw-flex-wrap tw-gap-1.5">{QUICK.map((x) => <button key={x.name} type="button" onClick={() => setTests(withTest(x))} className="tw-rounded-full tw-border tw-border-[#0B8FAC] tw-px-2.5 tw-py-0.5 tw-text-xs tw-text-[#0B8FAC]">+ {x.name}</button>)}</div>
-        {tests.length > 0 && <div className="tw-flex tw-flex-wrap tw-gap-2">{tests.map((x) => <span key={x.name} className="tw-flex tw-items-center tw-gap-2 tw-rounded-full tw-bg-[#D2EBE7] tw-px-3 tw-py-1 tw-text-xs tw-text-[#444444]">{x.kind === 'lab' ? <FlaskConical size={13} aria-hidden /> : <ScanLine size={13} aria-hidden />}{x.name}<button type="button" aria-label={`${t('Remove')}: ${x.name}`} onClick={() => setTests(tests.filter((y) => y !== x))}><X size={13} /></button></span>)}</div>}
+        <div className="tw-flex tw-flex-wrap tw-gap-1.5">{QUICK.map((x) => <button key={x.name} type="button" onClick={() => setTests(withTest(x))} className="tw-rounded-full tw-border tw-border-brand tw-px-2.5 tw-py-0.5 tw-text-xs tw-text-brand">+ {x.name}</button>)}</div>
+        {tests.length > 0 && <div className="tw-flex tw-flex-wrap tw-gap-2">{tests.map((x) => <span key={x.name} className="tw-flex tw-items-center tw-gap-2 tw-rounded-full tw-bg-brand-soft tw-px-3 tw-py-1 tw-text-xs tw-text-[#444444]">{x.kind === 'lab' ? <FlaskConical size={13} aria-hidden /> : <ScanLine size={13} aria-hidden />}{x.name}<button type="button" aria-label={`${t('Remove')}: ${x.name}`} onClick={() => setTests(tests.filter((y) => y !== x))}><X size={13} /></button></span>)}</div>}
       </div>
       {incomplete && <div className="tw-text-xs tw-text-[#E0575B]">{t('Every medication needs a name, dosage and frequency.')}</div>}
       <ErrorNote error={send.error} />

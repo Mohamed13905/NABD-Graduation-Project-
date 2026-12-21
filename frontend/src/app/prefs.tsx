@@ -10,6 +10,8 @@ interface Prefs {
   theme: Theme;
   setLang: (l: Lang) => void;
   setTheme: (t: Theme) => void;
+  /** The clinic's own defaults. They apply only until the visitor makes a choice of their own. */
+  applyDefaults: (l: Lang, t: Theme) => void;
 }
 const Ctx = createContext<Prefs | null>(null);
 
@@ -19,6 +21,13 @@ const saved = <T extends string>(key: string, allowed: T[], fallback: T): T => {
     return allowed.includes(v) ? v : fallback;
   } catch {
     return fallback;
+  }
+};
+const chosen = (key: string) => {
+  try {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
   }
 };
 const remember = (key: string, value: string) => {
@@ -74,6 +83,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       theme,
       setLang: (l) => { setLangState(l); remember('nabd.lang', l); },
       setTheme: (t) => { setThemeState(t); remember('nabd.theme', t); },
+      applyDefaults: (l, t) => {
+        if (!chosen('nabd.lang')) setLangState(l);
+        if (!chosen('nabd.theme')) setThemeState(t);
+      },
     }),
     [lang, theme],
   );

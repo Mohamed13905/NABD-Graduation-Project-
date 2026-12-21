@@ -16,6 +16,6 @@ export const REVIEWS: [string, string, string][] = [
 const RATINGS: Record<string, number> = { d1: 4.9, d2: 4.8, d3: 4.9, d4: 4.7, d5: 4.8, d6: 4.9 };
 export const ratingOf = (doctorId: string): number | undefined => RATINGS[doctorId];
 
-const GRADIENTS = ['tw-from-[#0B8FAC] tw-to-[#333333]', 'tw-from-[#7BC1B7] tw-to-[#0B8FAC]', 'tw-from-[#444444] tw-to-[#0B8FAC]', 'tw-from-[#097a93] tw-to-[#7BC1B7]', 'tw-from-[#0B8FAC] tw-to-[#444444]', 'tw-from-[#7BC1B7] tw-to-[#444444]'];
+const GRADIENTS = ['tw-from-brand tw-to-[#333333]', 'tw-from-brand2 tw-to-brand', 'tw-from-[#444444] tw-to-brand', 'tw-from-brand-deep tw-to-brand2', 'tw-from-brand tw-to-[#444444]', 'tw-from-brand2 tw-to-[#444444]'];
 /** Background colours for the picture areas, by position in the list. */
 export const gradient = (i: number) => GRADIENTS[Math.max(i, 0) % GRADIENTS.length];

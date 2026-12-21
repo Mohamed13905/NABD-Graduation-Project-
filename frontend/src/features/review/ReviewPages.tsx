@@ -84,7 +84,7 @@ function Transcript({ c }: { c: ReviewCase }) {
     <Section title={t('Conversation transcript')}>
       <ol className="tw-space-y-2 tw-text-sm">
         {c.messages.map((m, i) => (
-          <li key={m.id} className={`tw-rounded-lg tw-p-2 ${m.role === 'patient' ? 'tw-bg-[#D2EBE7] tw-text-[#444444]' : m.kind === 'emergency' ? 'tw-bg-[#E0575B]/10 tw-text-[#E0575B]' : 'tw-bg-[#F8FAFC]'}`}>
+          <li key={m.id} className={`tw-rounded-lg tw-p-2 ${m.role === 'patient' ? 'tw-bg-brand-soft tw-text-[#444444]' : m.kind === 'emergency' ? 'tw-bg-[#E0575B]/10 tw-text-[#E0575B]' : 'tw-bg-[#F8FAFC]'}`}>
             <div className="tw-mb-0.5 tw-flex tw-items-center tw-justify-between tw-text-[11px] tw-text-slate-500">
               <span>{m.role === 'patient' ? t('Patient') : 'NABD AI'} · {time(m.at)}</span>
               {m.role === 'patient' && <button type="button" onClick={() => setSource(`Chat message #${i + 1} · ${time(m.at)}`)} className="tw-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-white tw-px-2 tw-py-0.5"><LinkIcon size={11} aria-hidden />{t('Source')}</button>}
@@ -239,7 +239,7 @@ export function CasePage() {
   const q = useQuery({ queryKey: one(id), queryFn: () => doctorReviewService.get(id) });
   return (
     <div className="tw-mx-auto tw-max-w-3xl tw-space-y-3">
-      <Link to="/doctor/review" className="tw-text-sm tw-font-medium tw-text-[#0B8FAC]">← {t('Back')}</Link>
+      <Link to="/doctor/review" className="tw-text-sm tw-font-medium tw-text-brand">← {t('Back')}</Link>
       <Load q={q}>{(c) => <CaseView c={c} />}</Load>
     </div>
   );

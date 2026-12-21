@@ -33,6 +33,39 @@ export interface Specialty {
   aiEnabled: boolean;
 }
 
+export type ThemeMode = 'light' | 'dark';
+
+/** The clinic's name, contact details and branding. Anyone may read it; admins change it. */
+export interface ClinicSettings {
+  slug: string;
+  nameEn: string;
+  nameAr: string;
+  contactEmail: string;
+  contactPhone: string;
+  /** An https address, or none for the NABD mark. */
+  logoUrl?: string;
+  /** Like #0B8FAC. */
+  primaryColor: string;
+  secondaryColor: string;
+  /** What visitors see until they choose for themselves. */
+  theme: ThemeMode;
+  language: Lang;
+}
+
+/** A specialty as admins see it, with the AI collection it searches. */
+export interface AdminSpecialty extends Specialty { qdrantCollectionName?: string }
+
+/** Weekly working hours at one branch. Times are in the clinic's time zone. */
+export interface DoctorHours { id: string; branchId: string; day: number; startTime: string; endTime: string; slotMinutes: number }
+
+/** What an admin fills in for a doctor. */
+export interface DoctorInput {
+  nameEn: string; nameAr: string; titleEn: string; titleAr: string; bioEn: string; bioAr: string;
+  years: number; fee: number; specialtyKeys: string[]; isActive: boolean;
+}
+
+export interface AdminDoctor extends Doctor { specialtyKeys: string[]; hours: DoctorHours[] }
+
 export interface Branch {
   id: string;
   nameEn: string;

@@ -45,7 +45,7 @@ export function CheckoutPage() {
               <>
                 <div className="tw-text-lg tw-font-medium">{t('Demo payment page')}</div>
                 <div className="tw-text-sm tw-text-slate-500">{t('Paymob’s secure page opens here in the real system. No money is charged.')}</div>
-                <div className="tw-rounded-xl tw-bg-[#D2EBE7] tw-p-3 tw-text-lg tw-font-medium">{money(p.amount)}</div>
+                <div className="tw-rounded-xl tw-bg-brand-soft tw-p-3 tw-text-lg tw-font-medium">{money(p.amount)}</div>
                 <ErrorNote error={pay.error} />
                 <Btn k="g" cls="tw-w-full" disabled={pay.isPending} onClick={() => pay.mutate(true)}>{t('Simulate successful payment')}</Btn>
                 <Btn k="o" cls="tw-w-full" disabled={pay.isPending} onClick={() => pay.mutate(false)}>{t('Simulate failed payment')}</Btn>

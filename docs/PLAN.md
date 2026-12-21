@@ -217,14 +217,14 @@ The red-flag list and wording need sign-off from a clinician before real patient
 | 3 | Backend Phase 3: appointments, queue, SignalR and Paymob (**done**, real Paymob payments untested) | `feat(backend): add booking, live queue and Paymob payments` | Paymob test keys and a public address to test a real payment |
 | 4 | RAG workflow and isolation (**done**, untested with real Gemini, Qdrant and Drive accounts) | `feat(rag): replace Telegram with per-specialty webhooks` | n8n, Qdrant, Gemini |
 | 5 | AI chat, review and escalation, end to end. Phases 5.1 to 5.4 | `feat: connect triage, doctor review and escalation` | 2, 4 |
-| 6 | Booking screens, records, physiotherapy, messages, admin. Phases 6.1 to 6.5 | `feat: add records, queue, physio and admin` | 2 |
+| 6 | Booking screens, records, physiotherapy, messages, admin. Phases 6.1 to 6.5 (**done**) | `feat: add records, queue, physio and admin` | 2 |
 | 7 | Hardening, demo data, setup guide. Phases 7.1 to 7.3 | `docs: add setup guide and demo data` | All |
 
 ### Remaining phases
 
-Milestones 0 to 5 (phases 5.1 to 5.4), phases 6.1 to 6.4, and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
+Milestones 0 to 5 (phases 5.1 to 5.4), phases 6.1 to 6.5, and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
 
-Sign-in, the clinic, specialties, doctors, the profile, the AI chat, AI Review, emergency alerts, notifications, booking, payment, appointments, the live queue, prescriptions, uploads, insurance and Smart Physical Therapy use the backend, live, when it is set. The other screens still use the mock API, so connecting them is part of these phases. Until its phase, a screen keeps its demo data.
+Every screen uses the backend, live, when it is set. The mock API remains only as the offline demo, used when no backend is set.
 
 | Phase | Builds | You can verify |
 |---|---|---|
@@ -236,7 +236,7 @@ Sign-in, the clinic, specialties, doctors, the profile, the AI chat, AI Review, 
 | 6.2 (**done**) | **Records, full stack.** Visits, prescriptions, lab and radiology uploads, insurance | Upload as a patient and open it as the doctor |
 | 6.3 (**done**, camera tracking not built) | **Physiotherapy, full stack.** Exercises, sessions, therapist review, the endpoints for later AI tracking | Assign an exercise, log a session and confirm it |
 | 6.4 (**done**) | **Messages and articles, full stack.** `/hubs/chat` | Patient and doctor message each other live |
-| 6.5 | **Admin and white label, full stack.** Clinic branding, specialties, doctors, statistics, Power BI. The mock API is removed | Change the branding and add a specialty with no code edit |
+| 6.5 (**done**) | **Admin and white label, full stack.** Clinic branding, specialties, doctors, statistics, Power BI. No screen uses the mock API with a backend | Change the branding and add a specialty with no code edit |
 | 7.1 | **Hardening.** Security review, rate limits, health checks, logs without medical data, accessibility, CI | The full test suite and the review's findings |
 | 7.2 | **Demo data and setup guide.** One guide from an empty machine to a working demo | Follow the guide |
 | 7.3 | **Final check.** The whole journey end to end, with your real accounts where available | The end-to-end list under Verification |

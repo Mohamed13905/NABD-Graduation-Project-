@@ -98,7 +98,7 @@ export function ChatComposer({ placeholder, onSend }: { placeholder: string; onS
       <div className="tw-flex tw-items-center tw-gap-3 tw-rounded-xl tw-border tw-border-[#E0575B] tw-p-2">
         <span className="tw-h-3 tw-w-3 tw-animate-pulse tw-rounded-full tw-bg-[#E0575B]" />
         <span className="tw-w-10 tw-text-sm tw-tabular-nums" role="timer" dir="ltr">{clock(seconds)}</span>
-        <div className="tw-flex tw-h-6 tw-flex-1 tw-items-center tw-gap-0.5" aria-hidden>{Array.from({ length: 26 }, (_, i) => <span key={i} className="tw-w-1 tw-rounded tw-bg-[#0B8FAC]" style={{ height: '100%', animation: 'wv .9s ease-in-out infinite', animationDelay: `${i * 60}ms` }} />)}</div>
+        <div className="tw-flex tw-h-6 tw-flex-1 tw-items-center tw-gap-0.5" aria-hidden>{Array.from({ length: 26 }, (_, i) => <span key={i} className="tw-w-1 tw-rounded tw-bg-brand" style={{ height: '100%', animation: 'wv .9s ease-in-out infinite', animationDelay: `${i * 60}ms` }} />)}</div>
         <button type="button" className="tw-p-2 tw-text-slate-500" aria-label={t('Discard recording')} onClick={() => stop(false)}><Trash2 size={18} /></button>
         <Btn cls="!tw-px-3 !tw-py-2" aria-label={t('Send recording')} onClick={() => stop(true)}><Send size={16} /></Btn>
       </div>

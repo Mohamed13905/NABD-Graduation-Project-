@@ -7,7 +7,7 @@ import {
   ApiError, type AppNotification, type Appointment, type CaseState, type NotificationKind, type ReviewAction, type Article, type Attachment, type Branch, type Conversation, type ConversationStatus, type StoredConversation, type DayStats, type DirectMessage, type Doctor,
   type DocumentKind, type Exercise, type ExercisePrescription, type Lang, type MessageThread, type PatientCase, type PatientDocument, type PatientRecord,
   type Payment, type PaymentMethod, type PhysioSession, type QueueEntry, type SessionInput, type ReviewCase, type Role, type Slot, type Specialty,
-  type TriageMessage, type User, type Visit,
+  type TriageMessage, type User, type Visit, type AdminDoctor, type ClinicSettings, type DoctorHours, type DoctorInput,
 } from '../types';
 import { applyCaseAction, byPriority, releasedText } from './caseMachine';
 import { isRedFlag } from './redflags';
@@ -154,6 +154,15 @@ function newCase(db: Db, p: PatientRecord, parts: CaseParts): ReviewCase {
   db.cases.push(c);
   return c;
 }
+
+/** The demo clinic until an admin saves its settings. */
+export const DEMO_CLINIC: ClinicSettings = {
+  slug: 'nabd', nameEn: 'NABD Medical Center', nameAr: 'مركز نبض الطبي', contactEmail: 'hello@nabd.health', contactPhone: '',
+  primaryColor: '#0B8FAC', secondaryColor: '#7BC1B7', theme: 'light', language: 'ar',
+};
+
+const demoHours = (db: Db, d: Doctor): DoctorHours[] =>
+  d.weekdays.map((day) => ({ id: `${d.id}-${day}`, branchId: db.branches[0]?.id ?? '', day, startTime: '09:00', endTime: '17:00', slotMinutes: 30 }));
 
 const isBooked = (a: Appointment) => a.status === 'Confirmed' || a.status === 'Attended';
 
@@ -707,6 +716,56 @@ export const mockApi = {
     const s = db.specialties.find((x) => x.key === key);
     if (!s) throw new ApiError(404, 'Not found.');
     return Object.assign(s, changes);
+  }),
+  clinic: (): Promise<ClinicSettings> => read((db) => db.clinic ?? DEMO_CLINIC),
+  saveClinic: (c: ClinicSettings): Promise<ClinicSettings> => write((db) => {
+    requireRole(db, 'Admin');
+    if (!/^#[0-9a-f]{6}$/i.test(c.primaryColor) || !/^#[0-9a-f]{6}$/i.test(c.secondaryColor)) throw new ApiError(400, 'Colours must look like #0B8FAC.');
+    if (c.logoUrl && !c.logoUrl.startsWith('https://')) throw new ApiError(400, 'The logo must be an https link.');
+    db.clinic = { ...c, slug: DEMO_CLINIC.slug, primaryColor: c.primaryColor.toUpperCase(), secondaryColor: c.secondaryColor.toUpperCase(), logoUrl: c.logoUrl || undefined };
+    return db.clinic;
+  }),
+  saveSpecialty: (s: Specialty, isNew: boolean): Promise<Specialty> => write((db) => {
+    requireRole(db, 'Admin');
+    const old = db.specialties.find((x) => x.key === s.key);
+    if (isNew && old) throw new ApiError(409, 'A specialty with this key already exists.');
+    if (!isNew && !old) throw new ApiError(404, 'Not found.');
+    if (old) return Object.assign(old, s);
+    if (!/^[a-z][a-z0-9_-]*$/.test(s.key)) throw new ApiError(400, 'Use lowercase letters, digits, dashes and underscores, starting with a letter.');
+    db.specialties.push({ ...s });
+    return s;
+  }),
+  saveBranch: (b: Omit<Branch, 'id'> & { id?: string }): Promise<Branch> => write((db) => {
+    requireRole(db, 'Admin');
+    if (b.id) return Object.assign(find(db.branches, b.id), b);
+    const created = { ...b, id: id() };
+    db.branches.push(created);
+    return created;
+  }),
+  adminDoctors: (): Promise<AdminDoctor[]> => read((db) => {
+    requireRole(db, 'Admin');
+    return db.doctors.map((d) => ({ ...d, specialtyKeys: [d.specialtyKey], hours: demoHours(db, d) }));
+  }),
+  saveDoctor: (d: DoctorInput & { id?: string }): Promise<Doctor> => write((db) => {
+    requireRole(db, 'Admin');
+    if (!d.specialtyKeys.length) throw new ApiError(400, 'Choose at least one specialty.');
+    const fields = { nameEn: d.nameEn, nameAr: d.nameAr, titleEn: d.titleEn, titleAr: d.titleAr, bioEn: d.bioEn, bioAr: d.bioAr, years: d.years, fee: d.fee, isActive: d.isActive, specialtyKey: d.specialtyKeys[0] };
+    if (d.id) return Object.assign(find(db.doctors, d.id), fields);
+    // The demo has no email, so the new doctor cannot sign in here.
+    const created: Doctor = { ...fields, id: id(), weekdays: [] };
+    db.doctors.push(created);
+    return created;
+  }),
+  /** The demo keeps working days only, at the first branch. */
+  addHours: (doctorId: string, h: Omit<DoctorHours, 'id'>): Promise<void> => write((db) => {
+    requireRole(db, 'Admin');
+    const d = find(db.doctors, doctorId);
+    d.weekdays = [...new Set([...d.weekdays, h.day])].sort();
+  }),
+  removeHours: (doctorId: string, hoursId: string): Promise<void> => write((db) => {
+    requireRole(db, 'Admin');
+    const d = find(db.doctors, doctorId);
+    d.weekdays = d.weekdays.filter((day) => `${d.id}-${day}` !== hoursId);
   }),
   setBranchActive: (branchId: string, isActive: boolean): Promise<void> => write((db) => { requireRole(db, 'Admin'); find(db.branches, branchId).isActive = isActive; }),
   setDoctorActive: (doctorId: string, isActive: boolean): Promise<void> => write((db) => { requireRole(db, 'Admin'); find(db.doctors, doctorId).isActive = isActive; }),

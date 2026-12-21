@@ -20,7 +20,7 @@ export const useOpenPatient = () => useContext(OpenPatient);
 export function PatientLink({ id, nameEn, nameAr }: { id?: string; nameEn: string; nameAr: string }) {
   const { pick } = useLang();
   const open = useOpenPatient();
-  return id ? <button type="button" onClick={() => open(id)} className="tw-text-[#0B8FAC] tw-underline-offset-2 hover:tw-underline">{pick(nameEn, nameAr)}</button> : <span>{pick(nameEn, nameAr)}</span>;
+  return id ? <button type="button" onClick={() => open(id)} className="tw-text-brand tw-underline-offset-2 hover:tw-underline">{pick(nameEn, nameAr)}</button> : <span>{pick(nameEn, nameAr)}</span>;
 }
 
 const CHIP = 'tw-rounded-full tw-bg-red-500/10 tw-px-3 tw-py-1 tw-text-xs tw-text-red-600';
@@ -29,7 +29,7 @@ function Summary({ p }: { p: PatientRecord }) {
   const { t, pick } = useLang();
   return (
     <Card cls="tw-space-y-3">
-      <div className="tw-flex tw-items-center tw-gap-3"><span className="tw-flex tw-h-12 tw-w-12 tw-items-center tw-justify-center tw-rounded-full tw-bg-[#D2EBE7] tw-text-[#0B8FAC]"><UserRound size={24} aria-hidden /></span><div><div className="tw-text-lg tw-font-medium">{pick(p.nameEn, p.nameAr)}</div><div className="tw-text-sm tw-text-slate-500">{t('Age: ')}{ageOf(p.dob)} · {t('Blood type: ')}<span dir="ltr">{p.bloodType || '—'}</span></div></div></div>
+      <div className="tw-flex tw-items-center tw-gap-3"><span className="tw-flex tw-h-12 tw-w-12 tw-items-center tw-justify-center tw-rounded-full tw-bg-brand-soft tw-text-brand"><UserRound size={24} aria-hidden /></span><div><div className="tw-text-lg tw-font-medium">{pick(p.nameEn, p.nameAr)}</div><div className="tw-text-sm tw-text-slate-500">{t('Age: ')}{ageOf(p.dob)} · {t('Blood type: ')}<span dir="ltr">{p.bloodType || '—'}</span></div></div></div>
       <div className="tw-flex tw-flex-wrap tw-gap-2">
         {!p.allergies.length && !p.chronic.length && <span className="tw-text-xs tw-text-slate-500">{t('No recorded allergies or chronic conditions')}</span>}
         {p.allergies.map((a) => <span key={a} className={CHIP}>{t('Allergy: ')}{a}</span>)}
@@ -76,7 +76,7 @@ function Sent({ d }: { d: PatientDocument }) {
       <div className="tw-space-y-2">
         <div className="tw-text-xs tw-text-slate-500">{d.kind === 'radiology' ? t('Radiology') : t('Lab test')} · {names.specialty(d.specialtyKey ?? null)} · {dayMonth(d.createdAt)}</div>
         {d.note && <p className="prewrap" dir="auto">{t('Patient note: ')}{d.note}</p>}
-        {d.doctorComment ? <p className="prewrap tw-rounded-xl tw-bg-[#D2EBE7] tw-p-2" dir="auto">{d.doctorComment}</p> : (
+        {d.doctorComment ? <p className="prewrap tw-rounded-xl tw-bg-brand-soft tw-p-2" dir="auto">{d.doctorComment}</p> : (
           <>
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} dir="auto" aria-label={label} placeholder={label} className="tw-w-full tw-rounded-xl tw-border tw-p-2 tw-text-sm" />
             <ErrorNote error={review.error} />
@@ -107,13 +107,13 @@ function Drawer({ id, started, onStart, onClose }: { id: string; started: boolea
   return (
     <Overlay label={title} onClose={close} className={`tw-z-50 tw-bg-black/40 tw-transition-opacity tw-duration-300 ${shown ? 'tw-opacity-100' : 'tw-opacity-0'}`}>
       <div className={`tw-absolute tw-inset-y-0 tw-end-0 tw-flex tw-w-full tw-max-w-[560px] tw-flex-col tw-rounded-s-2xl tw-bg-white tw-shadow-2xl tw-transition-transform tw-duration-300 ${shown ? 'tw-translate-x-0' : 'ltr:tw-translate-x-full rtl:-tw-translate-x-full'}`}>
-        <div className="tw-flex tw-items-center tw-justify-between tw-border-b tw-p-4"><h2 className="tw-font-medium">{title}</h2><button type="button" aria-label={t('Close')} onClick={close} className="tw-rounded-full tw-p-1.5 hover:tw-bg-[#D2EBE7]"><X size={20} /></button></div>
+        <div className="tw-flex tw-items-center tw-justify-between tw-border-b tw-p-4"><h2 className="tw-font-medium">{title}</h2><button type="button" aria-label={t('Close')} onClick={close} className="tw-rounded-full tw-p-1.5 hover:tw-bg-brand-soft"><X size={20} /></button></div>
         <div className="tw-flex-1 tw-space-y-4 tw-overflow-y-auto tw-p-4">
           <Load q={patient}>
             {(p) => (
               <>
                 <Summary p={p} />
-                <div className="tw-grid tw-grid-cols-2 tw-gap-1 tw-rounded-full tw-bg-[#D2EBE7] tw-p-1 tw-text-[#444444]">{[t('Past Visits'), t('Labs & Radiology')].map((x, i) => <button key={x} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} className={`tw-rounded-full tw-py-2 tw-text-sm ${tab === i ? 'tw-bg-[#0B8FAC] tw-text-white' : ''}`}>{x}</button>)}</div>
+                <div className="tw-grid tw-grid-cols-2 tw-gap-1 tw-rounded-full tw-bg-brand-soft tw-p-1 tw-text-[#444444]">{[t('Past Visits'), t('Labs & Radiology')].map((x, i) => <button key={x} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} className={`tw-rounded-full tw-py-2 tw-text-sm ${tab === i ? 'tw-bg-brand tw-text-white' : ''}`}>{x}</button>)}</div>
                 {tab === 0 ? <Visits p={p} /> : <Documents id={id} />}
               </>
             )}

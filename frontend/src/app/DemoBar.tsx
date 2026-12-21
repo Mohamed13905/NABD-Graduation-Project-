@@ -42,7 +42,7 @@ function DemoRoles() {
   return (
     <>
       <span className="tw-text-white/60">{t('Demo role')}</span>
-      <div className="tw-flex tw-gap-1">{roles.map(([label, go], i) => <button key={label} type="button" aria-pressed={role === i} onClick={go} className={`tw-rounded-full tw-px-3 tw-py-1 ${role === i ? 'tw-bg-[#0B8FAC]' : 'tw-bg-white/10'}`}>{label}</button>)}</div>
+      <div className="tw-flex tw-gap-1">{roles.map(([label, go], i) => <button key={label} type="button" aria-pressed={role === i} onClick={go} className={`tw-rounded-full tw-px-3 tw-py-1 ${role === i ? 'tw-bg-brand' : 'tw-bg-white/10'}`}>{label}</button>)}</div>
       {role === 1 && (
         <label className="tw-flex tw-items-center tw-gap-1">{t('Demo PT booking')}
           <select id="demo-pt" className="tw-rounded tw-px-1" value={physio} onChange={(e) => setDemo(e.target.value)}>

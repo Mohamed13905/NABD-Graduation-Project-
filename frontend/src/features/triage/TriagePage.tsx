@@ -29,16 +29,16 @@ function Picker({ onStart }: { onStart: (c: Conversation) => void }) {
   const first = user ? pick(user.nameEn, user.nameAr).split(' ')[0] : '';
   return (
     <div className="tw-space-y-6 tw-py-8 tw-text-center">
-      <div className="tw-bg-gradient-to-r tw-from-[#0B8FAC] tw-to-[#7BC1B7] tw-bg-clip-text tw-text-4xl tw-font-medium tw-text-transparent">{t('Hello, {{name}}', { name: first })}</div>
+      <div className="tw-bg-gradient-to-r tw-from-brand tw-to-brand2 tw-bg-clip-text tw-text-4xl tw-font-medium tw-text-transparent">{t('Hello, {{name}}', { name: first })}</div>
       <div className="tw-text-slate-500">{t('Choose a specialty to start your triage conversation')}<div className="tw-mt-1 tw-text-xs">{t('The specialty stays the same for the whole conversation.')}</div></div>
-      <label className="tw-flex tw-cursor-pointer tw-items-center tw-justify-center tw-gap-2 tw-text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="tw-h-4 tw-w-4 tw-accent-[#0B8FAC]" />{t('I agree that an AI service processes my messages, and that a doctor reviews them.')}</label>
+      <label className="tw-flex tw-cursor-pointer tw-items-center tw-justify-center tw-gap-2 tw-text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="tw-h-4 tw-w-4 tw-accent-brand" />{t('I agree that an AI service processes my messages, and that a doctor reviews them.')}</label>
       <ErrorNote error={start.error} />
       <Load q={list}>
         {(items) => (
           <div className="tw-grid tw-grid-cols-2 tw-gap-3 md:tw-grid-cols-3">
             {items.filter((s) => s.aiEnabled).map((s) => (
-              <button key={s.key} type="button" disabled={!s.isActive || !consent || start.isPending} onClick={() => start.mutate(s.key)} className="tw-flex tw-flex-col tw-items-center tw-gap-2 tw-rounded-2xl tw-border tw-bg-white tw-p-4 tw-text-sm tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-[#7BC1B7] hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)] disabled:tw-opacity-60">
-                <span className="tw-text-[#0B8FAC]"><SpecialtyIcon name={s.icon} /></span>{pick(s.nameEn, s.nameAr)}{!s.isActive && <Unavailable />}
+              <button key={s.key} type="button" disabled={!s.isActive || !consent || start.isPending} onClick={() => start.mutate(s.key)} className="tw-flex tw-flex-col tw-items-center tw-gap-2 tw-rounded-2xl tw-border tw-bg-white tw-p-4 tw-text-sm tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-brand2 hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)] disabled:tw-opacity-60">
+                <span className="tw-text-brand"><SpecialtyIcon name={s.icon} /></span>{pick(s.nameEn, s.nameAr)}{!s.isActive && <Unavailable />}
               </button>
             ))}
           </div>
@@ -54,7 +54,7 @@ function Message({ m }: { m: TriageMessage }) {
   const red = m.kind === 'emergency';
   return (
     <div className="tw-flex tw-items-start tw-gap-3">
-      <span className={`tw-mt-0.5 tw-flex tw-h-8 tw-w-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-text-white ${red ? 'tw-bg-[#E0575B]' : 'tw-bg-[#0B8FAC]'}`}>{red ? <TriangleAlert size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}</span>
+      <span className={`tw-mt-0.5 tw-flex tw-h-8 tw-w-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-text-white ${red ? 'tw-bg-[#E0575B]' : 'tw-bg-brand'}`}>{red ? <TriangleAlert size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}</span>
       <div dir="auto" className={`prewrap tw-pt-1 tw-text-sm tw-leading-7 ${red ? 'tw-rounded-xl tw-bg-[#E0575B]/10 tw-px-3 tw-py-2 tw-text-[#E0575B]' : ''}`}>
         {m.text}
         {red && <div><a className="tw-inline-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-[#E0575B] tw-px-3 tw-py-1 tw-text-xs tw-text-white" href="tel:123"><Phone size={14} aria-hidden />{t('Call 123')}</a></div>}
@@ -127,7 +127,7 @@ function ChatView({ c, onNew }: { c: Conversation; onNew: () => void }) {
     <>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-b tw-px-4 tw-py-2 tw-text-xs">
         <span className="tw-flex tw-items-center tw-gap-2">
-          <span className="tw-inline-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-[#D2EBE7] tw-px-3 tw-py-1 tw-text-[#444444]" title={t('The specialty stays the same for the whole conversation.')}><Lock size={12} aria-hidden />{names.specialty(c.specialtyKey)}</span>
+          <span className="tw-inline-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-brand-soft tw-px-3 tw-py-1 tw-text-[#444444]" title={t('The specialty stays the same for the whole conversation.')}><Lock size={12} aria-hidden />{names.specialty(c.specialtyKey)}</span>
           <span className="tw-text-slate-500">{t(STATUS_LABEL[c.status])}</span>
         </span>
         {open && <Btn k="o" cls="!tw-px-3 !tw-py-1 tw-text-xs" disabled={!c.messages.some((m) => m.role === 'patient')} onClick={() => setConfirming(true)}>{t('End Conversation')}</Btn>}
@@ -152,9 +152,9 @@ function ChatView({ c, onNew }: { c: Conversation; onNew: () => void }) {
             )}
             <ErrorNote error={chip.error ?? retry.error} />
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
-              {CHIPS.map((x) => <button key={x} type="button" disabled={chip.isPending} onClick={() => chip.mutate(t(x))} className="tw-rounded-full tw-border tw-border-[#0B8FAC] tw-px-3 tw-py-1 tw-text-xs tw-text-[#0B8FAC]">{t(x)}</button>)}
+              {CHIPS.map((x) => <button key={x} type="button" disabled={chip.isPending} onClick={() => chip.mutate(t(x))} className="tw-rounded-full tw-border tw-border-brand tw-px-3 tw-py-1 tw-text-xs tw-text-brand">{t(x)}</button>)}
               <span className="tw-flex-1" />
-              <button type="button" onClick={onNew} className="tw-text-xs tw-text-[#0B8FAC] hover:tw-underline">{t('Another specialty? Start a new conversation')}</button>
+              <button type="button" onClick={onNew} className="tw-text-xs tw-text-brand hover:tw-underline">{t('Another specialty? Start a new conversation')}</button>
             </div>
             <ChatComposer placeholder={t('Ask NABD AI about your symptoms…')} onSend={send} />
           </>
@@ -204,7 +204,7 @@ export function TriagePage() {
           <div className="tw-flex-1 tw-space-y-1 tw-overflow-y-auto tw-px-3 tw-pb-3">
             <Load q={list}>
               {(items) => <>{items.map((c) => (
-                <button key={c.id} type="button" onClick={() => openChat(c.id)} className={`tw-flex tw-w-full tw-items-start tw-gap-2 tw-rounded-xl tw-px-3 tw-py-2.5 tw-text-start tw-text-sm tw-transition hover:tw-bg-[#7BC1B7]/30 ${c.id === active ? 'tw-bg-[#D2EBE7] tw-text-[#444444]' : ''}`}>
+                <button key={c.id} type="button" onClick={() => openChat(c.id)} className={`tw-flex tw-w-full tw-items-start tw-gap-2 tw-rounded-xl tw-px-3 tw-py-2.5 tw-text-start tw-text-sm tw-transition hover:tw-bg-brand2/30 ${c.id === active ? 'tw-bg-brand-soft tw-text-[#444444]' : ''}`}>
                   {c.isEmergency ? <TriangleAlert size={15} className="tw-mt-0.5 tw-text-[#E0575B]" aria-hidden /> : <MessageCircle size={15} className="tw-mt-0.5" aria-hidden />}
                   <span className="tw-min-w-0">
                     <span className="tw-block tw-truncate">{c.title?.slice(0, 34) || names.specialty(c.specialtyKey)}</span>
@@ -217,8 +217,8 @@ export function TriagePage() {
         </aside>
         <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
           <div className="tw-relative tw-flex tw-items-center tw-justify-center tw-border-b tw-px-14 tw-py-3">
-            <button type="button" aria-expanded={history} onClick={() => setHistory(true)} title={previous} className="tw-absolute tw-start-3 tw-top-1/2 tw-flex tw-h-9 tw-w-9 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-rounded-full tw-border hover:tw-bg-[#D2EBE7]"><History size={18} aria-hidden /></button>
-            <span className="tw-flex tw-items-center tw-gap-2 tw-font-medium tw-text-[#0B8FAC]"><HeartPulse size={20} aria-hidden />NABD AI</span>
+            <button type="button" aria-expanded={history} onClick={() => setHistory(true)} title={previous} className="tw-absolute tw-start-3 tw-top-1/2 tw-flex tw-h-9 tw-w-9 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-rounded-full tw-border hover:tw-bg-brand-soft"><History size={18} aria-hidden /></button>
+            <span className="tw-flex tw-items-center tw-gap-2 tw-font-medium tw-text-brand"><HeartPulse size={20} aria-hidden />NABD AI</span>
           </div>
           <a href="tel:123" className="tw-flex tw-items-center tw-justify-center tw-gap-2 tw-bg-[#E0575B] tw-px-3 tw-py-1.5 tw-text-xs tw-text-white"><TriangleAlert size={14} aria-hidden />{t('Emergency? Call 123 now. This assistant does not diagnose.')}</a>
           {active
