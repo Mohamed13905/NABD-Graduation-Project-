@@ -231,7 +231,7 @@ export interface PatientCase {
   releasedText?: string;
 }
 
-export type NotificationKind = 'conversation_reviewed' | 'appointment_requested' | 'appointment_updated' | 'payment_updated' | 'emergency_alert' | 'direct_message' | 'record_updated';
+export type NotificationKind = 'conversation_reviewed' | 'appointment_requested' | 'appointment_updated' | 'payment_updated' | 'emergency_alert' | 'direct_message' | 'record_updated' | 'physio_updated';
 
 /** A message for exactly one user. */
 export interface AppNotification {
@@ -358,6 +358,8 @@ export interface Exercise {
   key: string;
   nameEn: string;
   nameAr: string;
+  instructionsEn?: string;
+  instructionsAr?: string;
 }
 
 export interface ExercisePrescription {
@@ -367,14 +369,31 @@ export interface ExercisePrescription {
   exerciseKey: string;
   sets: number;
   reps: number;
+  createdAt?: string;
 }
 
 export interface PhysioSession {
   id: string;
   patientId: string;
+  prescriptionId?: string;
   exerciseKey: string;
   completedAt: string;
+  setsDone?: number;
+  repsDone?: number;
+  /** From 0, no pain, to 10. */
+  painLevel?: number;
+  /** Share of camera-tracked reps done correctly. Empty for sessions the patient typed in. */
+  formScore?: number;
   confirmedAt?: string;
+  doctorComment?: string;
+}
+
+/** What the patient reports after doing an exercise. */
+export interface SessionInput {
+  prescriptionId: string;
+  setsDone: number;
+  repsDone: number;
+  painLevel: number;
 }
 
 export interface DayStats {

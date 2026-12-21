@@ -2,7 +2,7 @@ using Nabd.Domain.Conversations;
 
 namespace Nabd.Domain.Engagement;
 
-public enum NotificationKind { ConversationReviewed, AppointmentRequested, AppointmentUpdated, PaymentUpdated, EmergencyAlert, DirectMessage, RecordUpdated }
+public enum NotificationKind { ConversationReviewed, AppointmentRequested, AppointmentUpdated, PaymentUpdated, EmergencyAlert, DirectMessage, RecordUpdated, PhysioUpdated }
 
 public sealed record NotificationCreated(Guid NotificationId, Guid UserId) : IDomainEvent;
 

@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, type Appointment } from '../../api';
+import type { Appointment } from '../../api';
+import { physioService } from '../../services/physioService';
 import { useNames } from '../../components/catalogue';
 import { Btn, btn, Card, ErrorNote, Load, Muted, Page, Tag, toast } from '../../components/ui';
 import { useLang } from '../../i18n';
@@ -42,7 +43,7 @@ function Upcoming({ a }: { a: Appointment }) {
 /** The only patient link to the exercise camera. The server opens it after a physical therapy booking. */
 function ExerciseEntry() {
   const { t } = useLang();
-  const access = useQuery({ queryKey: ['physio-access'], queryFn: api.hasPhysioAccess });
+  const access = useQuery({ queryKey: ['physio-access'], queryFn: physioService.access });
   if (!access.data) return null;
   return (
     <div className="tw-mb-4 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-rounded-2xl tw-bg-[#D2EBE7] tw-p-5 tw-text-[#444444]">
@@ -58,7 +59,10 @@ export function AppointmentsPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['my-appointments'], queryFn: bookingService.mine });
   // Confirmed payments and changes by the clinic arrive live.
-  useEffect(() => onBookingChanged(() => void qc.invalidateQueries({ queryKey: ['my-appointments'] })), [qc]);
+  useEffect(() => onBookingChanged(() => {
+    void qc.invalidateQueries({ queryKey: ['my-appointments'] });
+    void qc.invalidateQueries({ queryKey: ['physio-access'] });
+  }), [qc]);
   const now = new Date().toISOString();
   return (
     <Page name={t('My Appointments')}>

@@ -89,7 +89,7 @@ if (args is ["seed", var adminEmail])
 
     Console.WriteLine(await FirstClinic.CreateAsync(app.Services, email.Value, default)
         ? $"Created the clinic \"{FirstClinic.Slug}\". Start the API and use forgot-password with this email to set the admin's password."
-        : $"The clinic \"{FirstClinic.Slug}\" already exists. Nothing was changed.");
+        : $"The clinic \"{FirstClinic.Slug}\" already exists. Added {await FirstClinic.AddMissingExercisesAsync(app.Services, default)} missing default exercises.");
     return 0;
 }
 
@@ -122,6 +122,7 @@ api.MapBooking();
 api.MapPayments();
 api.MapConversations();
 api.MapRecords();
+api.MapPhysio();
 app.MapHub<QueueHub>("/hubs/queue", o => o.CloseOnAuthenticationExpiration = true);
 app.MapHub<NotificationsHub>("/hubs/notifications", o => o.CloseOnAuthenticationExpiration = true);
 app.MapHub<ConversationsHub>("/hubs/conversations", o => o.CloseOnAuthenticationExpiration = true);

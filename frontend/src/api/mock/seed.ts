@@ -86,10 +86,10 @@ const user = (id: string, nameEn: string, nameAr: string, email: string, role: U
 });
 
 const exercises: Exercise[] = [
-  { key: 'shoulder_raise', nameEn: 'Shoulder raise', nameAr: 'رفع الكتف' },
-  { key: 'squat', nameEn: 'Squat', nameAr: 'سكوات' },
-  { key: 'knee_extension', nameEn: 'Knee extension', nameAr: 'فرد الركبة' },
-  { key: 'neck_tilt', nameEn: 'Neck tilt', nameAr: 'ميل الرقبة' },
+  { key: 'shoulder_raise', nameEn: 'Shoulder raise', nameAr: 'رفع الكتف', instructionsEn: 'Stand straight and raise your arm to the side up to shoulder level, then lower it slowly.', instructionsAr: 'قف مستقيمًا وارفع ذراعك إلى الجانب حتى مستوى الكتف، ثم أنزلها ببطء.' },
+  { key: 'squat', nameEn: 'Squat', nameAr: 'سكوات', instructionsEn: 'Keep your back straight and bend your knees as if sitting on a chair, then stand up.', instructionsAr: 'حافظ على استقامة ظهرك واثنِ ركبتيك كأنك تجلس على كرسي، ثم قف.' },
+  { key: 'knee_extension', nameEn: 'Knee extension', nameAr: 'فرد الركبة', instructionsEn: 'Sit on a chair and straighten one knee fully, hold for a moment, then lower it.', instructionsAr: 'اجلس على كرسي وافرد ركبتك تمامًا، اثبت لحظة، ثم أنزلها.' },
+  { key: 'neck_tilt', nameEn: 'Neck tilt', nameAr: 'ميل الرقبة', instructionsEn: 'Tilt your head slowly towards one shoulder, hold, then return to the centre.', instructionsAr: 'أمِل رأسك ببطء نحو أحد كتفيك، اثبت، ثم عد إلى المنتصف.' },
 ];
 
 export function createSeed(now: Date): Db {
@@ -191,7 +191,7 @@ export function createSeed(now: Date): Db {
       { id: 'ep2', patientId: 'p1', doctorId: 'd6', exerciseKey: 'knee_extension', sets: 3, reps: 12 },
       { id: 'ep3', patientId: 'p5', doctorId: 'd6', exerciseKey: 'squat', sets: 3, reps: 10 },
     ],
-    physioSessions: [{ id: 'ps1', patientId: 'p5', exerciseKey: 'squat', completedAt: at(-1, '18:00') }],
+    physioSessions: [{ id: 'ps1', patientId: 'p5', prescriptionId: 'ep3', exerciseKey: 'squat', completedAt: at(-1, '18:00'), setsDone: 3, repsDone: 30, painLevel: 2 }],
     powerBiUrl: '',
   };
 }

@@ -22,7 +22,7 @@ You need the .NET 8 SDK and SQL Server. Run these in `backend/`.
    dotnet user-secrets set "Jwt:SigningKey" "<at least 32 random characters>" --project src/Nabd.WebApi
    ```
 
-2. Create the database, the first clinic with its specialties and branches, and a platform admin. Running it again changes nothing:
+2. Create the database, the first clinic with its specialties, branches and exercises, and a platform admin. Running it again only adds missing default exercises:
 
    ```
    dotnet run --project src/Nabd.WebApi --launch-profile http -- seed you@example.com

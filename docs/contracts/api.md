@@ -1,6 +1,6 @@
 # REST and SignalR contract
 
-Follows the backend specification. Sign-in, account, catalogue, booking, payment, queue, notification, AI chat, review, records, admin and platform endpoints exist now. Physiotherapy, messages, articles and statistics come later. In Development, `/swagger` shows the exact fields of the endpoints that exist. **The frontend's mock API still follows the older case states** and changes when it is connected.
+Follows the backend specification. Sign-in, account, catalogue, booking, payment, queue, notification, AI chat, review, records, physiotherapy, admin and platform endpoints exist now. Messages, articles and statistics come later. In Development, `/swagger` shows the exact fields of the endpoints that exist. **The frontend's mock API still follows the older case states** and changes when it is connected.
 
 - Base path `/api`, JSON in camelCase, times in UTC ISO 8601.
 - Errors use RFC 7807 ProblemDetails, with a stable `code`. Validation errors list messages per field in `errors`.
@@ -25,7 +25,7 @@ Follows the backend specification. Sign-in, account, catalogue, booking, payment
 | Emergencies, staff | `GET /emergencies`, `POST /emergencies/{conversationId}/acknowledge` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read` |
 | Records | Both: `GET /prescriptions`, `GET /documents`. Patient: `POST /documents`. Doctor: `POST /prescriptions`, `POST /documents/{id}/review`. Admin: `PUT/DELETE /admin/patients/{id}/insurance` |
-| Physiotherapy | `GET/POST /physio/prescriptions`, `GET/POST /physio/sessions`, `POST /physio/sessions/{id}/confirm` |
+| Physiotherapy | Both: `GET /physio/exercises`, `GET /physio/prescriptions`, `GET /physio/sessions`. Patient: `POST /physio/sessions`. Therapist: `POST /physio/prescriptions`, `POST /physio/sessions/{id}/confirm` |
 | Articles | `GET /articles`, `POST /articles`, `PUT/DELETE /articles/{id}` |
 | Admin | `PUT /admin/clinic`, `GET/PUT /admin/power-bi`, `GET/POST /admin/specialties`, `PUT /admin/specialties/{key}`, `GET/POST /admin/branches`, `PUT /admin/branches/{id}`, `GET/POST /admin/doctors`, `PUT /admin/doctors/{id}`, `POST /admin/doctors/{id}/schedules`, `DELETE /admin/doctors/{id}/schedules/{scheduleId}`, `GET /admin/users`, `PUT /admin/users/{id}/active`, `POST /admin/admins`, `GET /admin/stats` |
 | Platform admin | `GET/POST /platform/clinics`, `PUT /platform/clinics/{id}/active` |
@@ -67,6 +67,16 @@ Patients get their own prescriptions and documents. Doctors add `?patientId=`, a
 3. Open a file with `GET /files/{id}` and the token.
 4. A new prescription and a comment each send the patient a `record_updated` notification, which never includes the medical text.
 5. Only admins set insurance. Patients read it in `GET /profile`.
+
+### Physiotherapy
+
+Patients need a confirmed or completed visit in a physical therapy specialty (`canUsePhysicalTherapy` in `GET /me`); otherwise 403 `physio.no_booking`. Doctors need a physical therapy specialty; otherwise 403 `physio.not_therapist`. Doctors may add `?patientId=` to the lists.
+
+1. Every clinic starts with four exercises: `shoulder_raise`, `squat`, `knee_extension` and `neck_tilt`. Running `seed` again adds any that are missing.
+2. `POST /physio/prescriptions` takes `patientId`, `exerciseKey`, `sets` (1 to 20) and `reps` (1 to 100). The patient must have had a physical therapy visit (409 `physio.patient_not_booked`). Prescribing the same exercise again replaces it.
+3. `POST /physio/sessions` takes `prescriptionId`, `setsDone`, `repsDone` (the total), `painLevel` (0 to 10) and `engine`: `manual` (the default) or a camera engine (`media_pipe_pose`, `move_net`, `yolo`, `open_cv`). A camera session may send up to 2,000 `measurements` (`repNumber`, `joint`, `angle`, `isCorrect`, `feedback`), never images. `formScore` is the share of reps whose every measurement was correct.
+4. `confirm` takes an optional `comment`. A session is confirmed once (409 `physio.confirmed`).
+5. A new exercise and a confirmed session each send the patient a `physio_updated` notification, without medical text.
 
 ### Specialty
 

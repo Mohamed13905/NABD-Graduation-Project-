@@ -6,7 +6,7 @@
 import {
   ApiError, type AppNotification, type Appointment, type CaseState, type NotificationKind, type ReviewAction, type Article, type Attachment, type Branch, type Conversation, type ConversationStatus, type StoredConversation, type DayStats, type DirectMessage, type Doctor,
   type DocumentKind, type Exercise, type ExercisePrescription, type Lang, type MessageThread, type PatientCase, type PatientDocument, type PatientRecord,
-  type Payment, type PaymentMethod, type PhysioSession, type QueueEntry, type ReviewCase, type Role, type Slot, type Specialty,
+  type Payment, type PaymentMethod, type PhysioSession, type QueueEntry, type SessionInput, type ReviewCase, type Role, type Slot, type Specialty,
   type TriageMessage, type User, type Visit,
 } from '../types';
 import { applyCaseAction, byPriority, releasedText } from './caseMachine';
@@ -140,6 +140,9 @@ function notifyPatient(db: Db, patientId: string, n: { kind: NotificationKind; e
   if (!user) return;
   db.notifications.push({ id: id(), userId: user.id, kind: n.kind, bodyEn: n.en, bodyAr: n.ar, conversationId, createdAt: now(), isRead: false });
 }
+
+const PHYSIO_ADDED = { kind: 'physio_updated' as const, en: 'Your therapist updated your exercises. Open Smart Physical Therapy to see them.', ar: 'حدّث أخصائي العلاج الطبيعي تمارينك. افتح العلاج الطبيعي الذكي لتراها.' };
+const PHYSIO_REVIEWED = { kind: 'physio_updated' as const, en: 'Your therapist reviewed an exercise session. Open Smart Physical Therapy to see it.', ar: 'راجع أخصائي العلاج الطبيعي جلسة تمارين. افتح العلاج الطبيعي الذكي لتراها.' };
 
 type CaseParts = Pick<ReviewCase, 'kind' | 'conversationId' | 'specialtyKey' | 'urgency' | 'summary' | 'draft' | 'messages' | 'attachments'> & Partial<Pick<ReviewCase, 'recommendations' | 'warningSigns'>>;
 
@@ -641,8 +644,13 @@ export const mockApi = {
     const pid = requirePhysio(db);
     return db.physioSessions.filter((s) => s.patientId === pid).reverse();
   }),
-  logSession: (exerciseKey: string): Promise<PhysioSession> => write((db) => {
-    const s: PhysioSession = { id: id(), patientId: requirePhysio(db), exerciseKey, completedAt: now() };
+  logSession: (input: SessionInput): Promise<PhysioSession> => write((db) => {
+    const pid = requirePhysio(db);
+    const e = db.exercisePrescriptions.find((x) => x.id === input.prescriptionId && x.patientId === pid);
+    if (!e) throw new ApiError(404, 'This exercise is not prescribed to you.');
+    if (!(input.setsDone >= 1 && input.setsDone <= 50 && input.repsDone >= 0 && input.repsDone <= 5000)) throw new ApiError(400, 'Enter the sets and reps you did.');
+    if (!(input.painLevel >= 0 && input.painLevel <= 10)) throw new ApiError(400, 'Pain must be from 0 to 10.');
+    const s: PhysioSession = { id: id(), patientId: pid, prescriptionId: e.id, exerciseKey: e.exerciseKey, completedAt: now(), setsDone: input.setsDone, repsDone: input.repsDone, painLevel: input.painLevel };
     db.physioSessions.push(s);
     return s;
   }),
@@ -655,15 +663,21 @@ export const mockApi = {
     const d = requireTherapist(db);
     openPatient(db, pid);
     if (!(sets >= 1 && sets <= 20 && reps >= 1 && reps <= 100)) throw new ApiError(400, 'Enter 1 to 20 sets and 1 to 100 reps.');
-    const e: ExercisePrescription = { id: id(), patientId: pid, doctorId: d.id, exerciseKey, sets, reps };
+    // The same exercise prescribed again replaces the old one.
+    db.exercisePrescriptions = db.exercisePrescriptions.filter((x) => !(x.patientId === pid && x.exerciseKey === exerciseKey));
+    const e: ExercisePrescription = { id: id(), patientId: pid, doctorId: d.id, exerciseKey, sets, reps, createdAt: now() };
     db.exercisePrescriptions.push(e);
+    notifyPatient(db, pid, PHYSIO_ADDED);
     return e;
   }),
-  confirmSession: (sessionId: string): Promise<void> => write((db) => {
+  confirmSession: (sessionId: string, comment?: string): Promise<void> => write((db) => {
     requireTherapist(db);
     const s = find(db.physioSessions, sessionId);
     openPatient(db, s.patientId);
+    if (s.confirmedAt) throw new ApiError(409, 'This session was already reviewed.');
     s.confirmedAt = now();
+    s.doctorComment = comment?.trim() || undefined;
+    notifyPatient(db, s.patientId, PHYSIO_REVIEWED);
   }),
 
   // ---- Admin ----

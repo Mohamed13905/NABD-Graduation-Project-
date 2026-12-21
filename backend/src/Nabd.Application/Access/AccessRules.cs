@@ -5,6 +5,7 @@ using Nabd.Domain.Catalogue;
 using Nabd.Domain.Conversations;
 using Nabd.Domain.Identity;
 using Nabd.Domain.Patients;
+using Nabd.Domain.Physiotherapy;
 using Nabd.Domain.Records;
 
 namespace Nabd.Application.Access;
@@ -73,6 +74,22 @@ public sealed class AccessRules(INabdDb db, ICurrentUser user)
             (IsPatient && f.PatientId == _patientId)
             || (IsDoctor && f.Kind != MedicalFileKind.ChatAttachment && f.SpecialtyId != null && SpecialtyIds.Contains(f.SpecialtyId.Value))
             || (IsDoctor && conversations.Any(c => c.Messages.Any(m => m.MedicalFileId == f.Id))));
+    }
+
+    /// <summary>Patients see their own exercises. Doctors see their specialties' exercises for patients they may see.</summary>
+    public async Task<IQueryable<ExercisePrescription>> ExercisePrescriptionsAsync(CancellationToken ct)
+    {
+        await LoadAsync(ct);
+        var patients = Patients();
+        return db.ExercisePrescriptions.Where(e => patients.Any(p => p.Id == e.PatientId) && (IsPatient || SpecialtyIds.Contains(e.SpecialtyId)));
+    }
+
+    /// <summary>Patients see their own sessions. Doctors see their specialties' sessions for patients they may see.</summary>
+    public async Task<IQueryable<PhysioSession>> PhysioSessionsAsync(CancellationToken ct)
+    {
+        await LoadAsync(ct);
+        var patients = Patients();
+        return db.PhysioSessions.Where(x => patients.Any(p => p.Id == x.PatientId) && (IsPatient || SpecialtyIds.Contains(x.SpecialtyId)));
     }
 
     /// <summary>Doctors in a physical therapy specialty, and patients with a confirmed or completed visit to one.</summary>

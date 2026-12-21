@@ -1,16 +1,18 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api } from '../../api';
-import { Btn, Card, ErrorNote, Load, Muted, PageName } from '../../components/ui';
+import type { PatientSummary, PhysioSession } from '../../api';
+import { Btn, Card, ErrorNote, Load, Muted, PageName, Tag } from '../../components/ui';
+import { physioService } from '../../services/physioService';
+import { recordsService } from '../../services/recordsService';
 import { useLang } from '../../i18n';
 import { PatientLink } from '../records/PatientDrawer';
 import { Engines } from './engines';
 
 function useTherapy() {
   const { pick } = useLang();
-  const patients = useQuery({ queryKey: ['patients'], queryFn: api.patients }).data ?? [];
-  const exercises = useQuery({ queryKey: ['exercises'], queryFn: api.exercises }).data ?? [];
-  const data = useQuery({ queryKey: ['therapist'], queryFn: api.therapistData });
+  const patients = useQuery({ queryKey: ['patient-list'], queryFn: recordsService.patients }).data ?? [];
+  const exercises = useQuery({ queryKey: ['exercises'], queryFn: physioService.exercises }).data ?? [];
+  const data = useQuery({ queryKey: ['therapist'], queryFn: physioService.therapist });
   return {
     patients, exercises, data,
     patientOf: (id: string) => patients.find((x) => x.id === id),
@@ -18,27 +20,45 @@ function useTherapy() {
   };
 }
 
+/** One session: what the patient reported, and the therapist's review. */
+function SessionRow({ s, patient, exercise }: { s: PhysioSession; patient?: PatientSummary; exercise: string }) {
+  const { t, dayMonth } = useLang();
+  const qc = useQueryClient();
+  const [comment, setComment] = useState('');
+  const confirm = useMutation({
+    mutationFn: () => physioService.confirm(s.id, comment),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['therapist'] }),
+  });
+  return (
+    <div className="tw-space-y-2 tw-border-t tw-py-3 tw-text-sm">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
+        <span>{patient && <PatientLink id={patient.id} nameEn={patient.nameEn} nameAr={patient.nameAr} />} · {exercise}</span>
+        {s.confirmedAt ? <span className="tw-text-xs">{t('Confirmed by doctor')}</span> : <Tag c="tw-bg-[#F2A93B]/25">{t('Review Flag')}</Tag>}
+      </div>
+      <div className="tw-text-xs tw-text-slate-500">{dayMonth(s.completedAt)}{s.setsDone !== undefined && <> · {s.setsDone} {t('sets')} · {s.repsDone} {t('reps')} · {t('Pain: ')}{s.painLevel}/10</>}</div>
+      <div className="tw-text-xs tw-text-slate-500">{s.formScore !== undefined ? <>{t('Form score: ')}{s.formScore}%</> : t('No motion data: awaiting integration')}</div>
+      {s.confirmedAt ? s.doctorComment && <div className="tw-rounded-xl tw-bg-[#D2EBE7] tw-p-2 tw-text-[#444444]">{s.doctorComment}</div> : (
+        <div className="tw-flex tw-flex-wrap tw-gap-2">
+          <input aria-label={t('Comment for the patient')} placeholder={t('Comment for the patient (optional)')} maxLength={1000} className="tw-min-w-0 tw-flex-1 tw-rounded-xl tw-border tw-p-2 tw-text-sm" value={comment} onChange={(e) => setComment(e.target.value)} />
+          <Btn k="o" disabled={confirm.isPending} onClick={() => confirm.mutate()}>{t('Confirm reviewed')}</Btn>
+        </div>
+      )}
+      <ErrorNote error={confirm.error} />
+    </div>
+  );
+}
+
 export function TherapyReviewsPage() {
   const { t } = useLang();
   const { data, patientOf, exerciseName } = useTherapy();
-  const confirm = useMutation({ mutationFn: api.confirmSession });
   return (
     <>
       <PageName>{t('Smart Physical Therapy')}</PageName>
     <div className="tw-space-y-4">
       <Card>
         <div className="tw-mb-2 tw-font-medium">{t('Exercise sessions')}</div>
-        <ErrorNote error={confirm.error} />
         <Load q={data}>
-          {({ sessions }) => sessions.length === 0 ? <Muted>{t('No sessions yet.')}</Muted> : <>{sessions.map((s) => {
-            const p = patientOf(s.patientId);
-            return (
-              <div key={s.id} className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-t tw-py-3 tw-text-sm">
-                <span>{p && <PatientLink id={p.id} nameEn={p.nameEn} nameAr={p.nameAr} />} · {exerciseName(s.exerciseKey)}<div className="tw-text-xs tw-text-slate-500">{t('No motion data: awaiting integration')}</div></span>
-                {s.confirmedAt ? <span className="tw-text-xs">{t('Confirmed by doctor')}</span> : <span className="tw-flex tw-items-center tw-gap-2"><span className="tw-rounded-full tw-bg-[#F2A93B]/25 tw-px-3 tw-py-1 tw-text-xs">{t('Review Flag')}</span><Btn k="o" disabled={confirm.isPending} onClick={() => confirm.mutate(s.id)}>{t('Confirm reviewed')}</Btn></span>}
-              </div>
-            );
-          })}</>}
+          {({ sessions }) => sessions.length === 0 ? <Muted>{t('No sessions yet.')}</Muted> : <>{sessions.map((s) => <SessionRow key={s.id} s={s} patient={patientOf(s.patientId)} exercise={exerciseName(s.exerciseKey)} />)}</>}
         </Load>
       </Card>
       <Engines />
@@ -53,7 +73,11 @@ export function ExercisesPage() {
   const [f, setF] = useState({ patient: '', exercise: '', sets: 3, reps: 10 });
   const patient = f.patient || (patients[0]?.id ?? '');
   const exercise = f.exercise || (exercises[0]?.key ?? '');
-  const add = useMutation({ mutationFn: () => api.prescribeExercise(patient, exercise, f.sets, f.reps) });
+  const qc = useQueryClient();
+  const add = useMutation({
+    mutationFn: () => physioService.prescribe(patient, exercise, f.sets, f.reps),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['therapist'] }),
+  });
   const input = 'tw-rounded-xl tw-border tw-p-2.5 tw-text-sm';
   return (
     <Card cls="tw-mx-auto tw-max-w-xl tw-space-y-3">

@@ -7,6 +7,7 @@ using Nabd.Application.Clinics;
 using Nabd.Domain.Catalogue;
 using Nabd.Domain.Common;
 using Nabd.Domain.Identity;
+using Nabd.Domain.Physiotherapy;
 using Nabd.Domain.Tenants;
 
 namespace Nabd.Infrastructure.Persistence;
@@ -40,7 +41,7 @@ public sealed class ExpiredSignInCleanup(IServiceScopeFactory scopes, TimeProvid
     }
 }
 
-/// <summary>Creates the first clinic, its specialties and branches, and a platform admin. Running it again changes nothing.</summary>
+/// <summary>Creates the first clinic, its specialties, branches and exercises, and a platform admin. Running it again only adds missing exercises.</summary>
 public static class FirstClinic
 {
     public const string Slug = "nabd";
@@ -89,8 +90,25 @@ public static class FirstClinic
                 ("Nasr City Branch", "فرع مدينة نصر", "45 Abbas El-Akkad, Nasr City", "45 عباس العقاد، مدينة نصر", "+20 2 5550 0002"),
             ];
             foreach (var b in branches) db.Add(Branch.Create(T(b.En, b.Ar), T(b.AddressEn, b.AddressAr), PhoneNumber.Create(b.Phone).Value));
+            db.AddRange(ExerciseLibrary.Missing([]));
             await db.SaveChangesAsync(ct);
             return true;
+        });
+    }
+
+    /// <summary>Adds the default exercises the first clinic does not have yet, for a clinic created before they existed.</summary>
+    public static async Task<int> AddMissingExercisesAsync(IServiceProvider root, CancellationToken ct)
+    {
+        Guid id;
+        await using (var scope = root.CreateAsyncScope())
+            id = await scope.ServiceProvider.GetRequiredService<NabdDbContext>().Tenants.Where(t => t.Slug == Slug).Select(t => t.Id).SingleAsync(ct);
+        return await root.GetRequiredService<TenantRunner>().RunAsync(id, async services =>
+        {
+            var db = services.GetRequiredService<NabdDbContext>();
+            var added = ExerciseLibrary.Missing(await db.Exercises.Select(e => e.Key).ToListAsync(ct)).ToList();
+            db.AddRange(added);
+            await db.SaveChangesAsync(ct);
+            return added.Count;
         });
     }
 }

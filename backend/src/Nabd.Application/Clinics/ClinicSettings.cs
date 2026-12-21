@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nabd.Application.Auth;
 using Nabd.Domain.Common;
 using Nabd.Domain.Identity;
+using Nabd.Domain.Physiotherapy;
 using Nabd.Domain.Tenants;
 
 namespace Nabd.Application.Clinics;
@@ -93,7 +94,7 @@ public sealed class ListClinicsHandler(INabdDb db) : IRequestHandler<ListClinics
         await db.Tenants.OrderBy(t => t.Slug).Select(t => new ClinicListItem(t.Id, t.Slug, t.Name.En, t.Name.Ar, t.IsActive, t.CreatedAt)).ToArrayAsync(ct);
 }
 
-/// <summary>Creates a clinic and its first admin together, and emails the admin how to set a password.</summary>
+/// <summary>Creates a clinic, its first admin and the default exercises together, and emails the admin how to set a password.</summary>
 public sealed record CreateClinicCommand(
     string Slug, string? NameEn, string? NameAr, string ContactEmail, string ContactPhone, string TimeZoneId,
     string AdminEmail, string? AdminNameEn, string? AdminNameAr) : IRequest<Result<ClinicListItem>>;
@@ -123,6 +124,7 @@ public sealed class CreateClinicHandler(INabdDb db, TenantRunner runner) : IRequ
         {
             var own = services.GetRequiredService<INabdDb>();
             own.Tenants.Add(clinic);
+            own.Exercises.AddRange(ExerciseLibrary.Missing([]));
             var email = services.GetRequiredService<StaffInvitations>().Add(Email.Create(c.AdminEmail).Value, ValidationRules.Text(c.AdminNameEn, c.AdminNameAr), UserRole.Admin).Invitation;
             await own.SaveChangesAsync(ct);
             services.GetRequiredService<IEmailQueue>().Enqueue(email);
