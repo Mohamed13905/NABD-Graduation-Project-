@@ -1,30 +1,40 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, type Appointment } from '../../api';
 import { useNames } from '../../components/catalogue';
 import { Btn, btn, Card, ErrorNote, Load, Muted, Page, Tag, toast } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { bookingService } from '../../services/bookingService';
+import { queueService } from '../../services/queueService';
+import { onBookingChanged } from '../../services/signalrService';
 import { SlotSelects } from './SlotPicker';
 
 function Upcoming({ a }: { a: Appointment }) {
   const { t, day, time } = useLang();
   const names = useNames();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
-  const move = useMutation({ mutationFn: (at: string) => api.reschedule(a.id, at), onSuccess: () => { setEditing(false); toast(t('Rescheduled')); } });
-  const cancel = useMutation({ mutationFn: () => api.cancelAppointment(a.id), onSuccess: () => toast(t('Appointment cancelled')) });
+  const changed = () => qc.invalidateQueries({ queryKey: ['my-appointments'] });
+  const move = useMutation({ mutationFn: (at: string) => bookingService.reschedule(a, at), onSuccess: () => { setEditing(false); toast(t('Rescheduled')); void changed(); } });
+  const cancel = useMutation({ mutationFn: () => bookingService.cancel(a.id), onSuccess: () => { toast(t('Appointment cancelled')); void changed(); } });
+  // A number in the live queue, from one hour before the visit.
+  const checkIn = useMutation({ mutationFn: () => queueService.checkIn(a.id), onSuccess: () => void navigate('/queue') });
+  const today = new Date(a.startsAt).toDateString() === new Date().toDateString();
   return (
     <div className="tw-border-b tw-py-2 tw-text-sm">
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
         <span><b>{names.doctor(a.doctorId)}</b> · {day(a.startsAt)} · {time(a.startsAt)}</span>
         <span className="tw-flex tw-gap-1">
+          {today && <Btn k="g" cls="!tw-px-3 !tw-py-1" disabled={checkIn.isPending} onClick={() => checkIn.mutate()}>{t('Check in')}</Btn>}
           <Btn k="o" cls="!tw-px-3 !tw-py-1" aria-expanded={editing} onClick={() => setEditing(!editing)}>{t('Reschedule')}</Btn>
           <Btn k="d" cls="!tw-px-3 !tw-py-1" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{t('Cancel')}</Btn>
         </span>
       </div>
-      <ErrorNote error={move.error ?? cancel.error} />
-      {editing && <SlotSelects doctorId={a.doctorId} busy={move.isPending} onSave={(at) => move.mutate(at)} />}
+      <ErrorNote error={move.error ?? cancel.error ?? checkIn.error} />
+      {editing && <SlotSelects doctorId={a.doctorId} branchId={a.branchId} busy={move.isPending} onSave={(at) => move.mutate(at)} />}
     </div>
   );
 }
@@ -45,7 +55,10 @@ function ExerciseEntry() {
 export function AppointmentsPage() {
   const { t, dayMonth, time } = useLang();
   const names = useNames();
-  const q = useQuery({ queryKey: ['my-appointments'], queryFn: api.myAppointments });
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['my-appointments'], queryFn: bookingService.mine });
+  // Confirmed payments and changes by the clinic arrive live.
+  useEffect(() => onBookingChanged(() => void qc.invalidateQueries({ queryKey: ['my-appointments'] })), [qc]);
   const now = new Date().toISOString();
   return (
     <Page name={t('My Appointments')}>

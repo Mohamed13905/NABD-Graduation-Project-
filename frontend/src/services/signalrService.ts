@@ -6,7 +6,7 @@ import { serverOrigin, settings, usesServer } from './http';
 /** Messages carry ids and statuses only. Read the data again through the API after each one. */
 export interface LiveChange { conversationId?: string; status?: ConversationStatus; notificationId?: string; appointmentId?: string }
 type Listener = (change: LiveChange) => void;
-type HubName = 'conversations' | 'notifications';
+type HubName = 'conversations' | 'notifications' | 'queue';
 
 interface Hub {
   listeners: Map<Listener, string[]>;
@@ -19,6 +19,7 @@ interface Hub {
 const hubs: Record<HubName, Hub> = {
   conversations: { listeners: new Map(), events: new Set(), connection: null, stopMock: null },
   notifications: { listeners: new Map(), events: new Set(), connection: null, stopMock: null },
+  queue: { listeners: new Map(), events: new Set(), connection: null, stopMock: null },
 };
 
 /** Calls every listener of the hub that asked for this event. An empty event means "anything may have changed". */
@@ -101,3 +102,9 @@ export const onReviewQueueChanged = (listener: Listener) => listen('conversation
 
 /** A new notification for the signed-in user, or a booking or payment of theirs changed. */
 export const onNotificationCreated = (listener: Listener) => listen('notifications', ['NotificationCreated', 'AppointmentUpdated', 'PaymentUpdated'], listener);
+
+/** Today's line changed for a doctor this user is waiting for, sees patients for, or (admins) runs. */
+export const onQueueChanged = (listener: Listener) => listen('queue', ['QueueUpdated'], listener);
+
+/** A booking or payment of this user changed, such as a payment confirmed by Paymob. */
+export const onBookingChanged = (listener: Listener) => listen('notifications', ['AppointmentUpdated', 'PaymentUpdated'], listener);

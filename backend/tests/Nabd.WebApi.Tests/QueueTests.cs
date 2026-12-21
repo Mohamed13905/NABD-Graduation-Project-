@@ -101,8 +101,15 @@ public class QueueTests(ApiFixture fixture) : BookingSteps(fixture), IClassFixtu
         Assert.Equal(("in_consultation", 0, 2), await Place());
         Assert.Empty(forAway);
 
+        // The patient whose visit just ended still hears about it, so their screen can show it is done.
+        await Task.Delay(300);
+        updates.Clear();
+        await c.Doctor.ExpectAsync(HttpStatusCode.NoContent, Post, $"/api/queue/{secondTicket}/finish");
+        await NextAsync(updates);
+        Assert.Equal("done", (await Place()).Item1);
+
         var (colleague, _) = await NewDoctorAsync(c.Slug, c.Admin, "colleague@example.com");
-        await colleague.FailsAsync(HttpStatusCode.NotFound, "queue.not_found", Post, $"/api/queue/{secondTicket}/finish");
+        await colleague.FailsAsync(HttpStatusCode.NotFound, "queue.not_found", Post, $"/api/queue/{firstTicket}/finish");
         Assert.Equal(0, (await colleague.GetAsync($"/api/queue?doctorId={c.DoctorId}")).GetArrayLength());
         await c.Doctor.FailsAsync(HttpStatusCode.Conflict, "appointment.not_started", Post, $"/api/appointments/{far}/no-show");
         await c.Doctor.PostAsync($"/api/appointments/{far}/complete");

@@ -62,6 +62,8 @@ export interface Doctor {
 export interface Slot {
   startsAt: string;
   available: boolean;
+  /** The branch of this time, from the server. */
+  branchId?: string;
 }
 
 export type AppointmentStatus = 'Held' | 'Confirmed' | 'Cancelled' | 'Attended' | 'NoShow';
@@ -90,7 +92,8 @@ export interface Payment {
   appointmentId: string;
   amount: number;
   method: PaymentMethod;
-  status: 'Pending' | 'Paid' | 'Failed';
+  /** Refund: paid after the hold ended, so the visit is not confirmed and the clinic returns the money. */
+  status: 'Pending' | 'Paid' | 'Failed' | 'Refund';
 }
 
 export interface Attachment {
@@ -297,7 +300,9 @@ export interface QueueEntry {
   patientId?: string;
   patientNameEn: string;
   patientNameAr: string;
-  status: 'Waiting' | 'InConsultation' | 'Done';
+  status: 'Waiting' | 'InConsultation' | 'Done' | 'Skipped';
+  /** The visit this ticket is for. */
+  appointmentId?: string;
 }
 
 export interface DirectMessage {

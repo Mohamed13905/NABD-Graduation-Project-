@@ -537,6 +537,19 @@ export const mockApi = {
       serving: line.find((q) => q.status === 'InConsultation')?.number,
     };
   }),
+  /** Gives the patient a number for today's visit. Checking in again returns the same ticket. */
+  checkIn: (appointmentId: string): Promise<QueueEntry> => write((db) => {
+    const a = ownAppointment(db, appointmentId);
+    if (a.status !== 'Confirmed' || new Date(a.startsAt).toDateString() !== new Date().toDateString()) throw new ApiError(409, 'This appointment is not today.');
+    const existing = db.queue.find((q) => q.appointmentId === a.id || (q.patientId === a.patientId && q.doctorId === a.doctorId));
+    if (existing) return existing;
+    const entry: QueueEntry = {
+      id: id(), number: Math.max(0, ...db.queue.filter((q) => q.doctorId === a.doctorId).map((q) => q.number)) + 1, doctorId: a.doctorId,
+      patientId: a.patientId, patientNameEn: a.patientNameEn, patientNameAr: a.patientNameAr, status: 'Waiting', appointmentId: a.id,
+    };
+    db.queue.push(entry);
+    return entry;
+  }),
   doctorQueue: (): Promise<QueueEntry[]> => read((db) => { const d = doctorOf(db); return db.queue.filter((q) => q.doctorId === d.id); }),
   callNext: (): Promise<void> => write((db) => {
     const d = doctorOf(db);

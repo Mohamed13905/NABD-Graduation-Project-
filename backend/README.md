@@ -45,7 +45,7 @@ You need the .NET 8 SDK and SQL Server. Run these in `backend/`.
 | `Paymob:SecretKey`, `Paymob:PublicKey`, `Paymob:HmacSecret` | Paymob dashboard, with test mode on |
 | `Paymob:IntegrationIds:Card`, `Paymob:IntegrationIds:Wallet` | Paymob dashboard, payment integrations. One is enough |
 | `Paymob:CallbackUrl` | Public https address that ends in `/api/payments/paymob/webhook`. On your own machine this needs a tunnel |
-| `Paymob:RedirectUrl` | Frontend page that patients return to |
+| `Paymob:RedirectUrl` | The frontend's `/payment-return` page, such as `http://localhost:5173/payment-return` |
 
 **AI chat.** Without n8n, the chat stores messages and finds emergencies but does not answer. To connect it, activate the workflow from [rag/README.md](../rag/README.md), then save both of these:
 

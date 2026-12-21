@@ -1,18 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api } from '../../api';
 import { Btn, Load, Loading, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { bookingService } from '../../services/bookingService';
 
-const useDates = (doctorId: string) => useQuery({ queryKey: ['dates', doctorId], queryFn: () => api.doctorDates(doctorId) });
-const useSlots = (doctorId: string, date: string) => useQuery({ queryKey: ['slots', doctorId, date], queryFn: () => api.slots(doctorId, date), enabled: !!date });
+const useDates = (doctorId: string, branchId?: string) => useQuery({ queryKey: ['dates', doctorId, branchId], queryFn: () => bookingService.dates(doctorId, branchId) });
+const useSlots = (doctorId: string, date: string, branchId?: string) =>
+  useQuery({ queryKey: ['slots', doctorId, branchId, date], queryFn: () => bookingService.slots(doctorId, date, branchId), enabled: !!date });
 
 /** Day and time buttons of the booking window. */
-export function SlotPicker({ doctorId, value, onChange }: { doctorId: string; value: string | null; onChange: (startsAt: string | null) => void }) {
+export function SlotPicker({ doctorId, branchId, value, onChange }: { doctorId: string; branchId?: string; value: string | null; onChange: (startsAt: string | null) => void }) {
   const { t, day, time } = useLang();
   const [date, setDate] = useState('');
-  const dates = useDates(doctorId);
-  const slots = useSlots(doctorId, date);
+  const dates = useDates(doctorId, branchId);
+  const slots = useSlots(doctorId, date, branchId);
   return (
     <Load q={dates}>
       {(days) => (
@@ -36,13 +37,13 @@ export function SlotPicker({ doctorId, value, onChange }: { doctorId: string; va
 }
 
 /** Two lists and a save button, for moving an appointment. */
-export function SlotSelects({ doctorId, busy, onSave }: { doctorId: string; busy: boolean; onSave: (startsAt: string) => void }) {
+export function SlotSelects({ doctorId, branchId, busy, onSave }: { doctorId: string; branchId?: string; busy: boolean; onSave: (startsAt: string) => void }) {
   const { t, day, time } = useLang();
   const [picked, setPicked] = useState('');
   const [at, setAt] = useState('');
-  const dates = useDates(doctorId);
+  const dates = useDates(doctorId, branchId);
   const date = picked || (dates.data?.[0] ?? '');
-  const slots = useSlots(doctorId, date);
+  const slots = useSlots(doctorId, date, branchId);
   const free = slots.data?.filter((s) => s.available) ?? [];
   const chosen = free.some((s) => s.startsAt === at) ? at : (free[0]?.startsAt ?? '');
   if (!dates.data) return <Loading />;

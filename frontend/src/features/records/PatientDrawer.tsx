@@ -6,6 +6,7 @@ import { api, type PatientRecord } from '../../api';
 import { DocTile } from '../../components/Attachment';
 import { Btn, Card, Load, Muted, Overlay } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { queueService } from '../../services/queueService';
 import { ageOf } from './age';
 import { Prescription } from './Prescription';
 
@@ -67,7 +68,7 @@ function Drawer({ id, started, onStart, onClose }: { id: string; started: boolea
   const [shown, setShown] = useState(false);
   const [tab, setTab] = useState(0);
   const patient = useQuery({ queryKey: ['patient', id], queryFn: () => api.patient(id) });
-  const queue = useQuery({ queryKey: ['doctor-queue'], queryFn: api.doctorQueue });
+  const queue = useQuery({ queryKey: ['doctor-queue'], queryFn: queueService.doctorQueue });
   useEffect(() => { const timer = setTimeout(() => setShown(true), 15); return () => clearTimeout(timer); }, []);
   const close = () => { setShown(false); setTimeout(onClose, 250); };
   const seen = started || queue.data?.some((x) => x.patientId === id && x.status !== 'Waiting');

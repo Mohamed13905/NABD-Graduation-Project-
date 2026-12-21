@@ -1,12 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../../api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { addDays, localDate } from '../../api/mock/slots';
 import { useAuth } from '../../app/auth';
 import { useDoctors, useNames } from '../../components/catalogue';
 import { Card, Load, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
 import { PatientLink } from '../records/PatientDrawer';
 import { isOpen, REVIEWS } from './ReviewPages';
+import { bookingService } from '../../services/bookingService';
 import { doctorReviewService } from '../../services/doctorReviewService';
+import { queueService } from '../../services/queueService';
+import { onBookingChanged } from '../../services/signalrService';
+import { useLiveQueue } from '../queue/QueuePages';
 
 /** "Dr. Name – Specialty", shown above the overview and the review list. */
 export function DoctorHeading() {
@@ -18,9 +23,13 @@ export function DoctorHeading() {
 
 export function OverviewPage() {
   const { t, pick, day, time } = useLang();
-  const appointments = useQuery({ queryKey: ['doctor-appointments'], queryFn: api.doctorAppointments });
+  const qc = useQueryClient();
+  // New, moved and cancelled visits arrive live.
+  useEffect(() => onBookingChanged(() => void qc.invalidateQueries({ queryKey: ['doctor-appointments'] })), [qc]);
+  const appointments = useQuery({ queryKey: ['doctor-appointments'], queryFn: () => bookingService.staffList(localDate(addDays(new Date(), -7)), localDate(addDays(new Date(), 45))) });
   const cases = useQuery({ queryKey: REVIEWS, queryFn: doctorReviewService.list });
-  const queue = useQuery({ queryKey: ['doctor-queue'], queryFn: api.doctorQueue });
+  const queue = useQuery({ queryKey: ['doctor-queue'], queryFn: queueService.doctorQueue });
+  useLiveQueue(['doctor-queue']);
   const now = new Date();
   return (
     <div className="tw-space-y-4">

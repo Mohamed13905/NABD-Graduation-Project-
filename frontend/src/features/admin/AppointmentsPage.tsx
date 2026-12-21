@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api, type AppointmentStatus } from '../../api';
+import type { AppointmentStatus } from '../../api';
 import { localDate } from '../../api/mock/slots';
 import { useNames } from '../../components/catalogue';
 import { Card, Load, Muted, Tag } from '../../components/ui';
 import { tk, useLang } from '../../i18n';
+import { bookingService } from '../../services/bookingService';
 import { Stats, type Range } from './range';
 
 const SHOWN = 40;
@@ -21,7 +22,7 @@ export function AdminAppointments({ range }: { range: Range }) {
   const names = useNames();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<AppointmentStatus | ''>('');
-  const q = useQuery({ queryKey: ['admin-appointments', range.from, range.to], queryFn: () => api.adminAppointments(range.from, range.to) });
+  const q = useQuery({ queryKey: ['admin-appointments', range.from, range.to], queryFn: () => bookingService.staffList(range.from, range.to) });
   const s = search.trim().toLowerCase();
   const filters: [AppointmentStatus | '', string][] = [['', t('All')], ['Attended', t('Attended')], ['NoShow', pick('No-show', 'لم يحضر')], ['Cancelled', t('Cancelled')]];
   const find = t('Search patient or doctor…');

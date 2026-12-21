@@ -7,7 +7,7 @@ import { AdminArea } from '../features/admin/AdminArea';
 import { LoginPage, RegisterPage } from '../features/auth/AuthPages';
 import { AppointmentsPage } from '../features/booking/AppointmentsPage';
 import { BookingPage } from '../features/booking/BookingPage';
-import { CheckoutPage } from '../features/booking/CheckoutPage';
+import { CheckoutPage, PaymentReturnPage } from '../features/booking/CheckoutPage';
 import { ArticlesListPage } from '../features/home/Articles';
 import { HomePage } from '../features/home/HomePage';
 import { MessagesPage } from '../features/messages/MessagesPage';
@@ -57,6 +57,7 @@ export function App() {
               <Route index element={null} />
               <Route path="book" element={patient(<BookingPage />)} />
               <Route path="checkout/:id" element={patient(<CheckoutPage />)} />
+              <Route path="payment-return" element={patient(<PaymentReturnPage />)} />
             </Route>
             <Route path="articles" element={<ArticlesListPage />} />
             <Route path="appointments" element={patient(<AppointmentsPage />)} />

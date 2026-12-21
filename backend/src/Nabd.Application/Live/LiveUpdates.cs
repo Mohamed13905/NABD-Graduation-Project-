@@ -51,7 +51,7 @@ public sealed class LiveUpdateHandlers(INabdDb db, ITenantContext tenant, ILiveU
         var e = n.Event;
         var users = await (from t in db.QueueTickets
                            join p in db.Patients on t.PatientId equals p.Id
-                           where t.DoctorId == e.DoctorId && t.Day == e.Day && t.Status != QueueStatus.Done
+                           where t.DoctorId == e.DoctorId && t.Day == e.Day
                            select p.UserId).Union(db.Doctors.Where(d => d.Id == e.DoctorId).Select(d => d.UserId)).ToListAsync();
         var update = new QueueUpdate(e.DoctorId, e.BranchId, e.Day);
         await live.SendAsync(LiveChannel.Queue, users, "QueueUpdated", update);

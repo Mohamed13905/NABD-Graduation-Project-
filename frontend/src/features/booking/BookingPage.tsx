@@ -1,12 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CreditCard, MapPin, ShieldCheck, Store, Wallet } from 'lucide-react';
+import { CalendarCheck, CreditCard, MapPin, ShieldCheck, Store, Wallet } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, type Appointment, type PaymentMethod } from '../../api';
+import type { Appointment, PaymentMethod } from '../../api';
 import { useBranches, useDoctors, useNames, useSpecialties } from '../../components/catalogue';
 import { Btn, ErrorNote, Load, Loading, Muted, Unavailable } from '../../components/ui';
 import { tk, useLang } from '../../i18n';
+import { bookingService, rememberPayment } from '../../services/bookingService';
 import { BookingFrame } from './BookingFrame';
+import { Confirmed } from './CheckoutPage';
 import { SlotPicker } from './SlotPicker';
 
 const METHODS: Record<PaymentMethod, [string, typeof CreditCard]> = {
@@ -24,9 +26,35 @@ function PayStep({ held }: { held: Appointment }) {
   const navigate = useNavigate();
   const names = useNames();
   const doctor = useDoctors().data?.find((d) => d.id === held.doctorId);
-  const methods = useQuery({ queryKey: ['payment-methods'], queryFn: api.paymentMethods });
-  const [method, setMethod] = useState<PaymentMethod>('card');
-  const pay = useMutation({ mutationFn: () => api.checkout(held.id, method), onSuccess: (p) => void navigate(`/checkout/${p.id}`) });
+  const free = held.fee === 0;
+  const methods = useQuery({ queryKey: ['payment-methods'], queryFn: bookingService.paymentMethods, enabled: !free });
+  const [chosen, setMethod] = useState<PaymentMethod | null>(null);
+  const method = chosen ?? methods.data?.[0] ?? 'card';
+  const [done, setDone] = useState(false);
+  const pay = useMutation({
+    mutationFn: () => bookingService.checkout(held.id, method),
+    onSuccess: (r) => {
+      // A free visit is confirmed at once. A paid one goes to Paymob, which sends the patient back to /payment-return.
+      if (r.confirmed) return setDone(true);
+      if (!r.paymentId) return;
+      rememberPayment(r.paymentId);
+      if (r.checkoutUrl) window.location.assign(r.checkoutUrl);
+      else void navigate(`/checkout/${r.paymentId}`);
+    },
+  });
+  if (done) return <Confirmed appointment={{ ...held, status: 'Confirmed' }} />;
+  if (free) {
+    return (
+      <>
+        <div className="tw-rounded-xl tw-bg-[#D2EBE7] tw-p-3 tw-text-sm">
+          <b>{names.doctor(held.doctorId)}</b> · {doctor && names.specialty(doctor.specialtyKey)}<br />{names.branch(held.branchId)} · {day(held.startsAt)} · {time(held.startsAt)}
+          <div className="tw-mt-1 tw-flex tw-justify-between tw-font-medium"><span>{t('Total')}</span><span>{t('Free')}</span></div>
+        </div>
+        <ErrorNote error={pay.error} />
+        <Btn k="g" cls="tw-w-full" disabled={pay.isPending} onClick={() => pay.mutate()}><CalendarCheck size={16} aria-hidden />{t('Confirm booking')}</Btn>
+      </>
+    );
+  }
   return (
     <>
       <div className="tw-rounded-xl tw-bg-[#D2EBE7] tw-p-3 tw-text-sm">
@@ -34,10 +62,10 @@ function PayStep({ held }: { held: Appointment }) {
         <div className="tw-mt-1 tw-flex tw-justify-between tw-font-medium"><span>{t('Total')}</span><span>{money(held.fee)}</span></div>
       </div>
       <Load q={methods}>
-        {(list) => <>{list.map((m) => { const [label, Icon] = METHODS[m]; return <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} className={`tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-xl tw-border tw-p-3 tw-text-sm tw-font-medium ${method === m ? 'tw-border-[#0B8FAC] tw-bg-[#D2EBE7]' : ''}`}><Icon size={18} aria-hidden />{t(label)}</button>; })}</>}
+        {(list) => !list.length ? <Muted>{t('Online payment is not available yet. Choose a free visit or contact the clinic.')}</Muted> : <>{list.map((m) => { const [label, Icon] = METHODS[m]; return <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} className={`tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-xl tw-border tw-p-3 tw-text-sm tw-font-medium ${method === m ? 'tw-border-[#0B8FAC] tw-bg-[#D2EBE7]' : ''}`}><Icon size={18} aria-hidden />{t(label)}</button>; })}</>}
       </Load>
       <ErrorNote error={pay.error} />
-      <Btn k="g" cls="tw-w-full" disabled={pay.isPending} onClick={() => pay.mutate()}>{pay.isPending ? t('Processing payment…') : t('Pay {{amount}}', { amount: money(held.fee) })}</Btn>
+      <Btn k="g" cls="tw-w-full" disabled={pay.isPending || !methods.data?.length} onClick={() => pay.mutate()}>{pay.isPending ? t('Processing payment…') : t('Pay {{amount}}', { amount: money(held.fee) })}</Btn>
       <div className="tw-flex tw-items-center tw-gap-1 tw-text-[11px] tw-text-slate-500"><ShieldCheck size={12} aria-hidden />{t('Slot is held for 10 minutes and confirmed only after the gateway confirms payment.')}</div>
     </>
   );
@@ -54,7 +82,10 @@ export function BookingPage() {
   const [held, setHeld] = useState<Appointment | null>(null);
   // Set when the patient books because a doctor asked to see them. The booking is linked to that conversation.
   const linked = params.get('conversation') ?? undefined;
-  const hold = useMutation({ mutationFn: (v: { doctor: string; at: string }) => api.hold(v.doctor, branchId, v.at, linked), onSuccess: setHeld });
+  const hold = useMutation({
+    mutationFn: (v: { doctor: string; specialty: string; at: string }) => bookingService.hold({ doctorId: v.doctor, specialtyKey: v.specialty, branchId, startsAt: v.at, conversationId: linked }),
+    onSuccess: setHeld,
+  });
 
   if (!specialties.data || !doctors.data || !branches.data) return <BookingFrame step={0}><Loading /></BookingFrame>;
   // Links from doctor cards, triage and cases fill in the first steps.
@@ -80,9 +111,9 @@ export function BookingPage() {
       {step === 2 && !team.length && <Muted>{t('No doctors in this specialty yet.')}</Muted>}
       {step === 3 && doctor && (
         <>
-          <SlotPicker doctorId={doctor.id} value={startsAt} onChange={setStartsAt} />
+          <SlotPicker doctorId={doctor.id} branchId={branchId} value={startsAt} onChange={setStartsAt} />
           <ErrorNote error={hold.error} />
-          <Btn cls="tw-w-full" disabled={!startsAt || hold.isPending} onClick={() => startsAt && hold.mutate({ doctor: doctor.id, at: startsAt })}>{t('Continue to payment')}</Btn>
+          <Btn cls="tw-w-full" disabled={!startsAt || hold.isPending} onClick={() => startsAt && hold.mutate({ doctor: doctor.id, specialty: specialty.key, at: startsAt })}>{t('Continue to payment')}</Btn>
         </>
       )}
       {step === 4 && held && <PayStep held={held} />}
