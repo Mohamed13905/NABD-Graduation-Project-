@@ -53,6 +53,7 @@ select option { background-color: #FFFFFF; color: #444444; }
 .nabd-dark .bdg-done { background: rgba(47, 182, 124, 0.2); color: #86EFAC; border-color: rgba(47, 182, 124, 0.4); }
 .nabd-dark [class*='bg-[#2FB67C]/20'] { color: #86EFAC; }
 .nabd-dark [class*='bg-[#E0575B]/20'] { color: #FCA5A5; }
+.nabd-dark .tw-bg-\[\#FCEAEA\] { background: #4a2a2b !important; color: #FCA5A5 !important; }
 .nabd-dark :is([class*='bg-[#F2A93B]/30'], [class*='bg-[#F2A93B]/25']) { color: #FCD34D; }
 
 /* Top bar: one row on a computer. On smaller screens the links sit in a second row that scrolls sideways. */

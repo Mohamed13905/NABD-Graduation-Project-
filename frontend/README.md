@@ -30,6 +30,12 @@ The figures, ratings and reviews in `src/components/demoContent.ts` are invented
 
 Text uses only weights 400 and 500.
 
+## Backend connection
+
+Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` (or `REACT_APP_API_BASE_URL`) to the API address, such as `https://localhost:7071/api`. Empty means demo data.
+
+Only the AI chat uses it so far, through `src/services/aiChatService.ts` (REST) and `src/services/signalrService.ts` (live status from `/hubs/conversations`). Both need a signed-in user's token, which real sign-in supplies in a later phase, so leave the address empty until then.
+
 ## Mock API
 
 There is no backend yet. `src/api/mock` follows `docs/contracts/api.md` and keeps its data in your browser, rebuilt each day. Doctors, patients and figures are invented. Emails and payments are simulated, and triage asks fixed questions without calling an AI.

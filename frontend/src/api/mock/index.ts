@@ -4,7 +4,7 @@
  * It is not a security boundary, because everything here runs in the visitor's browser.
  */
 import {
-  ApiError, type Appointment, type Article, type Attachment, type Branch, type Conversation, type DayStats, type DirectMessage, type Doctor,
+  ApiError, type Appointment, type Article, type Attachment, type Branch, type Conversation, type ConversationStatus, type StoredConversation, type DayStats, type DirectMessage, type Doctor,
   type Exercise, type ExercisePrescription, type Lang, type MessageThread, type PatientCase, type PatientDocument, type PatientRecord,
   type Payment, type PaymentMethod, type PhysioSession, type QueueEntry, type ReviewCase, type Role, type Slot, type Specialty,
   type TriageMessage, type User, type Visit,
@@ -167,11 +167,25 @@ function changeable(a: Appointment): Appointment {
   return a;
 }
 
-function ownConversation(db: Db, conversationId: string): Conversation {
+/** A doctor's decision moves the conversation on, as on the server. */
+const AFTER_REVIEW: Partial<Record<ReviewCase['state'], ConversationStatus>> = { Approved: 'confirmed', ApprovedWithEdits: 'edited', AppointmentRequested: 'appointment_required' };
+
+function patientConversation(db: Db, c: StoredConversation): Conversation {
+  const kase = db.cases.find((x) => x.id === c.caseId);
+  const status = (kase && AFTER_REVIEW[kase.state]) ?? c.status;
+  const released = kase && (kase.state === 'Approved' || kase.state === 'ApprovedWithEdits') ? kase.releasedText : undefined;
+  return {
+    id: c.id, specialtyKey: c.specialtyKey, status, isEmergency: c.isEmergency, createdAt: c.createdAt, endedAt: c.endedAt,
+    lastActivityAt: c.messages.at(-1)?.at ?? c.createdAt, title: c.messages.find((m) => m.role === 'patient' && m.text)?.text,
+    responseForPatient: released, messages: c.messages.map(withUrls),
+  };
+}
+
+function ownConversation(db: Db, conversationId: string): StoredConversation {
   const c = find(db.conversations, conversationId);
   if (c.patientId !== patientId(db)) throw new ApiError(404, 'Not found.');
-  if (c.status === 'EmergencyLocked') throw new ApiError(409, 'This chat stopped because of a possible emergency.');
-  if (c.status === 'Submitted') throw new ApiError(409, 'This case was already sent. Start a new conversation.');
+  if (c.isEmergency) throw new ApiError(409, 'This chat stopped because of a possible emergency.');
+  if (c.status !== 'in_progress') throw new ApiError(409, 'This conversation has ended. Start a new one.');
   return c;
 }
 
@@ -312,20 +326,25 @@ export const mockApi = {
     const pid = patientId(db);
     return db.conversations
       .filter((c) => c.patientId === pid)
-      .map((c) => ({ ...c, messages: c.messages.map(withUrls) }))
+      .map((c) => patientConversation(db, c))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }),
+  conversation: (conversationId: string): Promise<Conversation> => read((db) => {
+    const c = find(db.conversations, conversationId);
+    if (c.patientId !== patientId(db)) throw new ApiError(404, 'Not found.');
+    return patientConversation(db, c);
   }),
   startConversation: (specialtyKey: string, lang: Lang): Promise<Conversation> => write((db) => {
     const p = find(db.patients, patientId(db));
     const s = db.specialties.find((x) => x.key === specialtyKey);
     if (!s?.isActive || !s.aiEnabled) throw new ApiError(400, 'AI triage is not available for this specialty.');
     const first = (lang === 'ar' ? p.nameAr : p.nameEn).split(' ')[0];
-    const c: Conversation = {
-      id: id(), patientId: p.id, specialtyKey, status: 'Open', isComplete: false, createdAt: now(),
+    const c: StoredConversation = {
+      id: id(), patientId: p.id, specialtyKey, status: 'in_progress', isEmergency: false, isComplete: false, createdAt: now(),
       messages: [{ id: id(), role: 'assistant', kind: 'question', text: TEXT.hello[lang].replace('{name}', () => first), at: now() }],
     };
     db.conversations.push(c);
-    return c;
+    return patientConversation(db, c);
   }),
   sendMessage: (conversationId: string, text: string, lang: Lang, attachment?: Attachment): Promise<Conversation> => write((db) => {
     const c = ownConversation(db, conversationId);
@@ -336,7 +355,7 @@ export const mockApi = {
 
     if (isRedFlag(value)) {
       reply('emergency', TEXT.emergency[lang]);
-      c.status = 'EmergencyLocked';
+      Object.assign(c, { status: 'pending_doctor_review', isEmergency: true, endedAt: now() });
       c.caseId = newCase(db, find(db.patients, c.patientId), {
         kind: 'Triage', conversationId: c.id, specialtyKey: c.specialtyKey, urgency: 'emergency',
         summary: 'رصدت القواعد علامة خطر في رسالة المريض. راجع المحادثة فورًا.', draft: '',
@@ -352,7 +371,7 @@ export const mockApi = {
         reply('notice', TEXT.enough[lang]);
       }
     }
-    return { ...c, messages: c.messages.map(withUrls) };
+    return patientConversation(db, c);
   }),
   submitConversation: (conversationId: string, lang: Lang): Promise<PatientCase> => write((db) => {
     const c = ownConversation(db, conversationId);
@@ -368,8 +387,7 @@ export const mockApi = {
       draft: lines ? draft : '',
       messages: clone(c.messages), attachments: said.flatMap((m) => (m.attachment ? [m.attachment] : [])),
     });
-    c.status = 'Submitted';
-    c.caseId = created.id;
+    Object.assign(c, { status: 'pending_doctor_review', endedAt: now(), caseId: created.id });
     return patientView(created);
   }),
 

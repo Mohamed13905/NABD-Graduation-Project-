@@ -82,8 +82,35 @@ it('stops the chat on a red flag and offers a call', async () => {
   await user.click(await screen.findByRole('button', { name: 'ENT' }));
   await user.type(await screen.findByRole('textbox'), 'I have chest pain{Enter}');
   const alert = await screen.findByRole('alert');
+  expect(within(alert).getByText('Warning signs found')).toBeInTheDocument();
   expect(within(alert).getByRole('link', { name: 'Call 123' })).toHaveAttribute('href', 'tel:123');
   expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'End Conversation' })).toBeNull();
+});
+
+it('ends a conversation only after the patient confirms, and keeps it in history', async () => {
+  const user = await open('/triage', 'patient');
+  await user.click(await screen.findByRole('checkbox'));
+  await user.click(await screen.findByRole('button', { name: 'Dermatology' }));
+  expect(await screen.findByText('Another specialty? Start a new conversation')).toBeInTheDocument();
+  await user.type(await screen.findByRole('textbox'), 'Itchy rash on my arm{Enter}');
+  await screen.findByText('Itchy rash on my arm');
+
+  await user.click(screen.getByRole('button', { name: 'End Conversation' }));
+  let dialog = within(await screen.findByRole('dialog', { name: 'End this conversation?' }));
+  await user.click(dialog.getByRole('button', { name: 'Keep chatting' }));
+  expect(screen.getByRole('textbox')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'End Conversation' }));
+  dialog = within(await screen.findByRole('dialog', { name: 'End this conversation?' }));
+  await user.click(dialog.getByRole('button', { name: 'End Conversation' }));
+  expect(await screen.findByText('This conversation has ended and was sent for medical review.')).toBeInTheDocument();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getAllByText('Awaiting doctor review').length).toBeGreaterThan(0);
+
+  await user.click(screen.getByTitle('Previous chats'));
+  const drawer = within(screen.getByRole('complementary', { name: 'Previous chats' }));
+  expect(await drawer.findByText('Itchy rash on my arm')).toBeInTheDocument();
 });
 
 it('lets a doctor edit and release a case', async () => {

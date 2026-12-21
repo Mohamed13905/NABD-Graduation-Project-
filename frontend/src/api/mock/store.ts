@@ -1,7 +1,7 @@
 import { createSeed, DEMO_PASSWORD, type Db } from './seed';
 import { localDate } from './slots';
 
-const KEY = 'nabd.mock.v3';
+const KEY = 'nabd.mock.v4';
 const listeners = new Set<() => void>();
 /** Blob URLs only work in the page that created them, so they are never saved. */
 const liveUrls = new Map<string, string>();

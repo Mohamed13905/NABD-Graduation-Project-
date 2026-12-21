@@ -105,15 +105,41 @@ export interface TriageMessage {
   attachment?: Attachment;
 }
 
-export interface Conversation {
+/** The server's conversation statuses, in the order a conversation moves through them. */
+export type ConversationStatus =
+  | 'in_progress'
+  | 'pending_doctor_review'
+  | 'confirmed'
+  | 'edited'
+  | 'appointment_required'
+  | 'appointment_pending'
+  | 'appointment_confirmed';
+
+/** One AI chat. Its specialty is fixed when it starts and never changes. */
+export interface ConversationSummary {
   id: string;
-  patientId: string;
   specialtyKey: string;
-  status: 'Open' | 'Submitted' | 'EmergencyLocked';
+  status: ConversationStatus;
+  /** Warning signs were found. The chat has stopped and doctors were alerted. */
+  isEmergency: boolean;
+  createdAt: string;
+  lastActivityAt: string;
+  endedAt?: string;
+  /** First thing the patient wrote, when known. */
+  title?: string;
+}
+
+export interface Conversation extends ConversationSummary {
+  messages: TriageMessage[];
+  /** Empty until a doctor decides. Never the AI's own draft. */
+  responseForPatient?: string;
+}
+
+/** How the demo data stores a conversation. */
+export interface StoredConversation extends Omit<Conversation, 'title' | 'responseForPatient' | 'lastActivityAt'> {
+  patientId: string;
   isComplete: boolean;
   caseId?: string;
-  createdAt: string;
-  messages: TriageMessage[];
 }
 
 export type CaseState =

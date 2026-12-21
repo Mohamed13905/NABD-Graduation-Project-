@@ -88,15 +88,16 @@ describe('triage and review gate', () => {
     await as('patient');
     const c = await api.startConversation('dermatology', 'ar');
     const after = await api.sendMessage(c.id, 'عندي ألم في الصدر', 'ar');
-    expect(after.status).toBe('EmergencyLocked');
+    expect(after).toMatchObject({ status: 'pending_doctor_review', isEmergency: true });
     expect(after.messages.at(-1)?.text).toContain('123');
     await expect(api.sendMessage(c.id, 'hello', 'ar')).rejects.toThrow('emergency');
+    const caseId = (await api.myCases()).find((x) => x.conversationId === c.id)?.id;
     await as('hala');
-    expect((await api.reviewCases())[0]).toMatchObject({ id: after.caseId, urgency: 'emergency' });
+    expect((await api.reviewCases())[0]).toMatchObject({ id: caseId, urgency: 'emergency' });
     await as('admin');
-    expect((await api.reviewCases()).some((x) => x.id === after.caseId)).toBe(true);
+    expect((await api.reviewCases()).some((x) => x.id === caseId)).toBe(true);
     await as('youssef');
-    expect((await api.reviewCases()).some((x) => x.id === after.caseId)).toBe(false);
+    expect((await api.reviewCases()).some((x) => x.id === caseId)).toBe(false);
   });
   it('lets the patient choose who reviews an upload', async () => {
     await as('patient');

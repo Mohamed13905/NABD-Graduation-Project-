@@ -1,6 +1,6 @@
 // DEMO DATA ONLY. People, phone numbers and figures are invented.
 import type {
-  Appointment, Article, Branch, Conversation, DirectMessage, Doctor, Exercise, ExercisePrescription, PatientDocument,
+  Appointment, Article, Branch, StoredConversation, DirectMessage, Doctor, Exercise, ExercisePrescription, PatientDocument,
   PatientRecord, Payment, PhysioSession, QueueEntry, ReviewCase, Specialty, User, Visit,
 } from '../types';
 import { addDays, localDate } from './slots';
@@ -20,7 +20,7 @@ export interface Db {
   patients: PatientRecord[];
   appointments: Appointment[];
   payments: Payment[];
-  conversations: Conversation[];
+  conversations: StoredConversation[];
   cases: ReviewCase[];
   visits: Visit[];
   documents: PatientDocument[];
@@ -143,7 +143,7 @@ export function createSeed(now: Date): Db {
     ],
     payments: [],
     conversations: [
-      { id: 'cv1', patientId: 'p1', specialtyKey: 'dermatology', status: 'Open', isComplete: false, createdAt: minutesAgo(1500), messages: [
+      { id: 'cv1', patientId: 'p1', specialtyKey: 'dermatology', status: 'in_progress', isEmergency: false, isComplete: false, createdAt: minutesAgo(1500), messages: [
         { id: 'cv1-1', role: 'assistant', kind: 'question', text: 'أهلًا ساره. ما الذي أتى بك اليوم؟', at: minutesAgo(1500) },
         said('cv1-2', 'طفح جلدي بالذراع', 1499),
         { id: 'cv1-3', role: 'assistant', kind: 'question', text: 'هل لديك حساسية معروفة؟', at: minutesAgo(1499) },

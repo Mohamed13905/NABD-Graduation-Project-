@@ -192,7 +192,7 @@ The red-flag list and wording need sign-off from a clinician before real patient
 - **Dynamic specialties:** a single `GET /api/specialties` drives home, booking, triage, articles and admin. An admin change appears without a code edit. Physiotherapy features follow the specialty's `module` value, never its name.
 - **Top bar:** one row on a computer, and a second row of links that scrolls sideways on smaller screens. Blog and Smart Physical Therapy are not linked from the top bar or home page. Booked patients open the exercise camera from My Appointments, and therapists from the Doctor Workspace. Articles stay at `/articles`.
 - **Type:** only weights 400 and 500.
-- **Triage chat:** one screen based on `AIPage` (the older `Chat` component is unused). It gets a fixed emergency banner, a locked emergency state, uploads, voice, retry, and live case status.
+- **Triage chat:** one screen based on `AIPage` (the older `Chat` component is unused). It gets a fixed emergency banner, a locked emergency state, uploads, voice, retry, and live case status. **Patient side done:** the specialty is locked for each conversation, each conversation keeps its own history, warning signs show at once, and End Conversation asks for confirmation, then sends the chat for review with status `pending_doctor_review`. Calls go through `src/services/aiChatService.ts` and `signalrService.ts`, which use the backend when `VITE_API_BASE_URL` is set.
 - **Doctor review:** queue sorted by urgency then age, with transcript, sources and attachments, plus exactly three actions: confirm, edit and request appointment.
 - **Radiology and labs:** upload for doctor review only, with no AI analysis, as today.
 
@@ -231,7 +231,7 @@ Every screen still uses the mock API, so connecting the frontend is part of thes
 | 5.1 (**done**, untested with a real n8n) | **Backend: AI chat and emergencies.** Conversations, attachments, the n8n client with timeout and fallback, emergency rules before n8n, alerts and the 5-minute second alert | Chat in Swagger, also with n8n off. An emergency raises an alert |
 | 5.2 | **Backend: doctor review.** AI Review list, the three actions, n8n callbacks, `/hubs/conversations`, link to booking | End a chat, then confirm, edit or request an appointment in Swagger |
 | 5.3 | **Frontend: real sign-in.** API client, token refresh, clinic, specialties, doctors, profile | Register with an email code and sign in by role in the browser |
-| 5.4 | **Frontend: AI chat and Doctor Workspace.** Live over SignalR | Patient chats in one window, doctor decides in another |
+| 5.4 (patient chat **done** on demo data) | **Frontend: AI chat and Doctor Workspace.** Live over SignalR | Patient chats in one window, doctor decides in another |
 | 6.1 | **Frontend: booking, payment, queue, notifications.** The backend for these is done | Book a free visit and follow the live queue |
 | 6.2 | **Records, full stack.** Visits, prescriptions, lab and radiology uploads, insurance | Upload as a patient and open it as the doctor |
 | 6.3 | **Physiotherapy, full stack.** Exercises, sessions, therapist review, the endpoints for later AI tracking | Assign an exercise, log a session and confirm it |
