@@ -407,6 +407,7 @@ export const ar: Record<string, string> = {
   'Time': 'الوقت',
   'Title': 'العنوان',
   'Job title': 'المسمى الوظيفي',
+  'Site options': 'خيارات الموقع',
   'To': 'إلى تاريخ',
   'Today’s Appointments': 'مواعيد اليوم',
   'Today’s patients': 'مرضى اليوم',

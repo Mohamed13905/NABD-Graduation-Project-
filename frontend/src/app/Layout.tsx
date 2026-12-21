@@ -15,11 +15,11 @@ import { useBook } from './useBook';
 const SOCIAL = { Facebook, Twitter, Linkedin, Instagram };
 
 function ContactStrip() {
-  const { pick } = useLang();
+  const { pick, t } = useLang();
   const main = useBranches().data?.[0];
   const email = useClinic().data?.contactEmail;
   return (
-    <div className="tw-hidden tw-bg-[#F5F5F5] tw-px-4 tw-py-2 tw-text-xs tw-text-slate-500 md:tw-block">
+    <aside aria-label={t('Contact us')} className="tw-hidden tw-bg-[#F5F5F5] tw-px-4 tw-py-2 tw-text-xs tw-text-slate-500 md:tw-block">
       <div className="tw-mx-auto tw-flex tw-max-w-7xl tw-items-center tw-justify-between">
         <div className="tw-flex tw-gap-6">
           <span className="tw-flex tw-items-center tw-gap-2"><span className="tw-text-brand"><MapPin size={14} aria-hidden /></span>{main && pick(main.addressEn, main.addressAr)}</span>
@@ -27,7 +27,7 @@ function ContactStrip() {
         </div>
         <div className="tw-flex tw-gap-3">{Object.entries(SOCIAL).map(([name, Icon]) => <a key={name} href="#" onClick={(e) => e.preventDefault()} aria-label={`NABD ${name}`} className="hover:tw-text-brand"><Icon size={14} aria-hidden /></a>)}</div>
       </div>
-    </div>
+    </aside>
   );
 }
 

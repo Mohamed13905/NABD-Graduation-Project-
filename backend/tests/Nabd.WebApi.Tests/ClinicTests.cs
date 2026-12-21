@@ -44,7 +44,7 @@ public class ClinicTests(ApiFixture api) : IClassFixture<ApiFixture>
         _ = api.Server;
         var open = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is not null).Select(e => e.RoutePattern.RawText!.TrimEnd('/')).Where(p => !p.StartsWith("/api/auth/")).Order();
-        Assert.Equal(["/api/articles", "/api/articles/{id:guid}/cover/{key}", "/api/branches", "/api/clinic", "/api/doctors", "/api/doctors/{id:guid}/dates", "/api/doctors/{id:guid}/slots", "/api/payments/paymob/webhook", "/api/specialties", "/api/webhooks/n8n/case-summary", "/health"], open);
+        Assert.Equal(["/api/articles", "/api/articles/{id:guid}/cover/{key}", "/api/branches", "/api/clinic", "/api/doctors", "/api/doctors/{id:guid}/dates", "/api/doctors/{id:guid}/slots", "/api/payments/paymob/webhook", "/api/specialties", "/api/webhooks/n8n/case-summary", "/health", "/health/live"], open);
     }
 
     [Fact]

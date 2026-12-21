@@ -1,0 +1,68 @@
+# Runs every check on each push to main and on each pull request.
+# The RAG workflow test needs a real n8n, so it stays a local check (see rag/README.md).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # A throwaway SQL Server with a password made for this run only. The tests create and drop their own databases.
+      - name: Start SQL Server
+        run: |
+          secret="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$secret"
+          echo "NABD_TEST_SQL_PASSWORD=$secret" >> "$GITHUB_ENV"
+          docker run -d --name sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$secret" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          for i in $(seq 1 60); do
+            if docker exec sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$secret" -C -Q "SELECT 1" > /dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          docker logs sql
+          exit 1
+
+      - name: Build
+        run: dotnet build backend/Nabd.sln -warnaserror
+
+      - name: Test
+        run: dotnet test backend/Nabd.sln --no-build
+        env:
+          NABD_TEST_SQL_SERVER: localhost,1433
+          NABD_TEST_SQL_USER: sa
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev
+      - run: npm run lint
+      - run: npx tsc -b
+      - run: npm test
+      - run: npm run build

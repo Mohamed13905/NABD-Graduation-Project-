@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Net;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
@@ -16,6 +19,17 @@ using Nabd.WebApi;
 
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
+
+// JSON requests are small. Uploads raise this limit on their own endpoints.
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = builder.Configuration.GetValue("Limits:MaxRequestBodyBytes", 2L * 1024 * 1024));
+
+// Behind a reverse proxy, the visitor's address comes from X-Forwarded-For, but only from the proxies listed here.
+services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+        o.KnownProxies.Add(IPAddress.Parse(proxy));
+});
 
 services.AddApplication();
 services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
@@ -46,6 +60,14 @@ services.AddCors(o => o.AddDefaultPolicy(p => p
 
 services.AddRateLimiter(o =>
 {
+    // A ceiling for every request, per person when signed in and per address otherwise. Health checks are never limited.
+    var everyPerMinute = builder.Configuration.GetValue("RateLimit:PerMinute", 300);
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http => http.Request.Path.StartsWithSegments("/health")
+        ? RateLimitPartition.GetNoLimiter("health")
+        : RateLimitPartition.GetFixedWindowLimiter(
+            http.User.FindFirst(NabdClaims.UserId)?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = everyPerMinute, Window = TimeSpan.FromMinutes(1) }));
+
     var perMinute = builder.Configuration.GetValue("RateLimit:AuthPerMinute", 30);
     o.AddPolicy(AuthEndpoints.RateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -93,6 +115,8 @@ if (args is ["seed", var adminEmail])
     return 0;
 }
 
+app.UseForwardedHeaders();
+app.UseMiddleware<SecurityHeaders>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
@@ -113,6 +137,8 @@ app.UseRateLimiter();
 app.UseMiddleware<ClinicMiddleware>();
 app.UseAuthorization();
 
+// Live: the process answers. Ready (/health): it can also reach the database.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health").AllowAnonymous();
 var api = app.MapGroup("/api");
 api.MapAuth();

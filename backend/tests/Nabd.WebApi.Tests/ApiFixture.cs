@@ -11,6 +11,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Nabd.Application;
 using Nabd.Application.Conversations;
 using Nabd.Application.Payments;
@@ -27,13 +28,21 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
     public const string Password = "Correct-horse-1";
     private const string PlatformEmail = "platform@example.com";
 
-    public static string NewConnection() => new SqlConnectionStringBuilder
+    /// <summary>A new database name on the local SQL Express, or on NABD_TEST_SQL_SERVER. With NABD_TEST_SQL_USER and NABD_TEST_SQL_PASSWORD it signs in with them, as on Linux.</summary>
+    public static string NewConnection()
     {
-        DataSource = Environment.GetEnvironmentVariable("NABD_TEST_SQL_SERVER") ?? @".\SQLEXPRESS",
-        InitialCatalog = $"NabdTest_{Guid.NewGuid():N}",
-        IntegratedSecurity = true,
-        TrustServerCertificate = true,
-    }.ConnectionString;
+        var builder = new SqlConnectionStringBuilder
+        {
+            DataSource = Environment.GetEnvironmentVariable("NABD_TEST_SQL_SERVER") ?? @".\SQLEXPRESS",
+            InitialCatalog = $"NabdTest_{Guid.NewGuid():N}",
+            TrustServerCertificate = true,
+        };
+        if (Environment.GetEnvironmentVariable("NABD_TEST_SQL_USER") is { Length: > 0 } user)
+            (builder.UserID, builder.Password) = (user, Environment.GetEnvironmentVariable("NABD_TEST_SQL_PASSWORD") ?? "");
+        else
+            builder.IntegratedSecurity = true;
+        return builder.ConnectionString;
+    }
 
     private readonly string _connection = NewConnection();
     private readonly string _uploads = Path.Combine(Path.GetTempPath(), $"NabdTest_{Guid.NewGuid():N}");
@@ -42,6 +51,7 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
     internal CapturedEmails Emails { get; } = new();
     internal FakePaymob Paymob { get; } = new();
     internal FakeN8n N8n { get; } = new();
+    internal CapturedLogs Logs { get; } = new();
     public ApiClient Platform { get; private set; } = null!;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -50,6 +60,9 @@ public sealed partial class ApiFixture : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("ConnectionStrings:Nabd", _connection);
         builder.UseSetting("Jwt:SigningKey", Guid.NewGuid().ToString("N"));
         builder.UseSetting("RateLimit:AuthPerMinute", "100000");
+        builder.UseSetting("RateLimit:PerMinute", "100000");
+        // Everything from Information up, in every category: stricter than any real configuration.
+        builder.ConfigureLogging(l => l.AddProvider(Logs).AddFilter<CapturedLogs>(null, LogLevel.Information));
         builder.UseSetting("Paymob:SecretKey", "egy_sk_test");
         builder.UseSetting("Paymob:PublicKey", "egy_pk_test");
         builder.UseSetting("Paymob:HmacSecret", FakePaymob.HmacSecret);
@@ -113,6 +126,22 @@ internal sealed class TestClock : TimeProvider
 {
     public TimeSpan Offset { get; set; }
     public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Offset;
+}
+
+/// <summary>Every log line the API writes, with its exception, as text.</summary>
+internal sealed class CapturedLogs : ILoggerProvider
+{
+    public ConcurrentQueue<string> Lines { get; } = new();
+    public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
+    public void Dispose() { }
+
+    private sealed class Logger(CapturedLogs logs, string category) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            logs.Lines.Enqueue($"{category}: {formatter(state, exception)} {exception}");
+    }
 }
 
 internal sealed class CapturedEmails : IEmailQueue

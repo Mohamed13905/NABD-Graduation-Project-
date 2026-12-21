@@ -9,7 +9,7 @@ A clinic platform with appointment booking, patient records, AI-assisted triage 
 | `rag/` | The n8n workflow, using Google Gemini and Qdrant, isolated per specialty |
 | `docs/` | [Plan](docs/PLAN.md) and [contracts](docs/contracts) between the parts |
 
-**Status:** the frontend runs on a mock API with demo data ([how to run it](frontend/README.md)). The backend has sign-in, clinic management, booking, Paymob payment, a live queue, AI chat and emergency alerts ([how to run it](backend/README.md)). Doctor review is next, and the frontend is not connected to it yet. The n8n workflow is ready and tested locally ([how to set it up](rag/README.md)); see the milestones in the plan.
+**Status:** every screen works against the backend ([backend](backend/README.md), [frontend](frontend/README.md)). Without a backend, the frontend runs on demo data. The n8n workflow is ready and tested locally ([how to set it up](rag/README.md)). Every push to `main` runs the backend and frontend checks on GitHub Actions. See the remaining phases in the [plan](docs/PLAN.md).
 
 ## Safety
 

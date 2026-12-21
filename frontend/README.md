@@ -22,6 +22,8 @@ npm test
 npm run build
 ```
 
+`npm test` opens every page in Arabic and checks it with axe-core for accessibility. Colour contrast needs a real browser, so it is not part of it. The original colours fall short of WCAG's 4.5:1 for small text in places, such as white on `#0B8FAC` (3.8:1). A clinic can choose darker colours in its branding.
+
 ## Look
 
 Every screen follows the original NABD page. Bootstrap is the base, and the original's Tailwind classes sit on top with the prefix `tw-`, so the two never clash. Colours outside the classes are in `src/styles/app.css`.

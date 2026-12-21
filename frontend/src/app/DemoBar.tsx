@@ -57,11 +57,12 @@ function DemoRoles() {
 /** Dark strip at the top: the language switch, plus demo roles in development. */
 export function DemoBar() {
   const { lang, setLang } = usePrefs();
+  const { t } = useLang();
   return (
-    <div className="nabd-demo tw-flex tw-items-center tw-justify-between tw-gap-2 tw-bg-[#333333] tw-px-4 tw-py-1.5 tw-text-xs tw-text-white">
+    <aside aria-label={t('Site options')} className="nabd-demo tw-flex tw-items-center tw-justify-between tw-gap-2 tw-bg-[#333333] tw-px-4 tw-py-1.5 tw-text-xs tw-text-white">
       {/* Demo accounts exist only in the demo data. */}
       {import.meta.env.DEV && !usesServer() ? <DemoRoles /> : <span />}
       <button type="button" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} className="tw-rounded-full tw-border tw-border-white/40 tw-px-3 tw-py-1">{lang === 'ar' ? 'EN (LTR)' : 'AR (RTL)'}</button>
-    </div>
+    </aside>
   );
 }

@@ -69,7 +69,14 @@ dotnet ef database update --project src/Nabd.Infrastructure --startup-project sr
 dotnet test
 ```
 
-The database and API tests create temporary `NabdTest_…` databases on `.\SQLEXPRESS` and drop them afterwards. Set `NABD_TEST_SQL_SERVER` to use another server.
+The database and API tests create temporary `NabdTest_…` databases on `.\SQLEXPRESS` and drop them afterwards. Set `NABD_TEST_SQL_SERVER` to use another server, and `NABD_TEST_SQL_USER` and `NABD_TEST_SQL_PASSWORD` to sign in with a SQL login instead of Windows. GitHub Actions runs them this way on every push to `main` and every pull request, with a throwaway SQL Server (`.github/workflows/ci.yml`).
+
+## Health
+
+- `GET /health/live` answers while the process runs.
+- `GET /health` also checks the database. Use it before sending traffic.
+
+Both answer `Healthy` and are never rate limited.
 
 ## Rules the code enforces
 
@@ -93,6 +100,9 @@ The database and API tests create temporary `NabdTest_…` databases on `.\SQLEX
 - **Doctors decide once.** Each action sends the `rowVersion` the doctor read, so a second doctor acting on old data is refused. An edit must change the AI response, and the AI's original text is kept apart from the doctor's.
 - **The patient hears about every decision.** The decision and the patient's notification are saved together, and only the doctor's text is released after an edit.
 - **Live updates carry ids only.** The server works out who may receive each one, and browsers then read the data through the API.
+- **Every response is data, never a page.** Responses say `nosniff`, may not be framed, send no referrer, and carry a Content Security Policy that allows nothing to run.
+- **No one can flood the API.** Each person, or each address when signed out, has a ceiling of requests a minute, on top of the tighter limits for sign-in and chat. Request bodies are limited to 2 MB, except uploads.
+- **Logs hold no medical text.** They name ids, codes and statuses only. A test fails if anything a patient or doctor writes reaches a log line.
 
 Save related changes in one `SaveChangesAsync`. Domain events are sent after the save and are only for live updates and alerts.
 
@@ -111,6 +121,9 @@ Secrets go in user-secrets or environment variables, never in `appsettings.json`
 | `Clinic:DefaultSlug` | No | 2 | Clinic used when a visitor sends no `X-NABD-Clinic` header |
 | `RateLimit:AuthPerMinute` | No | 2 | Sign-in requests per IP address, 30 by default |
 | `RateLimit:ChatPerMinute` | No | 5.1 | Chat requests per person, 30 by default |
+| `RateLimit:PerMinute` | No | 7.1 | Every request, per person or per address when signed out, 300 by default |
+| `Limits:MaxRequestBodyBytes` | No | 7.1 | Largest request body outside uploads, 2 MB by default |
+| `ForwardedHeaders:KnownProxies` | No | 7.1 | IP addresses of your reverse proxies. Only they may set `X-Forwarded-For`, so rate limits see the visitor's real address |
 | `Paymob:SecretKey`, `Paymob:HmacSecret` | Yes | 3 | API calls and HMAC-SHA512 callback checks |
 | `Paymob:PublicKey`, `Paymob:IntegrationIds:Card`, `Paymob:IntegrationIds:Wallet`, `Paymob:CallbackUrl`, `Paymob:RedirectUrl` | No | 3 | Checkout |
 | `Paymob:BaseUrl`, `Paymob:CheckoutUrl` | No | 3 | Paymob's addresses. The defaults are for Egypt |

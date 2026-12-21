@@ -1,11 +1,13 @@
 # REST and SignalR contract
 
-Follows the backend specification. Sign-in, account, catalogue, booking, payment, queue, notification, AI chat, review, records, physiotherapy, admin and platform endpoints exist now. Messages, articles and statistics come later. In Development, `/swagger` shows the exact fields of the endpoints that exist. **The frontend's mock API still follows the older case states** and changes when it is connected.
+Follows the backend specification. Sign-in, account, catalogue, booking, payment, queue, notification, AI chat, review, records, physiotherapy, admin and platform endpoints exist now. Messages, articles and statistics exist too. In Development, `/swagger` shows the exact fields of every endpoint.
 
 - Base path `/api`, JSON in camelCase, times in UTC ISO 8601.
 - Errors use RFC 7807 ProblemDetails, with a stable `code`. Validation errors list messages per field in `errors`.
 - Visitors who are not signed in choose the clinic with the `X-NABD-Clinic: <slug>` header, or get the default clinic. For signed-in users the token decides and the header is ignored.
 - Enum values are snake case, such as `pending_doctor_review`.
+- Too many requests get 429 `rate_limit` with `Retry-After` in seconds. A body over 2 MB gets 413, except on upload endpoints.
+- `GET /health/live` and `GET /health` (with the database) answer `Healthy`, outside `/api`.
 - Access token in the `Authorization: Bearer` header. It also carries the clinic, so clients never send a tenant ID. Roles: `patient`, `doctor`, `admin`, `platform_admin`, set only by the server.
 
 ## REST

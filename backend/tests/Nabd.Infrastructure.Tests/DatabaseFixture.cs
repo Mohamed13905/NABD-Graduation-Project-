@@ -14,17 +14,26 @@ namespace Nabd.Infrastructure.Tests;
 
 /// <summary>
 /// Creates a new, uniquely named database from the migrations and drops it afterwards. It never touches another database.
-/// Set NABD_TEST_SQL_SERVER to use a server other than the local SQL Express.
+/// Set NABD_TEST_SQL_SERVER to use a server other than the local SQL Express, and NABD_TEST_SQL_USER and NABD_TEST_SQL_PASSWORD to sign in with a SQL login.
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
-    private readonly string _connection = new SqlConnectionStringBuilder
+    private readonly string _connection = NewConnection();
+
+    private static string NewConnection()
     {
-        DataSource = Environment.GetEnvironmentVariable("NABD_TEST_SQL_SERVER") ?? @".\SQLEXPRESS",
-        InitialCatalog = $"NabdTest_{Guid.NewGuid():N}",
-        IntegratedSecurity = true,
-        TrustServerCertificate = true,
-    }.ConnectionString;
+        var builder = new SqlConnectionStringBuilder
+        {
+            DataSource = Environment.GetEnvironmentVariable("NABD_TEST_SQL_SERVER") ?? @".\SQLEXPRESS",
+            InitialCatalog = $"NabdTest_{Guid.NewGuid():N}",
+            TrustServerCertificate = true,
+        };
+        if (Environment.GetEnvironmentVariable("NABD_TEST_SQL_USER") is { Length: > 0 } user)
+            (builder.UserID, builder.Password) = (user, Environment.GetEnvironmentVariable("NABD_TEST_SQL_PASSWORD") ?? "");
+        else
+            builder.IntegratedSecurity = true;
+        return builder.ConnectionString;
+    }
 
     internal RecordingDispatcher Events { get; } = new();
 

@@ -19,14 +19,14 @@ function Shell({ title, lead, children }: { title: string; lead: string; childre
     <>
       <DemoBar />
       <div className="tw-flex tw-min-h-[calc(100vh-40px)] tw-bg-white">
-        <div className="tw-relative tw-hidden tw-w-[45%] tw-flex-col tw-justify-between tw-overflow-hidden tw-bg-gradient-to-br tw-from-brand tw-via-brand-deep tw-to-brand-dark tw-p-10 tw-text-white md:tw-flex lg:tw-p-14">
+        <aside aria-label={t('Together for a Healthier Life')} className="tw-relative tw-hidden tw-w-[45%] tw-flex-col tw-justify-between tw-overflow-hidden tw-bg-gradient-to-br tw-from-brand tw-via-brand-deep tw-to-brand-dark tw-p-10 tw-text-white md:tw-flex lg:tw-p-14">
           <div className="tw-absolute tw-inset-0 tw-bg-brand-dark/55" />
           <div className="tw-absolute -tw-bottom-10 -tw-end-10 tw-text-white/10"><Stethoscope size={420} strokeWidth={1} aria-hidden /></div>
           <div className="tw-absolute tw-start-1/3 tw-top-10 tw-text-white/5"><HeartPulse size={260} strokeWidth={1} aria-hidden /></div>
           <Link to="/" className="tw-relative tw-flex tw-items-center tw-gap-3 tw-text-2xl tw-font-medium"><BrandIcon size={40} />{brand.own ? brand.name : 'NABD'}</Link>
           <div className="tw-relative tw-space-y-4"><div className="tw-text-4xl tw-font-medium tw-leading-tight lg:tw-text-5xl">{t('Together for a Healthier Life')}</div><p className="tw-max-w-sm tw-text-lg tw-text-white/90">{t('Get the best care, anytime, anywhere.')}</p><div className="tw-h-0.5 tw-w-16 tw-bg-white/80" /></div>
           <div className="tw-relative tw-grid tw-grid-cols-3 tw-gap-4">{trust.map(([Icon, label], i) => <div key={label} className={`tw-flex tw-flex-col tw-items-center tw-gap-2 tw-text-center tw-text-sm ${i > 0 ? 'tw-border-s tw-border-white/25' : ''}`}><span className="tw-flex tw-h-14 tw-w-14 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-white/50"><Icon size={24} strokeWidth={1.5} aria-hidden /></span>{label}</div>)}</div>
-        </div>
+        </aside>
         <main className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-p-6 md:tw-w-[55%]">
           <div className="tw-w-full tw-max-w-md tw-space-y-4">
             <Link to="/" className="tw-flex tw-items-center tw-gap-2 tw-text-xl tw-font-medium tw-text-brand md:tw-hidden"><BrandIcon size={30} />{brand.own ? brand.name : 'NABD'}</Link>

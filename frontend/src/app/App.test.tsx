@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { api } from '../api';
@@ -37,6 +38,9 @@ describe('every page opens', () => {
     await waitFor(() => expect(document.querySelector('.spinner-border')).toBeNull());
     expect(document.querySelector('main .alert-danger')).toBeNull();
     expect(document.documentElement.dir).toBe('rtl');
+    // jsdom has no layout, so contrast is checked by eye in the browser instead.
+    const found = await axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
+    expect(found.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([]);
   });
 });
 

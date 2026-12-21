@@ -38,6 +38,24 @@ internal static class ResultExtensions
         extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }
 
+/// <summary>
+/// The API only returns data and files, never pages, so browsers may not run, frame or sniff anything from it.
+/// Swagger, which exists only in Development, is a page and keeps its scripts.
+/// </summary>
+internal sealed class SecurityHeaders(RequestDelegate next)
+{
+    public Task InvokeAsync(HttpContext http)
+    {
+        var headers = http.Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        headers.XFrameOptions = "DENY";
+        headers["Referrer-Policy"] = "no-referrer";
+        if (!http.Request.Path.StartsWithSegments("/swagger"))
+            headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+        return next(http);
+    }
+}
+
 /// <summary>Handles what handlers do not expect. Unknown errors are logged and never described to the caller.</summary>
 internal sealed class ExceptionHandler(IProblemDetailsService problems, ILogger<ExceptionHandler> logger) : IExceptionHandler
 {
