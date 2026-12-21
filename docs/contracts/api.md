@@ -34,7 +34,7 @@ Follows the backend specification. Sign-in, account, catalogue, booking, payment
 
 1. `register`, `login-code` and `forgot-password` return a `challengeId`. They answer the same way whether or not the account exists.
 2. Send it back with the six-digit code to `verify-otp`, `login-code/verify` or `reset-password`.
-3. Signing in returns `accessToken`, `expiresAt` and `user`. Keep the access token in memory. The refresh token is only in an HTTP-only cookie, so send requests to `/auth` with credentials.
+3. Signing in returns `accessToken`, `expiresAt` and `user`. Keep the access token in memory. The refresh token is only in an HTTP-only cookie, so send requests to `/auth` with credentials. The cookie is `SameSite=Strict` and limited to `/api/auth`, so serve the frontend from the same site as the API (in development, through the Vite proxy).
 4. Before `expiresAt`, call `refresh`. On 409 `token.already_rotated`, another tab was first: call it once more. On 401, show the sign-in page.
 
 Doctors and admins are invited by email and set their password with `forgot-password`. Nobody can choose their own role.

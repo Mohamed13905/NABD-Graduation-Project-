@@ -1,12 +1,13 @@
 import { Eye, EyeOff, HeartPulse, Lock, LogIn, Mail, ShieldCheck, Stethoscope, UserRound, Users, X, Zap } from 'lucide-react';
 import { useEffect, useId, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { api } from '../../api';
 import { MOCK_OTP } from '../../api/mock';
 import { homeFor, useAuth } from '../../app/auth';
 import { DemoBar, useDemoLogin } from '../../app/DemoBar';
 import { Btn, ErrorNote, Overlay, toast } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { authService } from '../../services/authService';
+import { usesServer } from '../../services/http';
 import { isEmail, isStrongPassword } from './validation';
 
 function Shell({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
@@ -86,8 +87,8 @@ function OtpFields({ email, code, setCode }: { email: string; code: string; setC
   return (
     <>
       <Field icon={ShieldCheck} label={t('6-digit code')} dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-      {import.meta.env.DEV && <p className="tw-text-xs tw-text-slate-500">{t('Demo mode sends no email. Use {{code}}.', { code: MOCK_OTP })}</p>}
-      <button type="button" className={`tw-text-sm ${LINK}`} disabled={wait > 0 || send.busy} onClick={() => void send.run(async () => { await api.sendOtp(email); setWait(60); })}>
+      {import.meta.env.DEV && !usesServer() && <p className="tw-text-xs tw-text-slate-500">{t('Demo mode sends no email. Use {{code}}.', { code: MOCK_OTP })}</p>}
+      <button type="button" className={`tw-text-sm ${LINK}`} disabled={wait > 0 || send.busy} onClick={() => void send.run(async () => { await authService.resendCode(email); setWait(60); })}>
         {wait > 0 ? t('Send a new code in {{n}} s', { n: wait }) : t('Send a new code')}
       </button>
       <ErrorNote error={send.error} />
@@ -106,8 +107,8 @@ function ForgotDialog({ start, onClose }: { start: string; onClose: () => void }
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      if (!sent) { await api.sendOtp(email); setSent(true); return; }
-      await api.resetPassword(email, code, password);
+      if (!sent) { await authService.requestReset(email); setSent(true); return; }
+      await authService.resetPassword(email, code, password);
       toast(t('Password changed. Sign in with the new one.'));
       onClose();
     });
@@ -161,7 +162,7 @@ export function LoginPage({ forgot }: { forgot?: boolean }) {
     e.preventDefault();
     setChecked(true);
     if (!isEmail(f.email) || !f.password) return;
-    void run(async () => { await api.login(f.email, f.password, f.remember); await refresh(); });
+    void run(async () => { await authService.login(f.email, f.password, f.remember); await refresh(); });
   };
   const closeReset = () => { setReset(false); if (forgot) void navigate('/login', { replace: true }); };
   return (
@@ -181,7 +182,7 @@ export function LoginPage({ forgot }: { forgot?: boolean }) {
       {/* Google sign-in is not connected, so the button stays disabled. */}
       <button type="button" disabled className="tw-flex tw-w-full tw-items-center tw-justify-center tw-gap-3 tw-rounded-2xl tw-border tw-bg-white tw-py-3 tw-text-sm tw-transition hover:tw-bg-[#F8FAFC] disabled:tw-opacity-60"><span className="tw-text-lg tw-font-medium" style={{ color: '#4285F4' }} aria-hidden>G</span>{t('Continue with Google')}</button>
       <div className="tw-text-center tw-text-sm tw-text-slate-500">{t('Don’t have an account?')} <Link to="/register" state={{ from }} className={LINK}>{t('Create Account')}</Link></div>
-      {import.meta.env.DEV && <QuickDemo />}
+      {import.meta.env.DEV && !usesServer() && <QuickDemo />}
       {reset && <ForgotDialog start={f.email} onClose={closeReset} />}
     </Shell>
   );
@@ -208,11 +209,11 @@ export function RegisterPage() {
   const show = (k: keyof typeof errors) => checked && errors[k];
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (step === 'code') return void run(async () => { await api.verifyOtp(f.email, code); await refresh(); });
+    if (step === 'code') return void run(async () => { await authService.verifyEmail(f.email, code); await refresh(); });
     setChecked(true);
     if (Object.values(errors).some(Boolean) || !f.gender) return;
     const gender = f.gender;
-    void run(async () => { await api.register({ ...f, gender }); setStep('code'); });
+    void run(async () => { await authService.register({ ...f, gender }); setStep('code'); });
   };
   if (step === 'code') {
     return (
@@ -246,7 +247,7 @@ export function RegisterPage() {
         <Btn type="submit" cls="tw-w-full !tw-rounded-2xl !tw-py-3.5" disabled={busy}><LogIn size={18} aria-hidden />{t('Create Account')}</Btn>
       </form>
       <div className="tw-text-center tw-text-sm tw-text-slate-500">{t('Already have an account?')} <Link to="/login" className={LINK}>{t('Login')}</Link></div>
-      {import.meta.env.DEV && <QuickDemo />}
+      {import.meta.env.DEV && !usesServer() && <QuickDemo />}
     </Shell>
   );
 }

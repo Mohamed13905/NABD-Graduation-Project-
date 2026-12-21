@@ -222,15 +222,15 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ### Remaining phases
 
-Milestones 0 to 4, phases 5.1 and 5.2 and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
+Milestones 0 to 4, phases 5.1 to 5.3 and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
 
-Every screen still uses the mock API, so connecting the frontend is part of these phases. Until its phase, a screen keeps its demo data.
+Sign-in, the clinic, specialties, doctors, the profile, the AI chat and AI Review use the backend when it is set. The other screens still use the mock API, so connecting them is part of these phases. Until its phase, a screen keeps its demo data.
 
 | Phase | Builds | You can verify |
 |---|---|---|
 | 5.1 (**done**, untested with a real n8n) | **Backend: AI chat and emergencies.** Conversations, attachments, the n8n client with timeout and fallback, emergency rules before n8n, alerts and the 5-minute second alert | Chat in Swagger, also with n8n off. An emergency raises an alert |
 | 5.2 (**done**, untested with a real n8n) | **Backend: doctor review.** AI Review list, the three actions, n8n callbacks, `/hubs/conversations`, link to booking | End a chat, then confirm, edit or request an appointment in Swagger |
-| 5.3 | **Frontend: real sign-in.** API client, token refresh, clinic, specialties, doctors, profile | Register with an email code and sign in by role in the browser |
+| 5.3 (**done**, untested with real Gmail) | **Frontend: real sign-in.** API client, token refresh, clinic, specialties, doctors, profile | Register with an email code and sign in by role in the browser |
 | 5.4 (patient chat, Doctor Workspace AI Review, statuses and notifications **done** on demo data) | **Frontend: AI chat and Doctor Workspace.** Live over SignalR | Patient chats in one window, doctor decides in another |
 | 6.1 | **Frontend: booking, payment, queue, notifications.** The backend for these is done | Book a free visit and follow the live queue |
 | 6.2 | **Records, full stack.** Visits, prescriptions, lab and radiology uploads, insurance | Upload as a patient and open it as the doctor |

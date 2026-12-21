@@ -4,9 +4,10 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, toAttachment, type PatientRecord, type Visit } from '../../api';
 import { DocTile } from '../../components/Attachment';
-import { useDoctors, useNames } from '../../components/catalogue';
+import { useDoctors, useNames, useProfile } from '../../components/catalogue';
 import { Btn, Card, ErrorNote, Load, Muted, Overlay, Page, shrinkImage, Tag, toast, useFilePicker } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { profileService } from '../../services/catalogueService';
 import { ageOf } from './age';
 import { Prescription } from './Prescription';
 
@@ -27,7 +28,7 @@ function PersonalInfo({ p }: { p: PatientRecord }) {
   const [f, setF] = useState({ name: p[nameKey], phone: p.phone, dob: p.dob, area: p.area, bloodType: p.bloodType, allergies: p.allergies.join(', '), chronic: p.chronic.join(', '), photo: p.photo });
   const [photoError, setPhotoError] = useState<unknown>(null);
   const save = useMutation({
-    mutationFn: () => api.updateProfile({ [nameKey]: f.name.trim(), phone: f.phone.trim(), dob: f.dob, area: f.area, bloodType: f.bloodType, allergies: split(f.allergies), chronic: split(f.chronic), photo: f.photo }),
+    mutationFn: () => profileService.update(p, { [nameKey]: f.name.trim(), phone: f.phone.trim(), dob: f.dob, area: f.area, bloodType: f.bloodType, allergies: split(f.allergies), chronic: split(f.chronic), photo: f.photo }),
     onSuccess: () => { toast(t('Profile saved')); void qc.invalidateQueries(); },
   });
   const [picker, openPicker] = useFilePicker('image/jpeg,image/png,image/webp', ([file]) => {
@@ -114,7 +115,7 @@ function Documents() {
 
 export function ProfilePage() {
   const { t, lang } = useLang();
-  const q = useQuery({ queryKey: ['profile'], queryFn: api.profile });
+  const q = useProfile();
   const [tab, setTab] = useState(0);
   const tabs = [t('Personal Info'), t('Medical History'), t('Labs & Radiology')];
   return (
@@ -129,7 +130,7 @@ export function ProfilePage() {
 
 export function InsurancePage() {
   const { t, pick } = useLang();
-  const q = useQuery({ queryKey: ['profile'], queryFn: api.profile });
+  const q = useProfile();
   return (
     <Page name={t('My Medical Insurance')}>
       <div className="tw-mx-auto tw-max-w-md tw-space-y-3">

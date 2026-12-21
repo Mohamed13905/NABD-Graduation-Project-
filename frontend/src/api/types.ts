@@ -12,6 +12,9 @@ export interface User {
   role: Role;
   patientId?: string;
   doctorId?: string;
+  /** A doctor's specialties, from the server. */
+  specialtyKeys?: string[];
+  canUsePhysicalTherapy?: boolean;
 }
 
 /** Extra features a specialty turns on. Screens check this, never a specialty's name. */
@@ -364,6 +367,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** The server's error code, such as token.already_rotated. */
+    public code?: string,
   ) {
     super(message);
   }

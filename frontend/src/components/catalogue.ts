@@ -1,10 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../api';
+import { useAuth } from '../app/auth';
 import { useLang } from '../i18n';
+import { catalogueService, profileService } from '../services/catalogueService';
 
-export const useSpecialties = () => useQuery({ queryKey: ['specialties'], queryFn: api.specialties });
-export const useDoctors = () => useQuery({ queryKey: ['doctors'], queryFn: api.doctors });
-export const useBranches = () => useQuery({ queryKey: ['branches'], queryFn: api.branches });
+export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: catalogueService.clinic, staleTime: Infinity });
+export const useSpecialties = () => useQuery({ queryKey: ['specialties'], queryFn: catalogueService.specialties });
+export const useDoctors = () => useQuery({ queryKey: ['doctors'], queryFn: catalogueService.doctors });
+export const useBranches = () => useQuery({ queryKey: ['branches'], queryFn: catalogueService.branches });
+
+/** The signed-in patient's own profile. */
+export function useProfile() {
+  const { user } = useAuth();
+  return useQuery({ queryKey: ['profile'], queryFn: () => profileService.get(user?.email) });
+}
 
 /** Looks up display names for ids and keys. */
 export function useNames() {

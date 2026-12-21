@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { api, type Role, type User } from '../api';
+import type { Role, User } from '../api';
 import { Loading } from '../components/ui';
+import { authService, onSessionEnded } from '../services/authService';
 
 interface Auth {
   user: User | null;
@@ -13,14 +14,16 @@ const Ctx = createContext<Auth | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
-  const me = useQuery({ queryKey: ['me'], queryFn: api.me });
+  const me = useQuery({ queryKey: ['me'], queryFn: authService.me, staleTime: Infinity });
+  // A session that ends by itself, such as an expired sign-in, shows the signed-out app at once.
+  useEffect(() => onSessionEnded(() => void qc.resetQueries()), [qc]);
   if (me.isPending) return <Loading />;
   const value: Auth = {
     user: me.data ?? null,
     // Clears everything, so nobody sees data loaded for the previous user.
     refresh: () => qc.resetQueries(),
     logout: async () => {
-      await api.logout();
+      await authService.logout();
       await qc.resetQueries();
     },
   };

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { DEMO_PASSWORD } from '../api/mock/seed';
 import { useLang } from '../i18n';
+import { usesServer } from '../services/http';
 import { homeFor, useAuth } from './auth';
 import { usePrefs } from './prefs';
 
@@ -58,7 +59,8 @@ export function DemoBar() {
   const { lang, setLang } = usePrefs();
   return (
     <div className="nabd-demo tw-flex tw-items-center tw-justify-between tw-gap-2 tw-bg-[#333333] tw-px-4 tw-py-1.5 tw-text-xs tw-text-white">
-      {import.meta.env.DEV ? <DemoRoles /> : <span />}
+      {/* Demo accounts exist only in the demo data. */}
+      {import.meta.env.DEV && !usesServer() ? <DemoRoles /> : <span />}
       <button type="button" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} className="tw-rounded-full tw-border tw-border-white/40 tw-px-3 tw-py-1">{lang === 'ar' ? 'EN (LTR)' : 'AR (RTL)'}</button>
     </div>
   );

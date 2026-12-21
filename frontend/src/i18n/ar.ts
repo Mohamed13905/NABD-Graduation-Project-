@@ -531,4 +531,5 @@ export const ar: Record<string, string> = {
   'Doctor’s review': 'مراجعة الطبيب',
   'Doctor’s response': 'رد الطبيب',
   'Response confirmed by the doctor': 'رد أكّده الطبيب',
+  'Ask for a new code first.': 'اطلب رمزًا جديدًا أولًا.',
 };

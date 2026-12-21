@@ -32,20 +32,28 @@ Text uses only weights 400 and 500.
 
 ## Backend connection
 
-Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` (or `REACT_APP_API_BASE_URL`) to the API address, such as `https://localhost:7071/api`. Empty means demo data.
+Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL=/api` (or `REACT_APP_API_BASE_URL`). Empty means demo data.
+
+The dev server passes `/api` and `/hubs` on to `VITE_API_PROXY_TARGET` (default `https://localhost:7071`; use `http://localhost:5251` with the backend's `http` profile). The browser then sees one address, which the sign-in cookie needs: it is `SameSite=Strict` and only sent to `/api/auth`. `VITE_CLINIC_SLUG` picks the clinic; empty uses the backend's default.
 
 These services use it so far:
+
+- `src/services/authService.ts`: register with an email code, sign in, reset a password, sign out. The access token stays in memory. Before it expires, and after any 401, the service gets a new one with the refresh cookie, and tries once more when another tab rotated the cookie first (409 `token.already_rotated`). A reload signs the user back in the same way.
+- `src/services/http.ts`: every request, with the token and `X-NABD-Clinic`.
+- `src/services/catalogueService.ts`: the clinic, specialties, branches, doctors and the patient's own profile.
 
 - `src/services/aiChatService.ts`: the patient's AI chat.
 - `src/services/doctorReviewService.ts`: the Doctor Workspace AI Review (`/reviews`, built in backend phase 5.2).
 - `src/services/notificationService.ts`: the patient's notifications (`/notifications`).
 - `src/services/signalrService.ts`: live updates from `/hubs/conversations` and `/hubs/notifications`. Each screen stops listening when it closes.
 
-They need a signed-in user's token, which real sign-in supplies in a later phase, so leave the address empty until then.
+Doctors and admins are invited by email and set their password with **Forgot password**. With the backend on, the demo role bar and one-click demo sign-in are hidden.
+
+**Screens not connected yet** (booking, appointments, queue, records history, messages, physiotherapy, admin pages) still use the demo data. With the backend on, the app signs them in to a demo account of the same role, so their data is invented and is not the signed-in user's. Each is connected in its own phase.
 
 ## Mock API
 
-There is no backend yet. `src/api/mock` follows `docs/contracts/api.md` and keeps its data in your browser, rebuilt each day. Doctors, patients and figures are invented. Emails and payments are simulated, and triage asks fixed questions without calling an AI.
+Without a backend address, `src/api/mock` follows `docs/contracts/api.md` and keeps its data in your browser, rebuilt each day. Doctors, patients and figures are invented. Emails and payments are simulated, and triage asks fixed questions without calling an AI.
 
 The mock checks roles and the review gate so the screens behave correctly, but it is **not secure**: everything runs in the visitor's browser. The real rules belong in the backend.
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
-import { useNames } from '../../components/catalogue';
+import { useNames, useProfile } from '../../components/catalogue';
 import { Card, Load, Muted, Page, Tag } from '../../components/ui';
 import { useLang } from '../../i18n';
 import { isWaiting, PatientCaseCard } from '../triage/PatientCaseCard';
@@ -9,7 +9,7 @@ import { Prescription } from './Prescription';
 export function RecordsPage() {
   const { t, pick, dayMonth } = useLang();
   const names = useNames();
-  const profile = useQuery({ queryKey: ['profile'], queryFn: api.profile });
+  const profile = useProfile();
   const visits = useQuery({ queryKey: ['visits', 'mine'], queryFn: () => api.visits() });
   const cases = useQuery({ queryKey: ['my-cases'], queryFn: api.myCases });
   const p = profile.data;
