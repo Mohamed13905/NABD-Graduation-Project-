@@ -121,6 +121,7 @@ api.MapAdmin();
 api.MapBooking();
 api.MapPayments();
 api.MapConversations();
+api.MapRecords();
 app.MapHub<QueueHub>("/hubs/queue", o => o.CloseOnAuthenticationExpiration = true);
 app.MapHub<NotificationsHub>("/hubs/notifications", o => o.CloseOnAuthenticationExpiration = true);
 app.MapHub<ConversationsHub>("/hubs/conversations", o => o.CloseOnAuthenticationExpiration = true);

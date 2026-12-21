@@ -2,12 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ChevronDown, FileText, ShieldPlus, Upload, UserRound, X } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, toAttachment, type PatientRecord, type Visit } from '../../api';
+import type { PatientRecord, Visit } from '../../api';
 import { DocTile } from '../../components/Attachment';
 import { useDoctors, useNames, useProfile } from '../../components/catalogue';
 import { Btn, Card, ErrorNote, Load, Muted, Overlay, Page, shrinkImage, Tag, toast, useFilePicker } from '../../components/ui';
 import { useLang } from '../../i18n';
 import { profileService } from '../../services/catalogueService';
+import { recordsService } from '../../services/recordsService';
 import { ageOf } from './age';
 import { Prescription } from './Prescription';
 
@@ -71,7 +72,7 @@ function VisitHistory({ p }: { p: PatientRecord }) {
   const { t, pick, date } = useLang();
   const names = useNames();
   const doctors = useDoctors().data;
-  const q = useQuery({ queryKey: ['visits', 'mine'], queryFn: () => api.visits() });
+  const q = useQuery({ queryKey: ['visits', 'mine'], queryFn: () => recordsService.visits() });
   const [open, setOpen] = useState<Visit | null>(null);
   return (
     <div className="tw-space-y-3">
@@ -80,7 +81,7 @@ function VisitHistory({ p }: { p: PatientRecord }) {
           <Card key={v.id} cls="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
             <div className="tw-space-y-0.5 tw-text-sm">
               <div className="tw-font-medium">{date(v.date)}</div>
-              <div>{names.doctor(v.doctorId)} · <span className="tw-text-slate-500">{names.specialty(doctors?.find((d) => d.id === v.doctorId)?.specialtyKey ?? null)}</span></div>
+              <div>{names.doctor(v.doctorId)} · <span className="tw-text-slate-500">{names.specialty(v.specialtyKey ?? doctors?.find((d) => d.id === v.doctorId)?.specialtyKey ?? null)}</span></div>
               <div className="tw-text-slate-500">{t('Diagnosis: ')}{pick(v.diagnosisEn, v.diagnosisAr)}</div>
             </div>
             <Btn k="o" onClick={() => setOpen(v)}><FileText size={16} aria-hidden />{t('View Prescription')}</Btn>
@@ -101,8 +102,13 @@ function VisitHistory({ p }: { p: PatientRecord }) {
 
 function Documents() {
   const { t } = useLang();
-  const q = useQuery({ queryKey: ['documents', 'mine'], queryFn: () => api.documents() });
-  const add = useMutation({ mutationFn: async (files: File[]) => { for (const a of files.map((f) => toAttachment(f))) await api.addDocument(a); } });
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['documents', 'mine'], queryFn: () => recordsService.documents() });
+  // Kept for the patient only. Sending a file to a doctor is on the uploads page.
+  const add = useMutation({
+    mutationFn: async (files: File[]) => { for (const f of files) await recordsService.upload(f, { kind: 'document' }); },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['documents', 'mine'] }),
+  });
   const [picker, openPicker] = useFilePicker('image/jpeg,image/png,image/webp,application/pdf', (files) => add.mutate(files), true);
   return (
     <div className="tw-space-y-4">

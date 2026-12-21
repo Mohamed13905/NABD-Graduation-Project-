@@ -1,6 +1,6 @@
 # REST and SignalR contract
 
-Follows the backend specification. Sign-in, account, catalogue, booking, payment, queue, notification, admin and platform endpoints exist now. AI chat and review come in Phase 4, and records, physiotherapy, messages, articles and statistics after that. In Development, `/swagger` shows the exact fields of the endpoints that exist. **The frontend's mock API still follows the older case states** and changes when it is connected.
+Follows the backend specification. Sign-in, account, catalogue, booking, payment, queue, notification, AI chat, review, records, admin and platform endpoints exist now. Physiotherapy, messages, articles and statistics come later. In Development, `/swagger` shows the exact fields of the endpoints that exist. **The frontend's mock API still follows the older case states** and changes when it is connected.
 
 - Base path `/api`, JSON in camelCase, times in UTC ISO 8601.
 - Errors use RFC 7807 ProblemDetails, with a stable `code`. Validation errors list messages per field in `errors`.
@@ -24,7 +24,7 @@ Follows the backend specification. Sign-in, account, catalogue, booking, payment
 | Files | `GET /files/{id}`, for anyone who may see the file |
 | Emergencies, staff | `GET /emergencies`, `POST /emergencies/{conversationId}/acknowledge` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read` |
-| Records | `GET /records/visits`, `GET/POST /prescriptions`, `GET/POST /documents` |
+| Records | Both: `GET /prescriptions`, `GET /documents`. Patient: `POST /documents`. Doctor: `POST /prescriptions`, `POST /documents/{id}/review`. Admin: `PUT/DELETE /admin/patients/{id}/insurance` |
 | Physiotherapy | `GET/POST /physio/prescriptions`, `GET/POST /physio/sessions`, `POST /physio/sessions/{id}/confirm` |
 | Articles | `GET /articles`, `POST /articles`, `PUT/DELETE /articles/{id}` |
 | Admin | `PUT /admin/clinic`, `GET/PUT /admin/power-bi`, `GET/POST /admin/specialties`, `PUT /admin/specialties/{key}`, `GET/POST /admin/branches`, `PUT /admin/branches/{id}`, `GET/POST /admin/doctors`, `PUT /admin/doctors/{id}`, `POST /admin/doctors/{id}/schedules`, `DELETE /admin/doctors/{id}/schedules/{scheduleId}`, `GET /admin/users`, `PUT /admin/users/{id}/active`, `POST /admin/admins`, `GET /admin/stats` |
@@ -57,6 +57,16 @@ Payment statuses are `pending`, `paid`, `failed` and `refunded`. After `failed` 
 ### Queue
 
 Patients can check in from one hour before their appointment, and staff at any time that day. Ticket statuses are `waiting`, `in_consultation`, `done` and `skipped`. Finishing a ticket completes the visit. Doctors see their own line, and admins choose one with `doctorId`.
+
+### Records
+
+Patients get their own prescriptions and documents. Doctors add `?patientId=`, and see only what belongs to their specialties.
+
+1. `POST /prescriptions` takes `patientId`, `diagnosis`, `notes`, `medications` (`name`, `dosage`, `frequency`, `duration`, `instructions`) and `tests` (`name`, `kind`: `lab` or `radiology`). Add `specialtyKey` when the doctor has more than one specialty. Only current versions are listed.
+2. `POST /documents` is a form with `file` (JPG, PNG, WebP or PDF, at most 10 MB), `kind` (`lab`, `radiology` or `document`), and optional `specialtyKey` and `note`. Without a specialty only the patient sees it. With one, every doctor of that specialty may open the patient's record, the file, and comment once with `review`.
+3. Open a file with `GET /files/{id}` and the token.
+4. A new prescription and a comment each send the patient a `record_updated` notification, which never includes the medical text.
+5. Only admins set insurance. Patients read it in `GET /profile`.
 
 ### Specialty
 

@@ -5,7 +5,7 @@
  */
 import {
   ApiError, type AppNotification, type Appointment, type CaseState, type NotificationKind, type ReviewAction, type Article, type Attachment, type Branch, type Conversation, type ConversationStatus, type StoredConversation, type DayStats, type DirectMessage, type Doctor,
-  type Exercise, type ExercisePrescription, type Lang, type MessageThread, type PatientCase, type PatientDocument, type PatientRecord,
+  type DocumentKind, type Exercise, type ExercisePrescription, type Lang, type MessageThread, type PatientCase, type PatientDocument, type PatientRecord,
   type Payment, type PaymentMethod, type PhysioSession, type QueueEntry, type ReviewCase, type Role, type Slot, type Specialty,
   type TriageMessage, type User, type Visit,
 } from '../types';
@@ -173,7 +173,8 @@ const canOpenPatient = (db: Db, d: Doctor, pid: string) =>
   db.appointments.some((a) => a.doctorId === d.id && a.patientId === pid && isBooked(a)) ||
   db.cases.some((c) => c.patientId === pid && c.specialtyKey === d.specialtyKey) ||
   db.queue.some((q) => q.doctorId === d.id && q.patientId === pid) ||
-  db.messages.some((m) => m.doctorId === d.id && m.patientId === pid);
+  db.messages.some((m) => m.doctorId === d.id && m.patientId === pid) ||
+  db.documents.some((x) => x.patientId === pid && x.specialtyKey === d.specialtyKey);
 
 function openPatient(db: Db, pid: string): Doctor {
   const d = doctorOf(db);
@@ -438,11 +439,11 @@ export const mockApi = {
     const pid = patientId(db);
     return db.cases.filter((c) => c.patientId === pid).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((c) => patientView(db, c));
   }),
-  uploadStudy: (specialtyKey: string, attachment: Attachment, note: string): Promise<PatientCase> => write((db) => {
+  uploadStudy: (specialtyKey: string, attachment: Attachment, note: string, kind: DocumentKind = 'lab'): Promise<PatientCase> => write((db) => {
     const p = find(db.patients, patientId(db));
     const s = db.specialties.find((x) => x.key === specialtyKey);
     if (!s?.isActive || !s.isBookable) throw new ApiError(400, 'Choose an available specialty.');
-    db.documents.push({ id: id(), patientId: p.id, createdAt: now(), attachment });
+    db.documents.push({ id: id(), patientId: p.id, createdAt: now(), attachment, kind, specialtyKey, note: note.trim() || undefined });
     return patientView(db, newCase(db, p, {
       kind: 'Upload', specialtyKey, urgency: isRedFlag(note) ? 'emergency' : 'routine', draft: '', warningSigns: isRedFlag(note) ? [note.trim()] : [], attachments: [attachment], messages: [],
       summary: `ملف مرفوع للمراجعة: ${attachment.name}${note.trim() ? `\nملاحظة المريض: ${note.trim()}` : ''}\nلم يُجرَ أي تحليل آلي.`,
@@ -506,8 +507,17 @@ export const mockApi = {
     const key = pid ?? patientId(db);
     return db.documents.filter((d) => d.patientId === key).map((d) => ({ ...d, attachment: withUrl(d.attachment) })).reverse();
   }),
-  addDocument: (attachment: Attachment): Promise<void> => write((db) => {
-    db.documents.push({ id: id(), patientId: patientId(db), createdAt: now(), attachment });
+  addDocument: (attachment: Attachment, kind: DocumentKind = 'document'): Promise<void> => write((db) => {
+    db.documents.push({ id: id(), patientId: patientId(db), createdAt: now(), attachment, kind });
+  }),
+  /** A doctor's comment on a file sent to their specialty. The patient is told, without the comment itself. */
+  reviewDocument: (documentId: string, comment: string): Promise<void> => write((db) => {
+    const d = doctorOf(db);
+    const doc = db.documents.find((x) => x.id === documentId && x.specialtyKey === d.specialtyKey);
+    if (!doc) throw new ApiError(404, 'Not found.');
+    if (!comment.trim()) throw new ApiError(400, 'Write a comment for the patient.');
+    Object.assign(doc, { doctorComment: comment.trim(), reviewedAt: now() });
+    notifyPatient(db, doc.patientId, { kind: 'record_updated', en: 'A doctor commented on a file you uploaded. You can read it in your medical history.', ar: 'علّق طبيب على ملف رفعته. يمكنك قراءة التعليق في سجلك الطبي.' });
   }),
   patients: (): Promise<PatientRecord[]> => read((db) => {
     const d = doctorOf(db);

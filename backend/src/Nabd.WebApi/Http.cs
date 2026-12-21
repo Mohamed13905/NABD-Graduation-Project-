@@ -122,6 +122,9 @@ internal static class Policies
     public const string Doctor = nameof(Doctor);
     public const string Admin = nameof(Admin);
     public const string Staff = nameof(Staff);
+
+    /// <summary>Patients and doctors, for medical records.</summary>
+    public const string Care = nameof(Care);
     public const string PlatformAdmin = nameof(PlatformAdmin);
 
     /// <summary>Everything needs a signed-in user unless an endpoint says otherwise.</summary>
@@ -132,6 +135,7 @@ internal static class Policies
         options.AddPolicy(Doctor, p => p.RequireRole(nameof(UserRole.Doctor)));
         options.AddPolicy(Admin, p => p.RequireRole(nameof(UserRole.Admin), nameof(UserRole.PlatformAdmin)));
         options.AddPolicy(Staff, p => p.RequireRole(nameof(UserRole.Doctor), nameof(UserRole.Admin), nameof(UserRole.PlatformAdmin)));
+        options.AddPolicy(Care, p => p.RequireRole(nameof(UserRole.Patient), nameof(UserRole.Doctor)));
         options.AddPolicy(PlatformAdmin, p => p.RequireRole(nameof(UserRole.PlatformAdmin)));
     }
 }

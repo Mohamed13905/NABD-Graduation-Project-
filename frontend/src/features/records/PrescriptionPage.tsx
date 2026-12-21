@@ -1,15 +1,16 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FlaskConical, ScanLine, X } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { api, type Medication, type OrderedTest, type PatientRecord } from '../../api';
+import type { Medication, OrderedTest, PatientSummary } from '../../api';
 import { Btn, Card, ErrorNote, Load, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { recordsService } from '../../services/recordsService';
 
 const EMPTY: Medication = { name: '', dosage: '', frequency: '', duration: '', instructions: '' };
 const QUICK: OrderedTest[] = [{ name: 'CBC', kind: 'lab' }, { name: 'HbA1c', kind: 'lab' }, { name: 'Lipid panel', kind: 'lab' }, { name: 'Chest X-Ray', kind: 'radiology' }, { name: 'Knee MRI', kind: 'radiology' }];
 
-function Builder({ list, p, choose }: { list: PatientRecord[]; p: PatientRecord; choose: (id: string) => void }) {
+function Builder({ list, p, choose }: { list: PatientSummary[]; p: PatientSummary; choose: (id: string) => void }) {
   const { t, pick } = useLang();
   const [notes, setNotes] = useState('');
   const [meds, setMeds] = useState<Medication[]>([EMPTY]);
@@ -22,9 +23,10 @@ function Builder({ list, p, choose }: { list: PatientRecord[]; p: PatientRecord;
   const withTest = (x: OrderedTest, all = tests) => (!x.name.trim() || all.some((y) => y.name === x.name.trim()) ? all : [...all, { ...x, name: x.name.trim() }]);
   const wanted = withTest(test);
   const name = pick(p.nameEn, p.nameAr);
+  const qc = useQueryClient();
   const send = useMutation({
-    mutationFn: () => api.prescribe({ patientId: p.id, diagnosis: notes.trim() || '—', notes: notes.trim(), medications: filled, tests: wanted }),
-    onSuccess: () => { setNotes(''); setMeds([EMPTY]); setTests([]); setTest({ ...test, name: '' }); setSentTo(name); },
+    mutationFn: () => recordsService.prescribe({ patientId: p.id, diagnosis: notes.trim() || '—', notes: notes.trim(), medications: filled, tests: wanted }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['visits', p.id] }); setNotes(''); setMeds([EMPTY]); setTests([]); setTest({ ...test, name: '' }); setSentTo(name); },
   });
   const set = (i: number, k: keyof Medication, v: string) => { setSentTo(''); setMeds(meds.map((m, j) => (j === i ? { ...m, [k]: v } : m))); };
   const fields: [keyof Medication, string][] = [['name', t('Medication Name')], ['dosage', t('Dosage')], ['frequency', t('Frequency')], ['duration', t('Duration')], ['instructions', t('Instructions')]];
@@ -63,7 +65,7 @@ function Builder({ list, p, choose }: { list: PatientRecord[]; p: PatientRecord;
 export function PrescriptionPage() {
   const { t } = useLang();
   const [params, setParams] = useSearchParams();
-  const q = useQuery({ queryKey: ['patients'], queryFn: api.patients });
+  const q = useQuery({ queryKey: ['patient-list'], queryFn: recordsService.patients });
   return (
     <Load q={q}>
       {(list) => {

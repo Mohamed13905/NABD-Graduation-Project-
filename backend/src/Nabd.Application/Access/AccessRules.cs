@@ -39,7 +39,10 @@ public sealed class AccessRules(INabdDb db, ICurrentUser user)
         return Conversations();
     }
 
-    /// <summary>Patients see themselves. Doctors see people who have visited or booked them, or whose conversation they may review.</summary>
+    /// <summary>
+    /// Patients see themselves. Doctors see people who have visited or booked them, whose conversation they may review,
+    /// or who sent a file to one of their specialties.
+    /// </summary>
     public async Task<IQueryable<Patient>> PatientsAsync(CancellationToken ct)
     {
         await LoadAsync(ct);
@@ -109,7 +112,8 @@ public sealed class AccessRules(INabdDb db, ICurrentUser user)
             (IsPatient && p.Id == _patientId)
             || (IsDoctor && (conversations.Any(c => c.PatientId == p.Id)
                 || db.Appointments.Any(a => a.PatientId == p.Id && a.DoctorId == DoctorId
-                    && (a.Status == AppointmentStatus.Confirmed || a.Status == AppointmentStatus.Completed || a.Status == AppointmentStatus.NoShow)))));
+                    && (a.Status == AppointmentStatus.Confirmed || a.Status == AppointmentStatus.Completed || a.Status == AppointmentStatus.NoShow))
+                || db.MedicalFiles.Any(f => f.PatientId == p.Id && f.Kind != MedicalFileKind.ChatAttachment && f.SpecialtyId != null && SpecialtyIds.Contains(f.SpecialtyId.Value)))));
     }
 
     private async Task LoadAsync(CancellationToken ct)

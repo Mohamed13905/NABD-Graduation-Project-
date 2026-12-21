@@ -222,9 +222,9 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ### Remaining phases
 
-Milestones 0 to 5 (phases 5.1 to 5.4), phase 6.1 and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
+Milestones 0 to 5 (phases 5.1 to 5.4), phases 6.1 and 6.2, and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
 
-Sign-in, the clinic, specialties, doctors, the profile, the AI chat, AI Review, emergency alerts, notifications, booking, payment, appointments and the live queue use the backend, live, when it is set. The other screens still use the mock API, so connecting them is part of these phases. Until its phase, a screen keeps its demo data.
+Sign-in, the clinic, specialties, doctors, the profile, the AI chat, AI Review, emergency alerts, notifications, booking, payment, appointments, the live queue, prescriptions, uploads and insurance use the backend, live, when it is set. The other screens still use the mock API, so connecting them is part of these phases. Until its phase, a screen keeps its demo data.
 
 | Phase | Builds | You can verify |
 |---|---|---|
@@ -233,7 +233,7 @@ Sign-in, the clinic, specialties, doctors, the profile, the AI chat, AI Review, 
 | 5.3 (**done**, untested with real Gmail) | **Frontend: real sign-in.** API client, token refresh, clinic, specialties, doctors, profile | Register with an email code and sign in by role in the browser |
 | 5.4 (**done**, untested with a real n8n) | **Frontend: AI chat and Doctor Workspace.** Live over SignalR | Patient chats in one window, doctor decides in another |
 | 6.1 (**done**, paid checkout untested with a real Paymob) | **Frontend: booking, payment, queue, notifications.** The backend for these is done | Book a free visit and follow the live queue |
-| 6.2 | **Records, full stack.** Visits, prescriptions, lab and radiology uploads, insurance | Upload as a patient and open it as the doctor |
+| 6.2 (**done**) | **Records, full stack.** Visits, prescriptions, lab and radiology uploads, insurance | Upload as a patient and open it as the doctor |
 | 6.3 | **Physiotherapy, full stack.** Exercises, sessions, therapist review, the endpoints for later AI tracking | Assign an exercise, log a session and confirm it |
 | 6.4 | **Messages and articles, full stack.** `/hubs/chat` | Patient and doctor message each other live |
 | 6.5 | **Admin and white label, full stack.** Clinic branding, specialties, doctors, statistics, Power BI. The mock API is removed | Change the branding and add a specialty with no code edit |

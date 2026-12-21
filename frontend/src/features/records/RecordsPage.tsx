@@ -1,17 +1,25 @@
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../../api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { DocTile } from '../../components/Attachment';
 import { useNames, useProfile } from '../../components/catalogue';
 import { Card, Load, Muted, Page, Tag } from '../../components/ui';
 import { useLang } from '../../i18n';
-import { isWaiting, PatientCaseCard } from '../triage/PatientCaseCard';
+import { recordsService } from '../../services/recordsService';
+import { onNotificationCreated } from '../../services/signalrService';
 import { Prescription } from './Prescription';
 
 export function RecordsPage() {
   const { t, pick, dayMonth } = useLang();
   const names = useNames();
   const profile = useProfile();
-  const visits = useQuery({ queryKey: ['visits', 'mine'], queryFn: () => api.visits() });
-  const cases = useQuery({ queryKey: ['my-cases'], queryFn: api.myCases });
+  const qc = useQueryClient();
+  const visits = useQuery({ queryKey: ['visits', 'mine'], queryFn: () => recordsService.visits() });
+  const documents = useQuery({ queryKey: ['documents', 'mine'], queryFn: () => recordsService.documents() });
+  // A new prescription or a doctor's comment arrives with a notification.
+  useEffect(() => onNotificationCreated(() => {
+    void qc.invalidateQueries({ queryKey: ['visits', 'mine'] });
+    void qc.invalidateQueries({ queryKey: ['documents', 'mine'] });
+  }), [qc]);
   const p = profile.data;
   return (
     <Page name={t('Medical History & Rx')}>
@@ -26,11 +34,11 @@ export function RecordsPage() {
         </div>
         <Card>
           <div className="tw-mb-2 tw-font-medium">{t('Approved Lab & Radiology')}</div>
-          <Load q={cases}>
-            {(all) => <>{all.filter((c) => !isWaiting(c)).map((c) => (
-              <div key={c.id} className="tw-space-y-2 tw-border-b tw-py-2 tw-text-sm">
-                <div className="tw-flex tw-justify-between"><span>{c.titleEn ? pick(c.titleEn, c.titleAr ?? c.titleEn) : names.specialty(c.specialtyKey)} · {dayMonth(c.createdAt)}</span>{(c.state === 'confirmed' || c.state === 'edited') && <Tag c="tw-bg-[#2FB67C]/20">{t('Approved')}</Tag>}</div>
-                {(c.releasedText || !c.titleEn) && <PatientCaseCard c={c} />}
+          <Load q={documents}>
+            {(all) => <>{all.filter((d) => d.doctorComment).map((d) => (
+              <div key={d.id} className="tw-space-y-2 tw-border-b tw-py-2 tw-text-sm">
+                <div className="tw-flex tw-justify-between"><span>{names.specialty(d.specialtyKey ?? null)} · {dayMonth(d.reviewedAt ?? d.createdAt)}</span><Tag c="tw-bg-[#2FB67C]/20">{t('Approved')}</Tag></div>
+                <div className="tw-grid tw-grid-cols-[96px_1fr] tw-items-start tw-gap-3"><DocTile a={d.attachment} small /><p className="prewrap" dir="auto">{d.doctorComment}</p></div>
               </div>
             ))}</>}
           </Load>

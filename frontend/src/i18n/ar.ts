@@ -543,4 +543,8 @@ export const ar: Record<string, string> = {
   'Check in from My Appointments when you arrive, from one hour before your visit.': 'سجّل وصولك من صفحة مواعيدي عند حضورك، بدءًا من ساعة قبل موعدك.',
   'You were not there when called. Please ask at the reception.': 'لم تكن موجودًا عند النداء. يُرجى مراجعة الاستقبال.',
   'Skipped': 'تم تخطيه',
+  'Write a comment for the patient.': 'اكتب تعليقًا للمريض.',
+  'Comment for the patient': 'تعليق للمريض',
+  'Patient note: ': 'ملاحظة المريض: ',
+  'Send comment': 'إرسال التعليق',
 };

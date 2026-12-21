@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { UserRound } from 'lucide-react';
-import { api } from '../../api';
 import { Card, Load, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { recordsService } from '../../services/recordsService';
 import { useOpenPatient } from './PatientDrawer';
 
 export function PatientsPage() {
   const { t, pick } = useLang();
   const open = useOpenPatient();
-  const q = useQuery({ queryKey: ['patients'], queryFn: api.patients });
+  const q = useQuery({ queryKey: ['patient-list'], queryFn: recordsService.patients });
   return (
     <Card>
       <h1 className="tw-mb-2 tw-font-medium">{t('Patients List')}</h1>

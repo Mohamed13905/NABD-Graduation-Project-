@@ -22,7 +22,7 @@ export const fromServerDoctor = (d: ServerDoctor): Doctor => ({
   weekdays: [...new Set(d.schedules.map((s) => DAYS.indexOf(s.day)).filter((n) => n >= 0))].sort(),
 });
 
-interface ServerPatient {
+export interface ServerPatient {
   id: string; nameEn: string; nameAr: string; dateOfBirth: string; gender: 'female' | 'male'; phone?: string | null; area?: string | null; bloodType?: string | null;
   allergies: string[]; chronic: string[];
   insurance?: { providerEn: string; providerAr: string; policyNumber: string; coveragePercent: number; validUntil: string } | null;

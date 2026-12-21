@@ -1,12 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, PenLine, UserRound, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, type PatientRecord } from '../../api';
+import type { PatientDocument, PatientRecord } from '../../api';
 import { DocTile } from '../../components/Attachment';
-import { Btn, Card, Load, Muted, Overlay } from '../../components/ui';
+import { useNames } from '../../components/catalogue';
+import { Btn, Card, ErrorNote, Load, Muted, Overlay } from '../../components/ui';
 import { useLang } from '../../i18n';
 import { queueService } from '../../services/queueService';
+import { recordsService } from '../../services/recordsService';
 import { ageOf } from './age';
 import { Prescription } from './Prescription';
 
@@ -39,7 +41,7 @@ function Summary({ p }: { p: PatientRecord }) {
 
 function Visits({ p }: { p: PatientRecord }) {
   const { pick, date } = useLang();
-  const q = useQuery({ queryKey: ['visits', p.id], queryFn: () => api.visits(p.id) });
+  const q = useQuery({ queryKey: ['visits', p.id], queryFn: () => recordsService.visits(p.id) });
   const [open, setOpen] = useState('');
   return (
     <Load q={q}>
@@ -57,17 +59,46 @@ function Visits({ p }: { p: PatientRecord }) {
   );
 }
 
+/** A file the patient sent to this specialty, with the patient's note and the doctor's comment. */
+function Sent({ d }: { d: PatientDocument }) {
+  const { t, dayMonth } = useLang();
+  const names = useNames();
+  const qc = useQueryClient();
+  const [comment, setComment] = useState('');
+  const review = useMutation({
+    mutationFn: () => recordsService.review(d.id, comment.trim()),
+    onSuccess: () => { setComment(''); void qc.invalidateQueries({ queryKey: ['documents', d.patientId] }); },
+  });
+  const label = t('Comment for the patient');
+  return (
+    <div className="tw-col-span-2 tw-grid tw-grid-cols-[96px_1fr] tw-items-start tw-gap-3 tw-rounded-2xl tw-border tw-p-2 tw-text-sm">
+      <DocTile a={d.attachment} small />
+      <div className="tw-space-y-2">
+        <div className="tw-text-xs tw-text-slate-500">{d.kind === 'radiology' ? t('Radiology') : t('Lab test')} · {names.specialty(d.specialtyKey ?? null)} · {dayMonth(d.createdAt)}</div>
+        {d.note && <p className="prewrap" dir="auto">{t('Patient note: ')}{d.note}</p>}
+        {d.doctorComment ? <p className="prewrap tw-rounded-xl tw-bg-[#D2EBE7] tw-p-2" dir="auto">{d.doctorComment}</p> : (
+          <>
+            <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} dir="auto" aria-label={label} placeholder={label} className="tw-w-full tw-rounded-xl tw-border tw-p-2 tw-text-sm" />
+            <ErrorNote error={review.error} />
+            <Btn k="g" cls="!tw-py-1.5" disabled={!comment.trim() || review.isPending} onClick={() => review.mutate()}>{t('Send comment')}</Btn>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Documents({ id }: { id: string }) {
   const { t } = useLang();
-  const q = useQuery({ queryKey: ['documents', id], queryFn: () => api.documents(id) });
-  return <Load q={q}>{(docs) => <div className="tw-grid tw-grid-cols-2 tw-gap-3">{!docs.length && <div className="tw-col-span-2"><Muted>{t('No uploaded documents')}</Muted></div>}{docs.map((d) => <DocTile key={d.id} a={d.attachment} small />)}</div>}</Load>;
+  const q = useQuery({ queryKey: ['documents', id], queryFn: () => recordsService.documents(id) });
+  return <Load q={q}>{(docs) => <div className="tw-grid tw-grid-cols-2 tw-gap-3">{!docs.length && <div className="tw-col-span-2"><Muted>{t('No uploaded documents')}</Muted></div>}{docs.map((d) => (d.specialtyKey ? <Sent key={d.id} d={d} /> : <DocTile key={d.id} a={d.attachment} small />))}</div>}</Load>;
 }
 
 function Drawer({ id, started, onStart, onClose }: { id: string; started: boolean; onStart: () => void; onClose: () => void }) {
   const { t } = useLang();
   const [shown, setShown] = useState(false);
   const [tab, setTab] = useState(0);
-  const patient = useQuery({ queryKey: ['patient', id], queryFn: () => api.patient(id) });
+  const patient = useQuery({ queryKey: ['patient', id], queryFn: () => recordsService.patient(id) });
   const queue = useQuery({ queryKey: ['doctor-queue'], queryFn: queueService.doctorQueue });
   useEffect(() => { const timer = setTimeout(() => setShown(true), 15); return () => clearTimeout(timer); }, []);
   const close = () => { setShown(false); setTimeout(onClose, 250); };

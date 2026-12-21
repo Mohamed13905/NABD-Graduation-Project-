@@ -72,6 +72,8 @@ public class ClinicTests(ApiFixture api) : IClassFixture<ApiFixture>
                 _ when path.StartsWith("/api/emergencies") => [patient],
                 _ when path.StartsWith("/api/reviews") => [patient, admin],
                 "/api/profile" => [doctor, admin],
+                "/api/prescriptions" or "/api/documents" => [admin],
+                _ when path.StartsWith("/api/documents/") => [patient, admin],
                 "/api/appointments/hold" or "/api/appointments/mine" or "/api/queue/mine" or "/api/payments/methods" or "/api/payments/checkout" => [doctor, admin],
                 _ when path.StartsWith("/api/queue") && path != "/api/queue/check-in" => [patient],
                 _ when path.TrimEnd('/') == "/api/appointments" || path.EndsWith("/complete") || path.EndsWith("/no-show") => [patient],
@@ -222,13 +224,14 @@ public class ClinicTests(ApiFixture api) : IClassFixture<ApiFixture>
         async Task<Guid[]> PatientsOf(ApiClient c) => [.. (await c.GetAsync("/api/patients")).GetProperty("items").EnumerateArray().Select(p => p.GetProperty("id").GetGuid())];
         Assert.Equal([one], await PatientsOf(heart));
         Assert.Equal([two], await PatientsOf(physio));
-        Assert.Empty(await PatientsOf(colleague));
+        // Patient one sent a lab file to cardiology, so every cardiologist may open their record.
+        Assert.Equal([one], await PatientsOf(colleague));
         await heart.GetAsync($"/api/patients/{one}");
         await heart.FailsAsync(HttpStatusCode.NotFound, "patient.not_found", HttpMethod.Get, $"/api/patients/{two}");
 
         // Conversations, appointments, records, files, physical therapy.
         Assert.Equal((1, 1, 1, 1, false), await SeenBy(clinicId, "heart@example.com"));
-        Assert.Equal((0, 0, 0, 1, false), await SeenBy(clinicId, "colleague@example.com"));
+        Assert.Equal((0, 0, 1, 1, false), await SeenBy(clinicId, "colleague@example.com"));
         Assert.Equal((1, 1, 0, 0, true), await SeenBy(clinicId, "physio@example.com"));
         Assert.Equal((1, 0, 2, 1, false), await SeenBy(clinicId, "one@example.com"));
         Assert.Equal((2, 2, 0, 1, true), await SeenBy(clinicId, "two@example.com"));

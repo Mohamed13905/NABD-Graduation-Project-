@@ -231,7 +231,7 @@ export interface PatientCase {
   releasedText?: string;
 }
 
-export type NotificationKind = 'conversation_reviewed' | 'appointment_requested' | 'appointment_updated' | 'payment_updated' | 'emergency_alert' | 'direct_message';
+export type NotificationKind = 'conversation_reviewed' | 'appointment_requested' | 'appointment_updated' | 'payment_updated' | 'emergency_alert' | 'direct_message' | 'record_updated';
 
 /** A message for exactly one user. */
 export interface AppNotification {
@@ -284,13 +284,31 @@ export interface Visit {
   notes: string;
   medications: Medication[];
   tests: OrderedTest[];
+  /** From the server. The demo data finds it from the doctor. */
+  specialtyKey?: string;
 }
 
+export type DocumentKind = 'lab' | 'radiology' | 'document';
+
+/** An uploaded file. With a specialty, that specialty's doctors may open it and comment. */
 export interface PatientDocument {
   id: string;
   patientId: string;
   createdAt: string;
   attachment: Attachment;
+  kind?: DocumentKind;
+  specialtyKey?: string;
+  note?: string;
+  doctorComment?: string;
+  reviewedAt?: string;
+}
+
+/** A patient as a doctor's list shows them. */
+export interface PatientSummary {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  dob: string;
 }
 
 export interface QueueEntry {
