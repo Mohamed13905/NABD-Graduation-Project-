@@ -2,7 +2,7 @@
 
 ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
-**Status:** the domain, database, sign-in, clinic management, access rules, booking, payment, the live queue, notifications, AI chat, emergency alerts and the doctor's AI Review are done. Real sign-in in the frontend comes next, in phase 5.3 of the [plan](../docs/PLAN.md).
+**Status:** every part of the [plan](../docs/PLAN.md) is built, up to hardening and demo data: sign-in, clinic management, booking and payment, the live queue, AI chat with emergency alerts and the doctor's AI Review, records, messages, articles, physical therapy and the admin area. Only the final check is left.
 
 | Project | Contents |
 |---|---|
@@ -13,7 +13,7 @@ ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
 ## Run
 
-You need the .NET 8 SDK and SQL Server. Run these in `backend/`.
+The [setup guide](../docs/SETUP.md) goes from an empty machine to a working demo, frontend included. In short: you need the .NET 8 SDK and SQL Server. Run these in `backend/`.
 
 1. Save your settings outside the repo. The database name can be `Nabd`:
 
@@ -28,13 +28,20 @@ You need the .NET 8 SDK and SQL Server. Run these in `backend/`.
    dotnet run --project src/Nabd.WebApi --launch-profile http -- seed you@example.com
    ```
 
-3. Start the API and open `http://localhost:5251/swagger`:
+3. Optional: add demo doctors with working hours, patients, visits, a prescription, messages, articles and exercises. Their accounts end in `@nabd.test` and share the password you save as `Demo:Password`, with at least 8 characters, a letter and a number. Running it again changes nothing:
+
+   ```
+   dotnet user-secrets set "Demo:Password" "<a password for the demo accounts>" --project src/Nabd.WebApi
+   dotnet run --project src/Nabd.WebApi --launch-profile http -- demo
+   ```
+
+4. Start the API and open `http://localhost:5251/swagger`:
 
    ```
    dotnet run --project src/Nabd.WebApi --launch-profile http
    ```
 
-4. Set the admin's password: call `POST /api/auth/forgot-password` with that email, then `POST /api/auth/reset-password` with the `challengeId` and the code.
+5. Set the admin's password: call `POST /api/auth/forgot-password` with that email, then `POST /api/auth/reset-password` with the `challengeId` and the code.
 
 **Email codes.** Until Gmail is set up, Development prints each email with its code in the console. To send real email, turn on 2-Step Verification for the Gmail account, create an app password, and save `GmailOtp:Username` and `GmailOtp:AppPassword` in user-secrets. Outside Development the API refuses to start without them.
 
@@ -130,6 +137,7 @@ Secrets go in user-secrets or environment variables, never in `appsettings.json`
 | `N8n:WebhookSecret` | Yes | 5.1 | `X-NABD-Webhook-Secret`, in both directions |
 | `N8n:BaseUrl`, `N8n:TimeoutSeconds` | No | 5.1 | Your n8n address without `/webhook`, and how long to wait for an answer, 60 by default |
 | `Emergency:EscalateAfterMinutes` | No | 5.1 | Second alert, 5 by default |
+| `Demo:Password` | Yes | 7.2 | Password of the `@nabd.test` demo accounts. Only the `demo` command reads it |
 | `Storage:RootPath` | No | 5.1 | Folder for uploaded files, `uploads` by default. They are medical data: limit who can open it and back it up |
 
 **Specialty collections are not configuration.** Each specialty's `QdrantCollectionName` and `RagConfigurationKey` are columns in the database, so an admin can add a specialty without a code change.

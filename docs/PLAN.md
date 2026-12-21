@@ -222,7 +222,7 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ### Remaining phases
 
-Milestones 0 to 5 (phases 5.1 to 5.4), phases 6.1 to 6.5 and 7.1, and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
+Milestones 0 to 5 (phases 5.1 to 5.4), phases 6.1 to 6.5, 7.1 and 7.2, and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
 
 Every screen uses the backend, live, when it is set. The mock API remains only as the offline demo, used when no backend is set.
 
@@ -238,7 +238,7 @@ Every screen uses the backend, live, when it is set. The mock API remains only a
 | 6.4 (**done**) | **Messages and articles, full stack.** `/hubs/chat` | Patient and doctor message each other live |
 | 6.5 (**done**) | **Admin and white label, full stack.** Clinic branding, specialties, doctors, statistics, Power BI. No screen uses the mock API with a backend | Change the branding and add a specialty with no code edit |
 | 7.1 (**done**, contrast of the original colours left as is) | **Hardening.** Security review, rate limits, health checks, logs without medical data, accessibility, CI | The full test suite and the review's findings |
-| 7.2 | **Demo data and setup guide.** One guide from an empty machine to a working demo | Follow the guide |
+| 7.2 (**done**, [setup guide](SETUP.md)) | **Demo data and setup guide.** One guide from an empty machine to a working demo | Follow the guide |
 | 7.3 | **Final check.** The whole journey end to end, with your real accounts where available | The end-to-end list under Verification |
 
 **Rules for every phase**

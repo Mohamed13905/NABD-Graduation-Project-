@@ -115,6 +115,22 @@ if (args is ["seed", var adminEmail])
     return 0;
 }
 
+if (args is ["demo"])
+{
+    try
+    {
+        Console.WriteLine(await DemoData.AddAsync(app.Services, builder.Configuration["Demo:Password"], default)
+            ? "Added the demo data. Sign in as patient@nabd.test, sara@nabd.test, mariam@nabd.test or admin@nabd.test with your Demo:Password."
+            : "The demo data is already there. Nothing was changed.");
+        return 0;
+    }
+    catch (InvalidOperationException e)
+    {
+        Console.Error.WriteLine(e.Message);
+        return 1;
+    }
+}
+
 app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeaders>();
 app.UseExceptionHandler();

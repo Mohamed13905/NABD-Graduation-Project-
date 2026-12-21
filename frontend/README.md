@@ -59,7 +59,7 @@ These services use it so far:
 - `src/services/queueService.ts`: checking in (from one hour before a visit today), the patient's place in the line, and the doctor's queue.
 - `src/services/signalrService.ts`: live updates from `/hubs/conversations`, `/hubs/notifications`, `/hubs/queue` and `/hubs/chat`. Each screen stops listening when it closes, and the connections start again when a different user signs in.
 
-Doctors and admins are invited by email and set their password with **Forgot password**. Tabs of one browser share the sign-in cookie, so a reloaded tab shows whoever signed in last. To try a patient and a doctor side by side, use a second browser or a private window. With the backend on, the demo role bar and one-click demo sign-in are hidden.
+With the backend's demo data, sign in as `patient@nabd.test`, `sara@nabd.test`, `mariam@nabd.test` or `admin@nabd.test` with its `Demo:Password` ([setup guide](../docs/SETUP.md)). Doctors and admins are invited by email and set their password with **Forgot password**. Tabs of one browser share the sign-in cookie, so a reloaded tab shows whoever signed in last. To try a patient and a doctor side by side, use a second browser or a private window. With the backend on, the demo role bar and one-click demo sign-in are hidden.
 
 Every screen uses the backend when it is set. The demo data is used only without one.
 
