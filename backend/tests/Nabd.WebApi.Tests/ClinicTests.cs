@@ -44,7 +44,7 @@ public class ClinicTests(ApiFixture api) : IClassFixture<ApiFixture>
         _ = api.Server;
         var open = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is not null).Select(e => e.RoutePattern.RawText!.TrimEnd('/')).Where(p => !p.StartsWith("/api/auth/")).Order();
-        Assert.Equal(["/api/branches", "/api/clinic", "/api/doctors", "/api/doctors/{id:guid}/dates", "/api/doctors/{id:guid}/slots", "/api/payments/paymob/webhook", "/api/specialties", "/api/webhooks/n8n/case-summary", "/health"], open);
+        Assert.Equal(["/api/articles", "/api/articles/{id:guid}/cover/{key}", "/api/branches", "/api/clinic", "/api/doctors", "/api/doctors/{id:guid}/dates", "/api/doctors/{id:guid}/slots", "/api/payments/paymob/webhook", "/api/specialties", "/api/webhooks/n8n/case-summary", "/health"], open);
     }
 
     [Fact]
@@ -78,6 +78,8 @@ public class ClinicTests(ApiFixture api) : IClassFixture<ApiFixture>
                 "/api/physio/prescriptions" when method == HttpMethod.Post => [patient, admin],
                 _ when path.StartsWith("/api/physio/sessions/") => [patient, admin],
                 _ when path.StartsWith("/api/physio") => [admin],
+                _ when path.StartsWith("/api/messages") => [admin],
+                _ when path.StartsWith("/api/articles") => [patient, admin],
                 "/api/appointments/hold" or "/api/appointments/mine" or "/api/queue/mine" or "/api/payments/methods" or "/api/payments/checkout" => [doctor, admin],
                 _ when path.StartsWith("/api/queue") && path != "/api/queue/check-in" => [patient],
                 _ when path.TrimEnd('/') == "/api/appointments" || path.EndsWith("/complete") || path.EndsWith("/no-show") => [patient],

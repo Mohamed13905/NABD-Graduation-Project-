@@ -222,7 +222,7 @@ The red-flag list and wording need sign-off from a clinician before real patient
 
 ### Remaining phases
 
-Milestones 0 to 5 (phases 5.1 to 5.4), phases 6.1 to 6.3, and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
+Milestones 0 to 5 (phases 5.1 to 5.4), phases 6.1 to 6.4, and the UI fidelity pass (every screen matched to the original) are done. The rest is split into phases that each run on their own. **Only one phase runs at a time.** After each, I push it once its checks pass, report what changed and the exact commands to verify it, then wait for you to say "next phase".
 
 Sign-in, the clinic, specialties, doctors, the profile, the AI chat, AI Review, emergency alerts, notifications, booking, payment, appointments, the live queue, prescriptions, uploads, insurance and Smart Physical Therapy use the backend, live, when it is set. The other screens still use the mock API, so connecting them is part of these phases. Until its phase, a screen keeps its demo data.
 
@@ -235,7 +235,7 @@ Sign-in, the clinic, specialties, doctors, the profile, the AI chat, AI Review, 
 | 6.1 (**done**, paid checkout untested with a real Paymob) | **Frontend: booking, payment, queue, notifications.** The backend for these is done | Book a free visit and follow the live queue |
 | 6.2 (**done**) | **Records, full stack.** Visits, prescriptions, lab and radiology uploads, insurance | Upload as a patient and open it as the doctor |
 | 6.3 (**done**, camera tracking not built) | **Physiotherapy, full stack.** Exercises, sessions, therapist review, the endpoints for later AI tracking | Assign an exercise, log a session and confirm it |
-| 6.4 | **Messages and articles, full stack.** `/hubs/chat` | Patient and doctor message each other live |
+| 6.4 (**done**) | **Messages and articles, full stack.** `/hubs/chat` | Patient and doctor message each other live |
 | 6.5 | **Admin and white label, full stack.** Clinic branding, specialties, doctors, statistics, Power BI. The mock API is removed | Change the branding and add a specialty with no code edit |
 | 7.1 | **Hardening.** Security review, rate limits, health checks, logs without medical data, accessibility, CI | The full test suite and the review's findings |
 | 7.2 | **Demo data and setup guide.** One guide from an empty machine to a working demo | Follow the guide |

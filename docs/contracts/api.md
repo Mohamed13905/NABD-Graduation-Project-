@@ -26,7 +26,8 @@ Follows the backend specification. Sign-in, account, catalogue, booking, payment
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read` |
 | Records | Both: `GET /prescriptions`, `GET /documents`. Patient: `POST /documents`. Doctor: `POST /prescriptions`, `POST /documents/{id}/review`. Admin: `PUT/DELETE /admin/patients/{id}/insurance` |
 | Physiotherapy | Both: `GET /physio/exercises`, `GET /physio/prescriptions`, `GET /physio/sessions`. Patient: `POST /physio/sessions`. Therapist: `POST /physio/prescriptions`, `POST /physio/sessions/{id}/confirm` |
-| Articles | `GET /articles`, `POST /articles`, `PUT/DELETE /articles/{id}` |
+| Messages | Both: `GET /messages/threads`, `GET /messages?patientId=` or `?doctorId=`, `POST /messages`, `POST /messages/attachments` |
+| Articles | Everyone: `GET /articles?specialtyKey=`, `GET /articles/{id}/cover/{key}`. Doctor: `POST /articles`, `PUT/DELETE /articles/{id}` |
 | Admin | `PUT /admin/clinic`, `GET/PUT /admin/power-bi`, `GET/POST /admin/specialties`, `PUT /admin/specialties/{key}`, `GET/POST /admin/branches`, `PUT /admin/branches/{id}`, `GET/POST /admin/doctors`, `PUT /admin/doctors/{id}`, `POST /admin/doctors/{id}/schedules`, `DELETE /admin/doctors/{id}/schedules/{scheduleId}`, `GET /admin/users`, `PUT /admin/users/{id}/active`, `POST /admin/admins`, `GET /admin/stats` |
 | Platform admin | `GET/POST /platform/clinics`, `PUT /platform/clinics/{id}/active` |
 
@@ -77,6 +78,20 @@ Patients need a confirmed or completed visit in a physical therapy specialty (`c
 3. `POST /physio/sessions` takes `prescriptionId`, `setsDone`, `repsDone` (the total), `painLevel` (0 to 10) and `engine`: `manual` (the default) or a camera engine (`media_pipe_pose`, `move_net`, `yolo`, `open_cv`). A camera session may send up to 2,000 `measurements` (`repNumber`, `joint`, `angle`, `isCorrect`, `feedback`), never images. `formScore` is the share of reps whose every measurement was correct.
 4. `confirm` takes an optional `comment`. A session is confirmed once (409 `physio.confirmed`).
 5. A new exercise and a confirmed session each send the patient a `physio_updated` notification, without medical text.
+
+### Messages
+
+Patients name a doctor with `doctorId`; doctors name a patient with `patientId`. The server fills in the signed-in side.
+
+1. A patient may write to a doctor they have a confirmed, completed or missed visit with. A doctor may write to patients they may open. Either may answer once the other has written. Anyone else gets 404 `message.thread_not_found`.
+2. `GET /messages/threads` lists everyone the user has written with or may write to, with both names, `lastMessageAt` and `unread`, latest first.
+3. `GET /messages` returns the latest 200 messages, oldest first, and marks the other side's messages read.
+4. `POST /messages/attachments` takes `file` (the same types and 10 MB limit as AI chat) and the same `patientId` or `doctorId` form field. `POST /messages` takes `text` and `attachmentId`; one of the two is enough. A file is sent once, by the person who uploaded it. Both sides may open it at `GET /files/{id}`.
+5. The other side gets one `direct_message` notification, without the text, until they read the thread. Both get `MessageCreated` on `/hubs/chat`.
+
+### Articles
+
+`POST` and `PUT` take `specialtyKey` (one of the doctor's own, or empty for preventive care), `titleEn`/`titleAr`, `bodyEn`/`bodyAr` (one language is enough, up to 20,000 characters) and `cover`. A cover is a `data:` address of a JPG, PNG or WebP image of at most 1 MB; anything else keeps the current one. Only the author may change or delete an article (404 `article.not_found`). `coverUrl` is relative to `/api`, works without signing in, and changes with each new image.
 
 ### Specialty
 
@@ -148,7 +163,7 @@ Each action sends one notification to that conversation's patient, with `convers
 | `/hubs/queue` | `QueueUpdated` { doctorId, branchId, day } |
 | `/hubs/notifications` | `NotificationCreated` { notificationId }, `AppointmentUpdated` { appointmentId, status }, `PaymentUpdated` { paymentId, appointmentId, status } |
 | `/hubs/conversations` | Patient: `ConversationStatusChanged` { conversationId, status }. Staff: `EmergencyRaised`, `EmergencyAcknowledged` { conversationId }. Doctors of the specialty: `ReviewCreated`, `ReviewUpdated` { conversationId, status } |
-| `/hubs/chat` | Later: `MessageReceived` |
+| `/hubs/chat` | Patient and doctor: `MessageCreated` { patientId, doctorId, messageId } |
 
 Pass the access token with the client's `accessTokenFactory`. The connection closes when that token expires, so refresh and connect again. Messages carry ids and statuses only: read the data through the API after each one, and after every reconnect.
 

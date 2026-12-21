@@ -39,6 +39,8 @@ public interface INabdDb
     DbSet<Exercise> Exercises { get; }
     DbSet<ExercisePrescription> ExercisePrescriptions { get; }
     DbSet<PhysioSession> PhysioSessions { get; }
+    DbSet<DirectMessage> DirectMessages { get; }
+    DbSet<Article> Articles { get; }
     ChangeTracker ChangeTracker { get; }
 
     /// <summary>True when the save lost a race: someone else inserted the same key first, or the database stopped one of two blocked saves.</summary>

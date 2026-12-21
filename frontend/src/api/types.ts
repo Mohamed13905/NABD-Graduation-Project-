@@ -339,6 +339,18 @@ export interface MessageThread {
   messages: DirectMessage[];
 }
 
+/** A conversation without its messages. Names come from the server; the demo looks them up instead. */
+export interface ThreadInfo {
+  patientId: string;
+  doctorId: string;
+  patientNameEn?: string;
+  patientNameAr?: string;
+  doctorNameEn?: string;
+  doctorNameAr?: string;
+  lastMessageAt?: string;
+  unread: number;
+}
+
 export interface Article {
   id: string;
   titleEn: string;

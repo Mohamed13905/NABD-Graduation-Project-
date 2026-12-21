@@ -81,6 +81,7 @@ internal sealed class DirectMessageConfiguration : IEntityTypeConfiguration<Dire
         b.HasIndex(x => new { x.TenantId, x.PatientId, x.DoctorId, x.SentAt });
         b.BelongsTo<Patient>(nameof(DirectMessage.PatientId));
         b.BelongsTo<Doctor>(nameof(DirectMessage.DoctorId));
+        b.BelongsTo<MedicalFile>(nameof(DirectMessage.MedicalFileId));
     }
 }
 
@@ -95,6 +96,8 @@ internal sealed class ArticleConfiguration : IEntityTypeConfiguration<Article>
             t.Property(x => x.En);
             t.Property(x => x.Ar);
         });
+        b.Property(x => x.CoverKey).HasMaxLength(32).IsUnicode(false);
+        b.Property(x => x.CoverContentType).HasMaxLength(32).IsUnicode(false);
         b.HasIndex(x => new { x.TenantId, x.PublishedAt });
         b.BelongsTo<Doctor>(nameof(Article.AuthorDoctorId));
         b.BelongsTo<Specialty>(nameof(Article.SpecialtyId));

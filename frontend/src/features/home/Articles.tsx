@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Newspaper, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
-import { api, type Article } from '../../api';
+import type { Article } from '../../api';
 import { useDoctors, useNames } from '../../components/catalogue';
 import { gradient } from '../../components/demoContent';
 import { Load, Overlay, Page } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { articlesService } from '../../services/articlesService';
 
 /** Cover picture, or the original coloured panel when there is none. */
 export function Cover({ a, height, icon }: { a: Article; height: string; icon: number }) {
@@ -42,7 +43,7 @@ function ArticleView({ a, label, onClose }: { a: Article; label: string; onClose
 function Articles() {
   const { t, pick } = useLang();
   const names = useNames();
-  const q = useQuery({ queryKey: ['articles'], queryFn: api.articles });
+  const q = useQuery({ queryKey: ['articles'], queryFn: articlesService.list });
   const [filter, setFilter] = useState<string | null | 'all'>('all');
   const [open, setOpen] = useState<Article | null>(null);
   const label = (key: string | null) => (key ? names.specialty(key) : t('Preventive care'));

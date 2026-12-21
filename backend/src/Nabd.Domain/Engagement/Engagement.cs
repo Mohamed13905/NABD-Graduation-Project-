@@ -67,33 +67,66 @@ public sealed class DirectMessage : TenantEntity
     public Guid PatientId { get; private set; }
     public Guid DoctorId { get; private set; }
     public bool IsFromDoctor { get; private set; }
+    /// <summary>Empty when the message is only a file.</summary>
     public string Content { get; private set; } = null!;
+    public Guid? MedicalFileId { get; private set; }
     public DateTime SentAt { get; private set; }
     public DateTime? ReadAt { get; private set; }
 
-    /// <summary>The caller must first check that the doctor treats this patient.</summary>
-    public static Result<DirectMessage> Send(Guid patientId, Guid doctorId, bool isFromDoctor, string content, DateTime now)
+    /// <summary>The caller must first check that the doctor treats this patient, and that the sender uploaded the file for this patient.</summary>
+    public static Result<DirectMessage> Send(Guid patientId, Guid doctorId, bool isFromDoctor, string? content, DateTime now, Guid? medicalFileId = null)
     {
-        if (Text.Clean(content) is not { } clean) return Error.Validation("message.empty", "Write a message.");
-        if (clean.Length > TextLength.Long) return Error.Validation("message.length", $"A message can have at most {TextLength.Long} characters.");
-        return new DirectMessage { PatientId = patientId, DoctorId = doctorId, IsFromDoctor = isFromDoctor, Content = clean, SentAt = now };
+        var clean = Text.Clean(content);
+        if (clean is null && medicalFileId is null) return Error.Validation("message.empty", "Write a message.");
+        if (clean?.Length > TextLength.Long) return Error.Validation("message.length", $"A message can have at most {TextLength.Long} characters.");
+        return new DirectMessage
+        {
+            PatientId = patientId, DoctorId = doctorId, IsFromDoctor = isFromDoctor, Content = clean ?? "", MedicalFileId = medicalFileId, SentAt = now,
+        };
     }
 
     public void MarkRead(DateTime now) => ReadAt ??= now;
 }
 
+/// <summary>A public health article by a doctor. Without a specialty it is general preventive care.</summary>
 public sealed class Article : TenantAggregate
 {
+    public const int MaxBodyLength = 20_000;
+    public const int MaxCoverBytes = 1024 * 1024;
+    public static readonly IReadOnlyCollection<string> CoverTypes = ["image/jpeg", "image/png", "image/webp"];
+
     private Article() { }
 
     public Guid AuthorDoctorId { get; private set; }
-    public Guid SpecialtyId { get; private set; }
+    public Guid? SpecialtyId { get; private set; }
     public LocalizedText Title { get; private set; } = null!;
     public LocalizedText Body { get; private set; } = null!;
     public DateTime PublishedAt { get; private set; }
 
-    public static Article Publish(Guid authorDoctorId, Guid specialtyId, LocalizedText title, LocalizedText body, DateTime now) =>
-        new() { AuthorDoctorId = authorDoctorId, SpecialtyId = specialtyId, Title = title, Body = body, PublishedAt = now };
+    /// <summary>Where the cover image is stored. A new image gets a new key, so its address changes too.</summary>
+    public string? CoverKey { get; private set; }
+    public string? CoverContentType { get; private set; }
 
-    public void Edit(Guid specialtyId, LocalizedText title, LocalizedText body) => (SpecialtyId, Title, Body) = (specialtyId, title, body);
+    public static Result<Article> Publish(Guid authorDoctorId, Guid? specialtyId, LocalizedText title, LocalizedText body, DateTime now)
+    {
+        if (body.En.Length > MaxBodyLength || body.Ar.Length > MaxBodyLength)
+            return Error.Validation("article.length", $"An article can have at most {MaxBodyLength} characters.");
+        return new Article { AuthorDoctorId = authorDoctorId, SpecialtyId = specialtyId, Title = title, Body = body, PublishedAt = now };
+    }
+
+    public Result Edit(Guid? specialtyId, LocalizedText title, LocalizedText body)
+    {
+        if (body.En.Length > MaxBodyLength || body.Ar.Length > MaxBodyLength)
+            return Error.Validation("article.length", $"An article can have at most {MaxBodyLength} characters.");
+        (SpecialtyId, Title, Body) = (specialtyId, title, body);
+        return Result.Success();
+    }
+
+    /// <summary>Returns the key of the image it replaces, so the caller can delete it.</summary>
+    public string? SetCover(string contentType)
+    {
+        var old = CoverKey;
+        (CoverKey, CoverContentType) = (Guid.NewGuid().ToString("N"), contentType);
+        return old;
+    }
 }

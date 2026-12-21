@@ -1,0 +1,116 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+namespace Nabd.WebApi.Tests;
+
+public class MessageTests(ApiFixture fixture) : ChatSteps(fixture), IClassFixture<ApiFixture>
+{
+    private async Task<Guid> SendFileAsync(ApiClient sender, Guid? patientId = null, Guid? doctorId = null)
+    {
+        using var http = api.CreateClient();
+        var file = new ByteArrayContent(Png);
+        file.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
+        var form = new MultipartFormDataContent { { file, "file", "rash.png" } };
+        if (patientId is not null) form.Add(new StringContent(patientId.ToString()!), "patientId");
+        if (doctorId is not null) form.Add(new StringContent(doctorId.ToString()!), "doctorId");
+        using var request = new HttpRequestMessage(Post, "/api/messages/attachments") { Content = form };
+        request.Headers.Authorization = new("Bearer", sender.AccessToken);
+        using var response = await http.SendAsync(request);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+        return JsonDocument.Parse(body).RootElement.GetProperty("id").GetGuid();
+    }
+
+    private static async Task<int> UnreadNotificationsAsync(ApiClient user) =>
+        (await user.GetAsync("/api/notifications")).GetProperty("items").EnumerateArray().Count(n => n.GetProperty("kind").GetString() == "direct_message");
+
+    [Fact]
+    public async Task Patient_and_doctor_message_each_other_live()
+    {
+        var c = await NewClinicAsync();
+        var (patient, stranger) = (await NewPatientAsync(c, "one@example.com"), await NewPatientAsync(c, "two@example.com"));
+        var patientId = (await patient.GetAsync("/api/me")).GetProperty("patientId").GetGuid();
+        var strangerId = (await stranger.GetAsync("/api/me")).GetProperty("patientId").GetGuid();
+        await BookAsync(c, patient, (await FreeAsync(c))[0]);
+
+        // Only a booked visit opens a conversation.
+        Assert.Equal(0, (await stranger.GetAsync("/api/messages/threads")).GetArrayLength());
+        await stranger.FailsAsync(HttpStatusCode.NotFound, "message.thread_not_found", Post, "/api/messages", new { doctorId = c.DoctorId, text = "Hi" });
+        await c.Doctor.FailsAsync(HttpStatusCode.NotFound, "message.thread_not_found", Post, "/api/messages", new { patientId = strangerId, text = "Hi" });
+        var thread = (await patient.GetAsync("/api/messages/threads"))[0];
+        Assert.Equal((c.DoctorId, JsonValueKind.Null), (thread.GetProperty("doctorId").GetGuid(), thread.GetProperty("lastMessageAt").ValueKind));
+
+        var (hub, received) = await ListenAsync(c.Doctor, "chat", "MessageCreated");
+        await using (hub)
+        {
+            await patient.FailsAsync(HttpStatusCode.BadRequest, "message.empty", Post, "/api/messages", new { doctorId = c.DoctorId, text = "  " });
+            await patient.PostAsync("/api/messages", new { doctorId = c.DoctorId, text = "Is the dose right?" });
+            Assert.Equal(patientId, (await NextAsync(received)).GetProperty("patientId").GetGuid());
+            await patient.PostAsync("/api/messages", new { doctorId = c.DoctorId, text = "It makes me dizzy." });
+        }
+
+        // One notification until the doctor reads the thread.
+        Assert.Equal(1, await UnreadNotificationsAsync(c.Doctor));
+        Assert.Equal(2, (await c.Doctor.GetAsync("/api/messages/threads"))[0].GetProperty("unread").GetInt32());
+        var log = await c.Doctor.GetAsync($"/api/messages?patientId={patientId}");
+        Assert.Equal(["Is the dose right?", "It makes me dizzy."], log.EnumerateArray().Select(m => m.GetProperty("text").GetString()));
+        Assert.Equal(0, (await c.Doctor.GetAsync("/api/messages/threads"))[0].GetProperty("unread").GetInt32());
+
+        // The doctor answers with a photo. Both may open it, and nobody else.
+        var photo = await SendFileAsync(c.Doctor, patientId: patientId);
+        var answer = await c.Doctor.PostAsync("/api/messages", new { patientId, text = (string?)null, attachmentId = photo });
+        Assert.Equal(("", "rash.png", true), (answer.GetProperty("text").GetString(), answer.GetProperty("attachment").GetProperty("fileName").GetString(), answer.GetProperty("isFromDoctor").GetBoolean()));
+        await c.Doctor.FailsAsync(HttpStatusCode.NotFound, "attachment.not_found", Post, "/api/messages", new { patientId, attachmentId = photo });
+        foreach (var (who, status) in new[] { (patient, HttpStatusCode.OK), (c.Doctor, HttpStatusCode.OK), (stranger, HttpStatusCode.NotFound) })
+        {
+            using var response = await who.SendAsync(Get, $"/api/files/{photo}");
+            Assert.Equal(status, response.StatusCode);
+        }
+        Assert.Equal(1, await UnreadNotificationsAsync(patient));
+
+        // A patient's own upload cannot be sent by someone else.
+        var mine = await SendFileAsync(patient, doctorId: c.DoctorId);
+        await c.Doctor.FailsAsync(HttpStatusCode.NotFound, "attachment.not_found", Post, "/api/messages", new { patientId, attachmentId = mine });
+    }
+
+    private static string Cover(byte[] bytes, string type = "image/png") => $"data:{type};base64,{Convert.ToBase64String(bytes)}";
+
+    [Fact]
+    public async Task Doctors_publish_articles_with_covers_that_everyone_can_read()
+    {
+        var c = await NewClinicAsync();
+        var article = await c.Doctor.PostAsync("/api/articles", new { specialtyKey = "cardiology", titleEn = "Healthy heart", bodyEn = "Walk every day.", cover = Cover(Png) });
+        var cover = article.GetProperty("coverUrl").GetString()!;
+        var preventive = await c.Doctor.PostAsync("/api/articles", new { titleAr = "النوم", bodyAr = "نم ثماني ساعات." });
+        Assert.Equal((JsonValueKind.Null, "النوم"), (preventive.GetProperty("specialtyKey").ValueKind, preventive.GetProperty("titleEn").GetString()));
+
+        // Visitors read them, and the cover opens without the clinic header, as an image tag asks for it.
+        var visitor = api.Client(c.Slug);
+        Assert.Equal(2, (await visitor.GetAsync("/api/articles")).GetArrayLength());
+        Assert.Equal(1, (await visitor.GetAsync("/api/articles?specialtyKey=cardiology")).GetArrayLength());
+        using (var http = api.CreateClient())
+        {
+            using var image = await http.GetAsync($"/api{cover}");
+            Assert.Equal((HttpStatusCode.OK, "image/png"), (image.StatusCode, image.Content.Headers.ContentType?.MediaType));
+            Assert.Equal(Png, await image.Content.ReadAsByteArrayAsync());
+        }
+
+        await c.Doctor.FailsAsync(HttpStatusCode.BadRequest, "article.specialty", Post, "/api/articles", new { specialtyKey = "dermatology", titleEn = "Skin", bodyEn = "Text" });
+        await c.Doctor.FailsAsync(HttpStatusCode.BadRequest, "article.cover", Post, "/api/articles", new { titleEn = "Fake", bodyEn = "Text", cover = Cover("not a png"u8.ToArray()) });
+
+        // Only the author changes or deletes it. A new cover gets a new address, and the old one is gone.
+        var id = article.GetProperty("id").GetGuid();
+        var (colleague, _) = await NewDoctorAsync(c.Slug, c.Admin, "other@example.com");
+        await colleague.FailsAsync(HttpStatusCode.NotFound, "article.not_found", HttpMethod.Put, $"/api/articles/{id}", new { titleEn = "Mine now", bodyEn = "Text" });
+        await colleague.FailsAsync(HttpStatusCode.NotFound, "article.not_found", HttpMethod.Delete, $"/api/articles/{id}");
+        var edited = await c.Doctor.PutAsync($"/api/articles/{id}", new { specialtyKey = "cardiology", titleEn = "Healthy heart", bodyEn = "Walk 30 minutes a day.", cover = Cover([.. Png, 9]) });
+        Assert.NotEqual(cover, edited.GetProperty("coverUrl").GetString());
+        await visitor.ExpectAsync(HttpStatusCode.NotFound, Get, $"/api{cover}");
+        var kept = await c.Doctor.PutAsync($"/api/articles/{id}", new { titleEn = "Healthy heart", bodyEn = "Walk.", cover = edited.GetProperty("coverUrl").GetString() });
+        Assert.Equal(edited.GetProperty("coverUrl").GetString(), kept.GetProperty("coverUrl").GetString());
+
+        await c.Doctor.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/articles/{id}");
+        Assert.Equal(1, (await visitor.GetAsync("/api/articles")).GetArrayLength());
+    }
+}

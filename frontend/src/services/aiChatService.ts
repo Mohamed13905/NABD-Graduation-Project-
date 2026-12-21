@@ -68,7 +68,7 @@ export interface ServerConversation {
 const kindOf = (m: ServerMessage): TriageMessage['kind'] =>
   m.kind === 'emergency_guidance' ? 'emergency' : m.role === 'patient' ? 'message' : m.kind === 'question' ? 'question' : 'notice';
 
-const fileKind = (type: string): Attachment['kind'] =>
+export const fileKind = (type: string): Attachment['kind'] =>
   type.startsWith('image/') ? 'image' : type.startsWith('audio/') ? 'voice' : type.startsWith('video/') ? 'video' : 'file';
 
 /** Turns the server's messages into the app's. System messages show as the assistant's. */

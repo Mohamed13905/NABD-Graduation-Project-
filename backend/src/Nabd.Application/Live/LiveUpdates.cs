@@ -10,7 +10,7 @@ using Nabd.Domain.Payments;
 
 namespace Nabd.Application.Live;
 
-public enum LiveChannel { Queue, Notifications, Conversations }
+public enum LiveChannel { Queue, Notifications, Conversations, Chat }
 
 /// <summary>
 /// Tells open browsers that something changed. Messages carry ids and statuses only, and the browser then reads the data through the API,
@@ -28,6 +28,7 @@ public sealed record PaymentUpdate(Guid PaymentId, Guid AppointmentId, PaymentSt
 public sealed record NotificationUpdate(Guid NotificationId);
 public sealed record ConversationUpdate(Guid ConversationId, ConversationStatus Status);
 public sealed record EmergencyUpdate(Guid ConversationId);
+public sealed record MessageUpdate(Guid PatientId, Guid DoctorId, Guid MessageId);
 
 /// <summary>
 /// Works out who may know about a change at the moment it happens, so nobody keeps receiving updates they lost the right to.

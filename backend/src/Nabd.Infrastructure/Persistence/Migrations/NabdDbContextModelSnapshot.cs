@@ -762,6 +762,16 @@ namespace Nabd.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AuthorDoctorId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CoverContentType")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("CoverKey")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -774,7 +784,7 @@ namespace Nabd.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("SpecialtyId")
+                    b.Property<Guid?>("SpecialtyId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("TenantId")
@@ -841,6 +851,9 @@ namespace Nabd.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsFromDoctor")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("MedicalFileId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uniqueidentifier");
 
@@ -859,6 +872,8 @@ namespace Nabd.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "DoctorId");
+
+                    b.HasIndex("TenantId", "MedicalFileId");
 
                     b.HasIndex("TenantId", "PatientId", "DoctorId", "SentAt");
 
@@ -2372,8 +2387,7 @@ namespace Nabd.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "SpecialtyId")
                         .HasPrincipalKey("TenantId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Nabd.Domain.Engagement.DirectMessage", b =>
@@ -2390,6 +2404,12 @@ namespace Nabd.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Nabd.Domain.Records.MedicalFile", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "MedicalFileId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Nabd.Domain.Patients.Patient", null)
                         .WithMany()

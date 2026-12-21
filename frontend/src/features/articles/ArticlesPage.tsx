@@ -1,11 +1,12 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PenLine } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { api, type Article } from '../../api';
+import type { Article } from '../../api';
 import { useAuth } from '../../app/auth';
 import { useNames, useSpecialties } from '../../components/catalogue';
 import { Btn, Card, ErrorNote, Load, Muted, shrinkImage, useFilePicker } from '../../components/ui';
 import { useLang } from '../../i18n';
+import { articlesService } from '../../services/articlesService';
 
 const INPUT = 'tw-w-full tw-rounded-xl tw-border tw-p-2.5 tw-text-sm';
 
@@ -14,17 +15,18 @@ function Editor({ article, onDone }: { article: Article | null; onDone: (saved: 
   const specialties = useSpecialties().data?.filter((s) => s.aiEnabled || s.isBookable) ?? [];
   const [f, setF] = useState({ title: article ? pick(article.titleEn, article.titleAr) : '', body: article ? pick(article.bodyEn, article.bodyAr) : '', specialtyKey: article?.specialtyKey ?? '', cover: article?.cover });
   const [coverError, setCoverError] = useState<unknown>(null);
+  const qc = useQueryClient();
   const save = useMutation({
     mutationFn: () => {
       const [title, body] = [f.title.trim(), f.body.trim()];
-      const excerpt = body.length > 110 ? `${body.slice(0, 110)}…` : body;
-      const en = { titleEn: title, bodyEn: body, excerptEn: excerpt };
-      const ar = { titleAr: title, bodyAr: body, excerptAr: excerpt };
+      const en = { titleEn: title, bodyEn: body };
+      const ar = { titleAr: title, bodyAr: body };
       // A new article is shown as written in both languages. An edit changes only the language on screen.
-      const texts = article ? { ...article, ...(lang === 'ar' ? ar : en) } : { ...en, ...ar };
-      return api.saveArticle({ ...texts, id: article?.id, specialtyKey: f.specialtyKey || null, cover: f.cover });
+      const old = article && { titleEn: article.titleEn, titleAr: article.titleAr, bodyEn: article.bodyEn, bodyAr: article.bodyAr };
+      const texts = old ? { ...old, ...(lang === 'ar' ? ar : en) } : { ...en, ...ar };
+      return articlesService.save({ ...texts, id: article?.id, specialtyKey: f.specialtyKey || null, cover: f.cover });
     },
-    onSuccess: () => onDone(true),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['articles'] }); onDone(true); },
   });
   const [picker, openPicker] = useFilePicker('image/jpeg,image/png,image/webp', ([file]) => {
     setCoverError(null);
@@ -52,11 +54,12 @@ export function ArticlesPage() {
   const { t, pick } = useLang();
   const { user } = useAuth();
   const names = useNames();
-  const q = useQuery({ queryKey: ['articles'], queryFn: api.articles });
+  const q = useQuery({ queryKey: ['articles'], queryFn: articlesService.list });
   const [editing, setEditing] = useState<Article | null>(null);
   const [round, setRound] = useState(0);
   const [saved, setSaved] = useState(false);
-  const remove = useMutation({ mutationFn: api.deleteArticle });
+  const qc = useQueryClient();
+  const remove = useMutation({ mutationFn: articlesService.remove, onSuccess: () => qc.invalidateQueries({ queryKey: ['articles'] }) });
   const edit = (a: Article | null, justSaved = false) => { setEditing(a); setSaved(justSaved); setRound(round + 1); };
   const del = (a: Article) => {
     if (!window.confirm(t('Delete this article? This cannot be undone.'))) return;

@@ -123,9 +123,11 @@ api.MapPayments();
 api.MapConversations();
 api.MapRecords();
 api.MapPhysio();
+api.MapMessages();
 app.MapHub<QueueHub>("/hubs/queue", o => o.CloseOnAuthenticationExpiration = true);
 app.MapHub<NotificationsHub>("/hubs/notifications", o => o.CloseOnAuthenticationExpiration = true);
 app.MapHub<ConversationsHub>("/hubs/conversations", o => o.CloseOnAuthenticationExpiration = true);
+app.MapHub<ChatHub>("/hubs/chat", o => o.CloseOnAuthenticationExpiration = true);
 
 if (app.Services.GetRequiredService<IOptions<PaymobSettings>>().Value is { IsConfigured: false })
     app.Logger.LogWarning("Paymob is not set up, so patients can only book free visits.");

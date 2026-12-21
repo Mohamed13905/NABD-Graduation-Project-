@@ -48,6 +48,8 @@ These services use it so far:
 - `src/services/emergencyService.ts`: emergency alerts for doctors and admins (`/emergencies`).
 - `src/services/fileService.ts`: chat files. `/files` needs the token, so each file is fetched into a local copy that is freed when it leaves the screen. Files other than images download instead of opening.
 - `src/services/bookingService.ts`: free dates and times per branch, holding a time, checkout, the payment result, and the patient's and staff's appointments. A free visit (fee 0) is confirmed at checkout with no payment. A paid one goes to Paymob, which sends the patient back to `/payment-return`; set the backend's `Paymob:RedirectUrl` to that page. Only Paymob's signed callback confirms a payment, so the result page waits for it, live. Paid checkout has not been tried with a real Paymob account.
+- `src/services/messagesService.ts`: patient and doctor messages, with files. New messages arrive live from `/hubs/chat`.
+- `src/services/articlesService.ts`: health articles. Doctors publish their own, with a cover image; everyone reads them.
 - `src/services/physioService.ts`: Smart Physical Therapy. The therapist prescribes exercises, the patient logs each session by hand (sets, reps and pain), and the therapist confirms it with a comment. Camera tracking is not built yet.
 - `src/services/recordsService.ts`: prescriptions, uploaded lab and radiology files with the doctor's comment, and the doctor's list of patients. A file sent to a specialty lets that specialty's doctors open the patient's record.
 - `src/services/queueService.ts`: checking in (from one hour before a visit today), the patient's place in the line, and the doctor's queue.

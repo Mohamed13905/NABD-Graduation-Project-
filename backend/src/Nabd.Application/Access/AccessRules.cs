@@ -65,7 +65,7 @@ public sealed class AccessRules(INabdDb db, ICurrentUser user)
         return db.Prescriptions.Where(r => patients.Any(p => p.Id == r.PatientId) && (IsPatient || SpecialtyIds.Contains(r.SpecialtyId)));
     }
 
-    /// <summary>Doctors see files sent to their specialty for review, and files inside conversations they may review.</summary>
+    /// <summary>Doctors see files sent to their specialty for review, files inside conversations they may review, and files in their own messages.</summary>
     public async Task<IQueryable<MedicalFile>> MedicalFilesAsync(CancellationToken ct)
     {
         await LoadAsync(ct);
@@ -73,7 +73,8 @@ public sealed class AccessRules(INabdDb db, ICurrentUser user)
         return db.MedicalFiles.Where(f =>
             (IsPatient && f.PatientId == _patientId)
             || (IsDoctor && f.Kind != MedicalFileKind.ChatAttachment && f.SpecialtyId != null && SpecialtyIds.Contains(f.SpecialtyId.Value))
-            || (IsDoctor && conversations.Any(c => c.Messages.Any(m => m.MedicalFileId == f.Id))));
+            || (IsDoctor && conversations.Any(c => c.Messages.Any(m => m.MedicalFileId == f.Id)))
+            || (IsDoctor && db.DirectMessages.Any(m => m.MedicalFileId == f.Id && m.DoctorId == DoctorId)));
     }
 
     /// <summary>Patients see their own exercises. Doctors see their specialties' exercises for patients they may see.</summary>
