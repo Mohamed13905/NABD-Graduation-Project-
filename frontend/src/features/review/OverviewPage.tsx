@@ -5,7 +5,8 @@ import { useDoctors, useNames } from '../../components/catalogue';
 import { Card, Load, Muted } from '../../components/ui';
 import { useLang } from '../../i18n';
 import { PatientLink } from '../records/PatientDrawer';
-import { isOpen } from './ReviewPages';
+import { isOpen, REVIEWS } from './ReviewPages';
+import { doctorReviewService } from '../../services/doctorReviewService';
 
 /** "Dr. Name – Specialty", shown above the overview and the review list. */
 export function DoctorHeading() {
@@ -18,7 +19,7 @@ export function DoctorHeading() {
 export function OverviewPage() {
   const { t, pick, day, time } = useLang();
   const appointments = useQuery({ queryKey: ['doctor-appointments'], queryFn: api.doctorAppointments });
-  const cases = useQuery({ queryKey: ['review-cases'], queryFn: api.reviewCases });
+  const cases = useQuery({ queryKey: REVIEWS, queryFn: doctorReviewService.list });
   const queue = useQuery({ queryKey: ['doctor-queue'], queryFn: api.doctorQueue });
   const now = new Date();
   return (

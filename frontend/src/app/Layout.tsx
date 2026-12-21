@@ -5,6 +5,7 @@ import { useBranches } from '../components/catalogue';
 import { Btn, btn } from '../components/ui';
 import { useLang } from '../i18n';
 import { homeFor, useAuth } from './auth';
+import { NotificationBell } from '../features/notifications/NotificationBell';
 import { DemoBar } from './DemoBar';
 import { ErrorBoundary } from './ErrorBoundary';
 import { usePrefs } from './prefs';
@@ -97,6 +98,7 @@ export function Layout() {
           {(!user || user.role === 'Patient') && <PatientNav />}
           <div className="nabd-actions tw-flex tw-items-center tw-gap-2">
             <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title={t('Toggle dark / light mode')} className="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-full tw-border tw-text-[#444444]">{theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}</button>
+            {user?.role === 'Patient' && <NotificationBell />}
             <UserMenu />
             <Btn cls="!tw-py-2.5" onClick={() => book()}>{t('Book Now')}</Btn>
           </div>

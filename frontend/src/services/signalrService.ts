@@ -3,60 +3,90 @@ import { api } from '../api';
 import type { ConversationStatus } from '../api/types';
 import { serverOrigin, settings, usesServer } from './http';
 
-/** What the server sends. Empty after a reconnect, when anything may have changed. */
-export interface ConversationChange { conversationId?: string; status?: ConversationStatus }
-type Listener = (change: ConversationChange) => void;
+/** Messages carry ids and statuses only. Read the data again through the API after each one. */
+export interface LiveChange { conversationId?: string; status?: ConversationStatus; notificationId?: string; appointmentId?: string }
+type Listener = (change: LiveChange) => void;
+type HubName = 'conversations' | 'notifications';
 
-const listeners = new Set<Listener>();
-let connection: HubConnection | null = null;
-let stopMock: (() => void) | null = null;
-let retry: ReturnType<typeof setTimeout> | undefined;
+interface Hub {
+  listeners: Map<Listener, string[]>;
+  events: Set<string>;
+  connection: HubConnection | null;
+  stopMock: (() => void) | null;
+  retry?: ReturnType<typeof setTimeout>;
+}
 
-const emit = (change: ConversationChange) => listeners.forEach((l) => l(change));
+const hubs: Record<HubName, Hub> = {
+  conversations: { listeners: new Map(), events: new Set(), connection: null, stopMock: null },
+  notifications: { listeners: new Map(), events: new Set(), connection: null, stopMock: null },
+};
 
-function connect(): void {
+/** Calls every listener of the hub that asked for this event. An empty event means "anything may have changed". */
+function emit(hub: Hub, event: string, change: LiveChange): void {
+  hub.listeners.forEach((events, listener) => { if (!event || events.includes(event)) listener(change); });
+}
+
+function connect(name: HubName): void {
+  const hub = hubs[name];
   if (!usesServer()) {
     // Demo data: any change in the browser's store counts.
-    stopMock ??= api.subscribe(() => emit({}));
+    hub.stopMock ??= api.subscribe(() => emit(hub, '', {}));
     return;
   }
-  if (!connection) {
-    connection = new HubConnectionBuilder()
-      .withUrl(`${serverOrigin()}/hubs/conversations`, { accessTokenFactory: async () => (await settings.accessToken()) ?? '' })
+  if (!hub.connection) {
+    const connection = new HubConnectionBuilder()
+      .withUrl(`${serverOrigin()}/hubs/${name}`, { accessTokenFactory: async () => (await settings.accessToken()) ?? '' })
       .withAutomaticReconnect()
       .configureLogging(LogLevel.Warning)
       .build();
-    connection.on('ConversationStatusChanged', (e: ConversationChange) => emit(e));
     // Messages may have been missed while away, so read everything again.
-    connection.onreconnected(() => emit({}));
+    connection.onreconnected(() => emit(hub, '', {}));
     // The server closes the connection when the token expires. Start again while someone listens.
-    connection.onclose(() => { if (listeners.size) schedule(); });
+    connection.onclose(() => { if (hub.listeners.size) schedule(name); });
+    hub.connection = connection;
+    hub.events.clear();
   }
-  if (connection.state === HubConnectionState.Disconnected) {
-    connection.start().then(() => emit({}), () => schedule());
-  }
+  const connection = hub.connection;
+  hub.listeners.forEach((events) => events.forEach((event) => {
+    if (hub.events.has(event)) return;
+    hub.events.add(event);
+    connection.on(event, (change: LiveChange) => emit(hub, event, change ?? {}));
+  }));
+  if (connection.state === HubConnectionState.Disconnected) connection.start().then(() => emit(hub, '', {}), () => schedule(name));
 }
 
-function schedule(): void {
-  clearTimeout(retry);
-  retry = setTimeout(() => { if (listeners.size) connect(); }, 5_000);
+function schedule(name: HubName): void {
+  const hub = hubs[name];
+  clearTimeout(hub.retry);
+  hub.retry = setTimeout(() => { if (hub.listeners.size) connect(name); }, 5_000);
 }
 
-function disconnect(): void {
-  clearTimeout(retry);
-  stopMock?.();
-  stopMock = null;
-  const c = connection;
-  connection = null;
+function disconnect(name: HubName): void {
+  const hub = hubs[name];
+  clearTimeout(hub.retry);
+  hub.stopMock?.();
+  hub.stopMock = null;
+  const c = hub.connection;
+  hub.connection = null;
   void c?.stop();
 }
 
-/** Calls the listener when a conversation's status changes. Call the returned function on unmount. */
-export function onConversationStatusChanged(listener: Listener): () => void {
-  listeners.add(listener);
-  connect();
+function listen(name: HubName, events: string[], listener: Listener): () => void {
+  const hub = hubs[name];
+  const own: Listener = (change) => listener(change);
+  hub.listeners.set(own, events);
+  connect(name);
   return () => {
-    listeners.delete(listener);
-    if (!listeners.size) disconnect();
+    hub.listeners.delete(own);
+    if (!hub.listeners.size) disconnect(name);
   };
 }
+
+/** Patient: a conversation's status changed. Call the returned function on unmount. */
+export const onConversationStatusChanged = (listener: Listener) => listen('conversations', ['ConversationStatusChanged'], listener);
+
+/** Doctor or admin: the AI Review list changed, or an emergency was raised or answered. */
+export const onReviewQueueChanged = (listener: Listener) => listen('conversations', ['ReviewCreated', 'ReviewUpdated', 'EmergencyRaised', 'EmergencyAcknowledged'], listener);
+
+/** A new notification for the signed-in user, or a booking or payment of theirs changed. */
+export const onNotificationCreated = (listener: Listener) => listen('notifications', ['NotificationCreated', 'AppointmentUpdated', 'PaymentUpdated'], listener);

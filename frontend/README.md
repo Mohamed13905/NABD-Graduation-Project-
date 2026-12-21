@@ -34,7 +34,14 @@ Text uses only weights 400 and 500.
 
 Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` (or `REACT_APP_API_BASE_URL`) to the API address, such as `https://localhost:7071/api`. Empty means demo data.
 
-Only the AI chat uses it so far, through `src/services/aiChatService.ts` (REST) and `src/services/signalrService.ts` (live status from `/hubs/conversations`). Both need a signed-in user's token, which real sign-in supplies in a later phase, so leave the address empty until then.
+These services use it so far:
+
+- `src/services/aiChatService.ts`: the patient's AI chat.
+- `src/services/doctorReviewService.ts`: the Doctor Workspace AI Review (`/reviews`, built in backend phase 5.2).
+- `src/services/notificationService.ts`: the patient's notifications (`/notifications`).
+- `src/services/signalrService.ts`: live updates from `/hubs/conversations` and `/hubs/notifications`. Each screen stops listening when it closes.
+
+They need a signed-in user's token, which real sign-in supplies in a later phase, so leave the address empty until then.
 
 ## Mock API
 

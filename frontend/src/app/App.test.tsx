@@ -113,16 +113,70 @@ it('ends a conversation only after the patient confirms, and keeps it in history
   expect(await drawer.findByText('Itchy rash on my arm')).toBeInTheDocument();
 });
 
-it('lets a doctor edit and release a case', async () => {
+it('lets a doctor edit an AI response, keeping the original for reference', async () => {
   const user = await open('/doctor/review/c-demo1', 'sara');
-  await user.click(await screen.findByRole('button', { name: 'Start review' }));
-  await user.click(await screen.findByRole('button', { name: 'Edit' }));
-  const box = screen.getByLabelText('Text the patient will receive');
+  expect(await screen.findByText('cv-demo1')).toBeInTheDocument();
+  for (const title of ['AI summary', 'AI preliminary assessment (original AI response)', 'AI recommendations', 'Conversation transcript']) expect(screen.getByText(title)).toBeInTheDocument();
+  expect(screen.getByText('p2')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Reject|Start review/ })).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: 'Edit AI Response' }));
+  const send = screen.getByRole('button', { name: 'Send edited response' });
+  expect(send).toBeDisabled();
+  const box = screen.getByLabelText('Your response to the patient');
   await user.clear(box);
+  expect(send).toBeDisabled();
   await user.type(box, 'Please test your blood sugar.');
-  await user.click(screen.getByRole('button', { name: 'Approve & Release to Patient' }));
-  expect(await screen.findByText('APPROVED · RELEASED TO PATIENT')).toBeInTheDocument();
+  expect(send).toBeEnabled();
+  await user.click(send);
+  expect(await screen.findByText('Doctor’s edited response (sent to the patient)')).toBeInTheDocument();
   expect(screen.getByText('Please test your blood sugar.')).toBeInTheDocument();
+  expect(screen.getAllByText('Edited by doctor').length).toBeGreaterThan(0);
+  expect(screen.getByText(/الأعراض المذكورة تحتاج إلى قياس سكر الدم/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Edit AI Response' })).toBeNull();
+});
+
+it('asks for a reason before requesting an appointment', async () => {
+  const user = await open('/doctor/review/c-demo1', 'sara');
+  await user.click(await screen.findByRole('button', { name: 'Request Patient Appointment' }));
+  const send = screen.getByRole('button', { name: 'Send appointment request' });
+  expect(send).toBeDisabled();
+  await user.type(screen.getByLabelText('Reason for the appointment (staff only)'), 'Needs a blood test and exam');
+  await user.click(send);
+  expect(await screen.findByText(/Requested an appointment/)).toBeInTheDocument();
+  expect(screen.getAllByText('Appointment required').length).toBeGreaterThan(0);
+});
+
+it('notifies only the patient and shows the doctor’s edited response', async () => {
+  await api.login('patient@nabd.test', DEMO_PASSWORD);
+  const c = await api.startConversation('dermatology', 'en');
+  await api.sendMessage(c.id, 'itchy rash', 'en');
+  await api.submitConversation(c.id, 'en');
+  const { id } = (await api.myCases()).find((x) => x.conversationId === c.id)!;
+  await api.login('hala@nabd.test', DEMO_PASSWORD);
+  await api.caseAction(id, 'edit', 1, 'Apply a gentle cream twice a day.');
+  const user = await open('/', 'patient');
+  await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+  await user.click(await screen.findByText("Your conversation has been reviewed by the doctor. Please find the doctor's updated response below."));
+  expect(await screen.findByText('Apply a gentle cream twice a day.')).toBeInTheDocument();
+  expect(screen.getByText('Doctor’s response')).toBeInTheDocument();
+  expect(screen.queryByText(/Demo draft/)).toBeNull();
+  expect(await screen.findByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+});
+
+it('links a booking to the doctor’s appointment request', async () => {
+  await api.login('patient@nabd.test', DEMO_PASSWORD);
+  const c = await api.startConversation('dermatology', 'en');
+  await api.sendMessage(c.id, 'itchy rash', 'en');
+  await api.submitConversation(c.id, 'en');
+  const { id } = (await api.myCases()).find((x) => x.conversationId === c.id)!;
+  await api.login('hala@nabd.test', DEMO_PASSWORD);
+  await api.caseAction(id, 'request-appointment', 1, 'Exam needed');
+  const user = await open(`/triage?c=${c.id}`, 'patient');
+  expect(await screen.findByText(/the doctor recommends scheduling an appointment/)).toBeInTheDocument();
+  expect(screen.queryByText('Exam needed')).toBeNull();
+  await user.click(screen.getByRole('link', { name: 'Book Appointment' }));
+  expect(await screen.findByText('Your doctor asked to see you. This booking answers that request.')).toBeInTheDocument();
 });
 
 it('shows an unanswered emergency as overdue until someone responds', async () => {

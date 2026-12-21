@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Appointment, ReviewCase } from '../types';
-import { applyCaseAction, byPriority } from './caseMachine';
+import { applyCaseAction, byPriority, releasedText } from './caseMachine';
 import { isRedFlag } from './redflags';
 import { createSeed } from './seed';
 import { blocksSlot, slotsFor, workingDates } from './slots';
@@ -18,35 +18,42 @@ describe('red flags', () => {
 describe('case review', () => {
   const at = '2026-01-01T10:00:00.000Z';
   const base = (extra: Partial<ReviewCase> = {}): ReviewCase => ({
-    id: 'c', kind: 'Triage', patientId: 'p', patientNameEn: '', patientNameAr: '', specialtyKey: 'ent', state: 'PendingReview', urgency: 'routine', createdAt: at,
-    summary: '', draft: 'AI draft', sources: [], messages: [], attachments: [], rowVersion: 1, audit: [], ...extra,
+    id: 'c', kind: 'Triage', patientId: 'p', patientNameEn: '', patientNameAr: '', specialtyKey: 'ent', state: 'pending_doctor_review', urgency: 'routine', createdAt: at,
+    summary: '', draft: 'AI draft', recommendations: [], warningSigns: [], sources: [], messages: [], attachments: [], rowVersion: 1, audit: [], ...extra,
   });
-  const claimed = applyCaseAction(base(), 'claim', { doctorId: 'd1', rowVersion: 1, at });
+  const opts = (extra = {}) => ({ doctorId: 'd1', rowVersion: 1, at, ...extra });
 
-  it('keeps the original draft when a doctor edits it', () => {
-    const c = applyCaseAction(claimed, 'release-edited', { doctorId: 'd1', rowVersion: 2, text: 'Edited', at });
-    expect(c).toMatchObject({ state: 'ApprovedWithEdits', releasedText: 'Edited', draft: 'AI draft' });
-    expect(c.audit.map((x) => x.action)).toEqual(['claim', 'release-edited']);
+  it('keeps the AI response and the doctor’s text apart, and releases only the doctor’s', () => {
+    const c = applyCaseAction(base(), 'edit', opts({ text: 'Edited' }));
+    expect(c).toMatchObject({ state: 'edited', editedResponse: 'Edited', draft: 'AI draft' });
+    expect(releasedText(c)).toBe('Edited');
   });
-  it('cannot release before a doctor claims the case', () => {
-    expect(() => applyCaseAction(base(), 'approve', { doctorId: 'd1', rowVersion: 1, at })).toThrow('Claim the case');
+  it('releases the AI response unchanged on confirm', () => {
+    const c = applyCaseAction(base(), 'confirm', opts());
+    expect(c).toMatchObject({ state: 'confirmed', draft: 'AI draft' });
+    expect(releasedText(c)).toBe('AI draft');
   });
-  it('stops a second doctor', () => {
-    expect(() => applyCaseAction(claimed, 'approve', { doctorId: 'd2', rowVersion: 2, at })).toThrow('Another doctor has claimed');
+  it('refuses an empty or unchanged edit', () => {
+    expect(() => applyCaseAction(base(), 'edit', opts({ text: '  ' }))).toThrow('Change the response');
+    expect(() => applyCaseAction(base(), 'edit', opts({ text: 'AI draft ' }))).toThrow('Change the response');
   });
-  it('stops an action on an outdated copy', () => {
-    expect(() => applyCaseAction(claimed, 'approve', { doctorId: 'd1', rowVersion: 1, at })).toThrow('Another doctor has updated');
+  it('records the reason for an appointment and releases no text', () => {
+    const c = applyCaseAction(base(), 'request-appointment', opts({ text: 'Needs an exam' }));
+    expect(c).toMatchObject({ state: 'appointment_required', decision: { action: 'request-appointment', reason: 'Needs an exam', doctorId: 'd1' } });
+    expect(releasedText(c)).toBeUndefined();
+    expect(() => applyCaseAction(base(), 'request-appointment', opts())).toThrow('reason');
   });
-  it('never releases text when rejecting or requesting a visit', () => {
-    expect(applyCaseAction(claimed, 'reject', { doctorId: 'd1', rowVersion: 2, text: 'why', at }).releasedText).toBeUndefined();
-    expect(applyCaseAction(claimed, 'request-appointment', { doctorId: 'd1', rowVersion: 2, at }).releasedText).toBeUndefined();
+  it('acts only once, and never on an outdated copy', () => {
+    const done = applyCaseAction(base(), 'confirm', opts());
+    expect(() => applyCaseAction(done, 'edit', opts({ rowVersion: 2, text: 'x' }))).toThrow('already been reviewed');
+    expect(() => applyCaseAction(base({ rowVersion: 2 }), 'confirm', opts())).toThrow('Another doctor has updated');
   });
-  it('cannot approve an empty draft', () => {
-    expect(() => applyCaseAction({ ...claimed, draft: '' }, 'approve', { doctorId: 'd1', rowVersion: 2, at })).toThrow('no draft');
+  it('cannot confirm an empty AI response', () => {
+    expect(() => applyCaseAction(base({ draft: '' }), 'confirm', opts())).toThrow('no AI response');
   });
-  it('sorts emergencies first, then oldest', () => {
-    const list = [base({ id: 'new', createdAt: '2026-01-03' }), base({ id: 'old', createdAt: '2026-01-02' }), base({ id: 'sos', urgency: 'emergency', createdAt: '2026-01-04' })];
-    expect(list.sort(byPriority).map((c) => c.id)).toEqual(['sos', 'old', 'new']);
+  it('sorts waiting items first, then emergencies, then oldest', () => {
+    const list = [base({ id: 'new', createdAt: '2026-01-03' }), base({ id: 'done', state: 'confirmed', createdAt: '2026-01-01' }), base({ id: 'old', createdAt: '2026-01-02' }), base({ id: 'sos', urgency: 'emergency', createdAt: '2026-01-04' })];
+    expect(list.sort(byPriority).map((c) => c.id)).toEqual(['sos', 'old', 'new', 'done']);
   });
 });
 

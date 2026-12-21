@@ -74,6 +74,8 @@ export interface Appointment {
   status: AppointmentStatus;
   fee: number;
   holdExpiresAt?: string;
+  /** Set when the booking answers a doctor's appointment request. */
+  conversationId?: string;
   noteEn?: string;
   noteAr?: string;
 }
@@ -142,13 +144,19 @@ export interface StoredConversation extends Omit<Conversation, 'title' | 'respon
   caseId?: string;
 }
 
-export type CaseState =
-  | 'PendingReview'
-  | 'InReview'
-  | 'Approved'
-  | 'ApprovedWithEdits'
-  | 'AppointmentRequested'
-  | 'Rejected';
+/** A review item's status: the conversation's status once the patient has ended it. */
+export type CaseState = Exclude<ConversationStatus, 'in_progress'>;
+
+/** The doctor's three review actions. */
+export type ReviewAction = 'confirm' | 'edit' | 'request-appointment';
+
+export interface ReviewDecision {
+  action: ReviewAction;
+  doctorId: string;
+  at: string;
+  /** Why the doctor wants to see the patient. Staff only. */
+  reason?: string;
+}
 
 /** One extracted lab value. `missing` means it could not be read, and it is never guessed. */
 export interface LabValue {
@@ -179,14 +187,22 @@ export interface ReviewCase {
   state: CaseState;
   urgency: Urgency;
   createdAt: string;
+  /** AI-generated summary for the doctor. */
   summary: string;
+  /** AI preliminary assessment: the original AI response. Never changed, and never sent once edited. */
   draft: string;
+  /** AI recommendations, shown to the doctor only. */
+  recommendations: string[];
+  /** Warning signs or risk indicators found by the rules or the AI. */
+  warningSigns: string[];
   sources: { specialty: string; fileName: string; excerpt: string }[];
   messages: TriageMessage[];
   attachments: Attachment[];
-  releasedText?: string;
-  rejectReason?: string;
-  claimedBy?: string;
+  /** The doctor's own text. Kept apart from the AI response. */
+  editedResponse?: string;
+  decision?: ReviewDecision;
+  /** Booking made from an appointment request. */
+  appointmentId?: string;
   acknowledgedAt?: string;
   rowVersion: number;
   audit: AuditEntry[];
@@ -202,7 +218,22 @@ export interface PatientCase {
   isEmergency: boolean;
   titleEn?: string;
   titleAr?: string;
+  /** What the doctor released: the AI response when confirmed, the doctor's text when edited. Nothing else. */
   releasedText?: string;
+}
+
+export type NotificationKind = 'conversation_reviewed' | 'appointment_requested' | 'appointment_updated' | 'payment_updated' | 'emergency_alert' | 'direct_message';
+
+/** A message for exactly one user. */
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  bodyEn: string;
+  bodyAr: string;
+  conversationId?: string;
+  appointmentId?: string;
+  createdAt: string;
+  isRead: boolean;
 }
 
 export interface PatientRecord {

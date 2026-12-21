@@ -1,45 +1,42 @@
-import { ApiError, type CaseState, type ReviewCase } from '../types';
+import { ApiError, type CaseState, type ReviewAction, type ReviewCase } from '../types';
 
-export type CaseAction = 'claim' | 'approve' | 'release-edited' | 'request-appointment' | 'reject';
-
-const RELEASE: Record<Exclude<CaseAction, 'claim'>, CaseState> = {
-  approve: 'Approved',
-  'release-edited': 'ApprovedWithEdits',
-  'request-appointment': 'AppointmentRequested',
-  reject: 'Rejected',
+const NEXT: Record<ReviewAction, CaseState> = {
+  confirm: 'confirmed',
+  edit: 'edited',
+  'request-appointment': 'appointment_required',
 };
 
-/** Returns the next case, or throws. The original draft is never changed. */
+/** Returns the reviewed case, or throws. The AI response in `draft` is never changed. */
 export function applyCaseAction(
   c: ReviewCase,
-  action: CaseAction,
+  action: ReviewAction,
   opts: { doctorId: string; rowVersion: number; text?: string; at: string },
 ): ReviewCase {
   if (c.rowVersion !== opts.rowVersion) throw new ApiError(409, 'Another doctor has updated this case. Reload and try again.');
-  const next: ReviewCase = {
+  if (c.state !== 'pending_doctor_review') throw new ApiError(409, 'This case has already been reviewed.');
+  const text = opts.text?.trim() ?? '';
+  if (action === 'confirm' && !c.draft.trim()) throw new ApiError(400, 'There is no AI response to confirm. Edit it instead.');
+  if (action === 'edit' && (!text || text === c.draft.trim())) throw new ApiError(400, 'Change the response before sending it.');
+  if (action === 'request-appointment' && !text) throw new ApiError(400, 'Give a reason for the appointment.');
+  return {
     ...c,
+    state: NEXT[action],
+    editedResponse: action === 'edit' ? text : undefined,
+    decision: { action, doctorId: opts.doctorId, at: opts.at, reason: action === 'request-appointment' ? text : undefined },
     rowVersion: c.rowVersion + 1,
     audit: [...c.audit, { at: opts.at, actorId: opts.doctorId, action }],
   };
-  if (action === 'claim') {
-    if (c.state !== 'PendingReview') throw new ApiError(409, 'This case is already being reviewed.');
-    return { ...next, state: 'InReview', claimedBy: opts.doctorId, acknowledgedAt: c.acknowledgedAt ?? opts.at };
-  }
-  if (c.state !== 'InReview') throw new ApiError(409, 'Claim the case before acting on it.');
-  if (c.claimedBy !== opts.doctorId) throw new ApiError(403, 'Another doctor has claimed this case.');
-  const text = opts.text?.trim();
-  if ((action === 'release-edited' || action === 'reject') && !text) throw new ApiError(400, 'Text is required.');
-  if (action === 'approve' && !c.draft.trim()) throw new ApiError(400, 'There is no draft to approve. Write a reply instead.');
-  return {
-    ...next,
-    state: RELEASE[action],
-    releasedText: action === 'approve' ? c.draft : action === 'release-edited' ? text : undefined,
-    rejectReason: action === 'reject' ? text : undefined,
-  };
+}
+
+/** The only text a patient may see for a case. */
+export function releasedText(c: ReviewCase): string | undefined {
+  if (c.state === 'confirmed') return c.draft || undefined;
+  if (c.state === 'edited') return c.editedResponse;
+  return undefined;
 }
 
 const RANK = { emergency: 0, urgent: 1, routine: 2 } as const;
 
-/** Most urgent first, then oldest first. */
+/** Waiting cases first, most urgent then oldest. */
 export const byPriority = (a: ReviewCase, b: ReviewCase) =>
-  RANK[a.urgency] - RANK[b.urgency] || a.createdAt.localeCompare(b.createdAt);
+  Number(a.state !== 'pending_doctor_review') - Number(b.state !== 'pending_doctor_review') || RANK[a.urgency] - RANK[b.urgency] || a.createdAt.localeCompare(b.createdAt);

@@ -29,7 +29,7 @@ export function RecordsPage() {
           <Load q={cases}>
             {(all) => <>{all.filter((c) => !isWaiting(c)).map((c) => (
               <div key={c.id} className="tw-space-y-2 tw-border-b tw-py-2 tw-text-sm">
-                <div className="tw-flex tw-justify-between"><span>{c.titleEn ? pick(c.titleEn, c.titleAr ?? c.titleEn) : names.specialty(c.specialtyKey)} · {dayMonth(c.createdAt)}</span>{(c.state === 'Approved' || c.state === 'ApprovedWithEdits') && <Tag c="tw-bg-[#2FB67C]/20">{t('Approved')}</Tag>}</div>
+                <div className="tw-flex tw-justify-between"><span>{c.titleEn ? pick(c.titleEn, c.titleAr ?? c.titleEn) : names.specialty(c.specialtyKey)} · {dayMonth(c.createdAt)}</span>{(c.state === 'confirmed' || c.state === 'edited') && <Tag c="tw-bg-[#2FB67C]/20">{t('Approved')}</Tag>}</div>
                 {(c.releasedText || !c.titleEn) && <PatientCaseCard c={c} />}
               </div>
             ))}</>}

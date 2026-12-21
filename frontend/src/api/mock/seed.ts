@@ -1,6 +1,6 @@
 // DEMO DATA ONLY. People, phone numbers and figures are invented.
 import type {
-  Appointment, Article, Branch, StoredConversation, DirectMessage, Doctor, Exercise, ExercisePrescription, PatientDocument,
+  AppNotification, Appointment, Article, Branch, StoredConversation, DirectMessage, Doctor, Exercise, ExercisePrescription, PatientDocument,
   PatientRecord, Payment, PhysioSession, QueueEntry, ReviewCase, Specialty, User, Visit,
 } from '../types';
 import { addDays, localDate } from './slots';
@@ -22,6 +22,7 @@ export interface Db {
   payments: Payment[];
   conversations: StoredConversation[];
   cases: ReviewCase[];
+  notifications: (AppNotification & { userId: string })[];
   visits: Visit[];
   documents: PatientDocument[];
   queue: QueueEntry[];
@@ -116,8 +117,8 @@ export function createSeed(now: Date): Db {
   }
 
   const review = (c: Partial<ReviewCase> & Pick<ReviewCase, 'id' | 'specialtyKey' | 'summary' | 'draft'>, p: PatientRecord): ReviewCase => ({
-    kind: 'Triage', patientId: p.id, patientNameEn: p.nameEn, patientNameAr: p.nameAr, state: 'PendingReview', urgency: 'routine', createdAt: minutesAgo(90),
-    sources: [], messages: [], attachments: [], rowVersion: 1, audit: [], ...c,
+    kind: 'Triage', patientId: p.id, patientNameEn: p.nameEn, patientNameAr: p.nameAr, state: 'pending_doctor_review', urgency: 'routine', createdAt: minutesAgo(90),
+    recommendations: [], warningSigns: [], sources: [], messages: [], attachments: [], rowVersion: 1, audit: [], ...c,
   });
   const said = (id: string, text: string, mins: number) => ({ id, role: 'patient' as const, kind: 'message' as const, text, at: minutesAgo(mins) });
 
@@ -150,16 +151,17 @@ export function createSeed(now: Date): Db {
       ] },
     ],
     cases: [
-      review({ id: 'c-demo1', specialtyKey: 'internal_medicine', summary: 'تذكر المريضة عطشًا زائدًا وتعبًا منذ أسبوعين. لم يُذكر قياس سكر حديث.', draft: 'نموذج مسودة: الأعراض المذكورة تحتاج إلى قياس سكر الدم ومراجعة الطبيب. هذا تقييم مبدئي وليس تشخيصًا.', messages: [said('m1', 'عندي عطش شديد وتعب بقالي أسبوعين', 95), said('m2', 'لا، لم أقس السكر مؤخرًا', 92)] }, patients[1]),
-      review({ id: 'c-demo2', specialtyKey: 'internal_medicine', urgency: 'emergency', createdAt: minutesAgo(7), summary: 'رصدت القواعد علامة خطر: ألم بالصدر.', draft: '', messages: [said('m3', 'عندي ألم بالصدر من ساعة', 7)] }, patients[2]),
+      review({ id: 'c-demo1', conversationId: 'cv-demo1', specialtyKey: 'internal_medicine', recommendations: ['قياس سكر الدم الصائم وفحص HbA1c', 'شرب كمية كافية من الماء حتى الزيارة'], summary: 'تذكر المريضة عطشًا زائدًا وتعبًا منذ أسبوعين. لم يُذكر قياس سكر حديث.', draft: 'نموذج مسودة: الأعراض المذكورة تحتاج إلى قياس سكر الدم ومراجعة الطبيب. هذا تقييم مبدئي وليس تشخيصًا.', messages: [said('m1', 'عندي عطش شديد وتعب بقالي أسبوعين', 95), said('m2', 'لا، لم أقس السكر مؤخرًا', 92)] }, patients[1]),
+      review({ id: 'c-demo2', conversationId: 'cv-demo2', specialtyKey: 'internal_medicine', urgency: 'emergency', warningSigns: ['ألم بالصدر منذ ساعة'], createdAt: minutesAgo(7), summary: 'رصدت القواعد علامة خطر: ألم بالصدر.', draft: '', messages: [said('m3', 'عندي ألم بالصدر من ساعة', 7)] }, patients[2]),
       review({ id: 'c-lab', kind: 'Upload', titleEn: 'Lipid panel', titleAr: 'فحص الدهون', specialtyKey: 'internal_medicine', createdAt: minutesAgo(80), summary: '', draft: '', labs: [
         { test: 'LDL', value: '162 mg/dL', ref: '<130', flag: 'high' },
         { test: 'HDL', value: '48 mg/dL', ref: '>40', flag: 'normal' },
         { test: 'Troponin', value: '—', ref: '—', flag: 'missing' },
       ] }, patients[0]),
-      review({ id: 'c-cbc', kind: 'Upload', titleEn: 'CBC', titleAr: 'CBC', specialtyKey: 'internal_medicine', state: 'Approved', createdAt: at(-37, '12:00'), summary: '', draft: '', labs: [] }, patients[0]),
-      review({ id: 'c-demo3', specialtyKey: 'orthopedics', summary: 'يذكر المريض ألمًا بالركبة بعد الجري منذ ثلاثة أيام.', draft: 'نموذج مسودة: يُنصح بالراحة ومراجعة الطبيب إذا استمر الألم. هذا تقييم مبدئي وليس تشخيصًا.', messages: [said('m4', 'ركبتي بتوجعني بعد الجري من 3 أيام', 60)] }, patients[4]),
+      review({ id: 'c-cbc', kind: 'Upload', titleEn: 'CBC', titleAr: 'CBC', specialtyKey: 'internal_medicine', state: 'confirmed', createdAt: at(-37, '12:00'), summary: '', draft: '', labs: [] }, patients[0]),
+      review({ id: 'c-demo3', conversationId: 'cv-demo3', specialtyKey: 'orthopedics', recommendations: ['راحة وكمادات باردة', 'تجنب الجري لمدة أسبوع'], summary: 'يذكر المريض ألمًا بالركبة بعد الجري منذ ثلاثة أيام.', draft: 'نموذج مسودة: يُنصح بالراحة ومراجعة الطبيب إذا استمر الألم. هذا تقييم مبدئي وليس تشخيصًا.', messages: [said('m4', 'ركبتي بتوجعني بعد الجري من 3 أيام', 60)] }, patients[4]),
     ],
+    notifications: [],
     visits: [
       { id: 'v1', patientId: 'p1', doctorId: 'd5', date: day(-37), diagnosisEn: 'Acute gastritis', diagnosisAr: 'التهاب المعدة الحاد', notes: 'تجنب الأطعمة الحارة', medications: [{ name: 'Omeprazole', dosage: '20 mg', frequency: 'once daily', duration: '14 days', instructions: 'before breakfast' }], tests: [{ name: 'H. pylori test', kind: 'lab' }] },
       { id: 'v2', patientId: 'p1', doctorId: 'd2', date: day(-52), diagnosisEn: 'Contact dermatitis', diagnosisAr: 'التهاب الجلد التماسي', notes: '', medications: [{ name: 'Hydrocortisone cream 1%', dosage: 'thin layer', frequency: 'twice daily', duration: '7 days', instructions: 'on affected area' }], tests: [] },

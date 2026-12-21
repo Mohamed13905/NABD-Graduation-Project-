@@ -231,7 +231,7 @@ Every screen still uses the mock API, so connecting the frontend is part of thes
 | 5.1 (**done**, untested with a real n8n) | **Backend: AI chat and emergencies.** Conversations, attachments, the n8n client with timeout and fallback, emergency rules before n8n, alerts and the 5-minute second alert | Chat in Swagger, also with n8n off. An emergency raises an alert |
 | 5.2 | **Backend: doctor review.** AI Review list, the three actions, n8n callbacks, `/hubs/conversations`, link to booking | End a chat, then confirm, edit or request an appointment in Swagger |
 | 5.3 | **Frontend: real sign-in.** API client, token refresh, clinic, specialties, doctors, profile | Register with an email code and sign in by role in the browser |
-| 5.4 (patient chat **done** on demo data) | **Frontend: AI chat and Doctor Workspace.** Live over SignalR | Patient chats in one window, doctor decides in another |
+| 5.4 (patient chat, Doctor Workspace AI Review, statuses and notifications **done** on demo data) | **Frontend: AI chat and Doctor Workspace.** Live over SignalR | Patient chats in one window, doctor decides in another |
 | 6.1 | **Frontend: booking, payment, queue, notifications.** The backend for these is done | Book a free visit and follow the live queue |
 | 6.2 | **Records, full stack.** Visits, prescriptions, lab and radiology uploads, insurance | Upload as a patient and open it as the doctor |
 | 6.3 | **Physiotherapy, full stack.** Exercises, sessions, therapist review, the endpoints for later AI tracking | Assign an exercise, log a session and confirm it |

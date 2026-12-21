@@ -1,29 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, HeartPulse, History, Lock, MessageCircle, Phone, Plus, RotateCw, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import type { Attachment, Conversation, ConversationStatus, TriageMessage } from '../../api';
+import { useSearchParams } from 'react-router-dom';
+import type { Attachment, Conversation, TriageMessage } from '../../api';
 import { useAuth } from '../../app/auth';
 import { Bubble } from '../../components/Attachment';
 import { useNames, useSpecialties } from '../../components/catalogue';
 import { ChatComposer } from '../../components/ChatComposer';
 import { SpecialtyIcon } from '../../components/icons';
-import { Btn, btn, ErrorNote, Load, Overlay, PageName, Unavailable } from '../../components/ui';
+import { STATUS_LABEL } from '../../components/conversationStatus';
+import { Btn, ErrorNote, Load, Overlay, PageName, Unavailable } from '../../components/ui';
 import { tk, useLang } from '../../i18n';
 import { aiChatService, type Outgoing } from '../../services/aiChatService';
 import { onConversationStatusChanged } from '../../services/signalrService';
+import { ReviewOutcome } from './PatientCaseCard';
 
 const CHIPS = [tk('Chest pain'), tk('Headache'), tk('Since 3 days'), tk('No allergies')];
-
-export const STATUS: Record<ConversationStatus, string> = {
-  in_progress: tk('In progress'),
-  pending_doctor_review: tk('Awaiting doctor review'),
-  confirmed: tk('Reviewed by doctor'),
-  edited: tk('Reviewed by doctor'),
-  appointment_required: tk('The doctor would like to see you'),
-  appointment_pending: tk('Visit awaiting payment'),
-  appointment_confirmed: tk('Visit booked'),
-};
 
 /** Query keys include the patient, so two people on one browser never see each other's chats. */
 const keys = (userId?: string) => ({ list: ['conversations', userId], one: (id: string) => ['conversation', userId, id] });
@@ -88,14 +80,8 @@ function Ended({ c }: { c: Conversation }) {
   if (c.status === 'pending_doctor_review') {
     return <div role="status" className="tw-flex tw-items-start tw-gap-2 tw-rounded-xl tw-bg-[#2FB67C]/15 tw-p-3 tw-text-sm"><CheckCircle2 size={18} className="tw-text-[#2FB67C]" aria-hidden /><div><div className="tw-font-medium">{t('This conversation has ended and was sent for medical review.')}</div><div>{t('A doctor will review it. You will see the result here, and the conversation stays in your previous chats.')}</div></div></div>;
   }
-  const book = c.status === 'appointment_required';
-  return (
-    <div className="tw-space-y-2 tw-rounded-xl tw-bg-[#D2EBE7] tw-p-3 tw-text-sm tw-text-[#444444]">
-      <div className="tw-font-medium">{t(STATUS[c.status])}</div>
-      {c.responseForPatient && <p className="prewrap" dir="auto">{c.responseForPatient}</p>}
-      {book && <Link className={btn('p', '!tw-py-1.5 tw-text-xs')} to={`/book?specialty=${c.specialtyKey}`}>{t('Book Appointment')}</Link>}
-    </div>
-  );
+  if (c.status === 'in_progress') return null;
+  return <ReviewOutcome status={c.status} response={c.responseForPatient} specialtyKey={c.specialtyKey} linkId={c.id} />;
 }
 
 function ConfirmEnd({ busy, error, onCancel, onConfirm }: { busy: boolean; error: unknown; onCancel: () => void; onConfirm: () => void }) {
@@ -142,7 +128,7 @@ function ChatView({ c, onNew }: { c: Conversation; onNew: () => void }) {
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-b tw-px-4 tw-py-2 tw-text-xs">
         <span className="tw-flex tw-items-center tw-gap-2">
           <span className="tw-inline-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-[#D2EBE7] tw-px-3 tw-py-1 tw-text-[#444444]" title={t('The specialty stays the same for the whole conversation.')}><Lock size={12} aria-hidden />{names.specialty(c.specialtyKey)}</span>
-          <span className="tw-text-slate-500">{t(STATUS[c.status])}</span>
+          <span className="tw-text-slate-500">{t(STATUS_LABEL[c.status])}</span>
         </span>
         {open && <Btn k="o" cls="!tw-px-3 !tw-py-1 tw-text-xs" disabled={!c.messages.some((m) => m.role === 'patient')} onClick={() => setConfirming(true)}>{t('End Conversation')}</Btn>}
       </div>
@@ -193,7 +179,10 @@ export function TriagePage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const names = useNames();
-  const [active, setActive] = useState<string | null>(null);
+  // A notification opens its own conversation with ?c=<id>.
+  const [params, setParams] = useSearchParams();
+  const [active, setActive] = useState<string | null>(params.get('c'));
+  useEffect(() => { const wanted = params.get('c'); if (wanted) { setActive(wanted); setParams({}, { replace: true }); } }, [params, setParams]);
   const [history, setHistory] = useState(false);
   const k = keys(user?.id);
   const list = useQuery({ queryKey: k.list, queryFn: aiChatService.list });
@@ -219,7 +208,7 @@ export function TriagePage() {
                   {c.isEmergency ? <TriangleAlert size={15} className="tw-mt-0.5 tw-text-[#E0575B]" aria-hidden /> : <MessageCircle size={15} className="tw-mt-0.5" aria-hidden />}
                   <span className="tw-min-w-0">
                     <span className="tw-block tw-truncate">{c.title?.slice(0, 34) || names.specialty(c.specialtyKey)}</span>
-                    <span className="tw-block tw-truncate tw-text-[11px] tw-text-slate-500">{names.specialty(c.specialtyKey)} · {dayMonth(c.createdAt)} · {t(STATUS[c.status])}</span>
+                    <span className="tw-block tw-truncate tw-text-[11px] tw-text-slate-500">{names.specialty(c.specialtyKey)} · {dayMonth(c.createdAt)} · {t(STATUS_LABEL[c.status])}</span>
                   </span>
                 </button>
               ))}</>}

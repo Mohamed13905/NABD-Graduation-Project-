@@ -45,7 +45,7 @@ export const mockChat: AiChatService = {
 
 // ---- The backend, as described in docs/contracts/api.md ----
 
-interface ServerMessage {
+export interface ServerMessage {
   id: string;
   role: 'patient' | 'assistant' | 'system';
   kind: 'text' | 'question' | 'assessment' | 'out_of_scope' | 'no_knowledge' | 'emergency_guidance';
@@ -71,11 +71,14 @@ const kindOf = (m: ServerMessage): TriageMessage['kind'] =>
 const fileKind = (type: string): Attachment['kind'] =>
   type.startsWith('image/') ? 'image' : type.startsWith('audio/') ? 'voice' : type.startsWith('video/') ? 'video' : 'file';
 
-export function fromServer(c: ServerConversation): Conversation {
-  const messages: TriageMessage[] = (c.messages ?? []).map((m) => ({
+/** Turns the server's messages into the app's. System messages show as the assistant's. */
+export const fromServerMessages = (list: ServerMessage[] = []): TriageMessage[] => list.map((m) => ({
     id: m.id, role: m.role === 'patient' ? 'patient' : 'assistant', kind: kindOf(m), text: m.text ?? '', at: m.sentAt,
     attachment: m.attachment ? { id: m.attachment.id, name: m.attachment.fileName, kind: fileKind(m.attachment.contentType), url: `${settings.baseUrl}/files/${m.attachment.id}` } : undefined,
-  }));
+}));
+
+export function fromServer(c: ServerConversation): Conversation {
+  const messages = fromServerMessages(c.messages);
   return {
     id: c.id, specialtyKey: c.specialtyKey, status: c.status, isEmergency: c.isEmergency, lastActivityAt: c.lastActivityAt,
     createdAt: messages[0]?.at ?? c.lastActivityAt, endedAt: c.endedAt ?? undefined, responseForPatient: c.responseForPatient ?? undefined,

@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Bot, ClipboardList, Dumbbell, LayoutDashboard, MessageCircle, PenLine, Pill, Users } from 'lucide-react';
+import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { api } from '../../api';
 import { useAuth } from '../../app/auth';
 import { useDemoLogin } from '../../app/DemoBar';
 import { useDoctors, useNames, useSpecialties } from '../../components/catalogue';
@@ -16,7 +16,9 @@ import { PatientsPage } from '../records/PatientsPages';
 import { PrescriptionPage } from '../records/PrescriptionPage';
 import { EmergencyAlerts } from './EmergencyAlerts';
 import { OverviewPage } from './OverviewPage';
-import { CasePage, isOpen, ReviewPage } from './ReviewPages';
+import { CasePage, isOpen, REVIEWS, ReviewPage } from './ReviewPages';
+import { doctorReviewService } from '../../services/doctorReviewService';
+import { onReviewQueueChanged } from '../../services/signalrService';
 
 /** Development only: opens another demo doctor's workspace. */
 function DemoDoctorSwitch() {
@@ -36,7 +38,14 @@ export function DoctorArea() {
   const { t, pick } = useLang();
   const { user } = useAuth();
   const doctors = useDoctors();
-  const cases = useQuery({ queryKey: ['review-cases'], queryFn: api.reviewCases });
+  const qc = useQueryClient();
+  const cases = useQuery({ queryKey: REVIEWS, queryFn: doctorReviewService.list });
+  // New or updated review items, live. Stops listening when the workspace closes.
+  useEffect(() => onReviewQueueChanged(() => {
+    void qc.invalidateQueries({ queryKey: REVIEWS });
+    void qc.invalidateQueries({ queryKey: ['review'] });
+    void qc.invalidateQueries({ queryKey: ['review-cases'] });
+  }), [qc]);
   const specialties = useSpecialties();
   const mine = doctors.data?.find((d) => d.id === user?.doctorId)?.specialtyKey;
   const isTherapist = specialties.data?.some((s) => s.key === mine && s.module === 'physical_therapy');

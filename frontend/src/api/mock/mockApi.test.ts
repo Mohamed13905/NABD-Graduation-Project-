@@ -77,12 +77,73 @@ describe('triage and review gate', () => {
     expect(JSON.stringify(waiting)).not.toContain('Demo draft');
 
     await as('hala');
-    const claimed = await api.caseAction(id, 'claim', 1);
-    await api.caseAction(id, 'release-edited', claimed.rowVersion, 'Use a gentle cream.');
+    await expect(api.caseAction(id, 'edit', 1, ' ')).rejects.toThrow('Change the response');
+    const draft = (await api.reviewCases()).find((x) => x.id === id)!.draft;
+    await expect(api.caseAction(id, 'edit', 1, draft)).rejects.toThrow('Change the response');
+    const edited = await api.caseAction(id, 'edit', 1, 'Use a gentle cream.');
+    expect(edited).toMatchObject({ state: 'edited', draft, editedResponse: 'Use a gentle cream.' });
+    await expect(api.caseAction(id, 'confirm', edited.rowVersion)).rejects.toThrow('already been reviewed');
     await as('patient');
     const released = (await api.myCases()).find((x) => x.id === id);
-    expect(released).toMatchObject({ state: 'ApprovedWithEdits', releasedText: 'Use a gentle cream.' });
+    expect(released).toMatchObject({ state: 'edited', releasedText: 'Use a gentle cream.' });
     expect(JSON.stringify(released)).not.toContain('Demo draft');
+    const chat = await api.conversation(c.id);
+    expect(chat).toMatchObject({ status: 'edited', responseForPatient: 'Use a gentle cream.' });
+    expect(JSON.stringify(chat)).not.toContain('Demo draft');
+    expect((await api.notifications())[0]).toMatchObject({ kind: 'conversation_reviewed', conversationId: c.id, isRead: false, bodyEn: "Your conversation has been reviewed by the doctor. Please find the doctor's updated response below." });
+  });
+
+  it('releases the AI response unchanged when a doctor confirms it', async () => {
+    await as('patient');
+    const c = await api.startConversation('dermatology', 'en');
+    await api.sendMessage(c.id, 'itchy rash', 'en');
+    const { id } = await api.submitConversation(c.id, 'en');
+    await as('hala');
+    const before = (await api.reviewCases()).find((x) => x.id === id)!;
+    expect(before.recommendations.length).toBeGreaterThan(0);
+    await api.caseAction(id, 'confirm', before.rowVersion);
+    await as('patient');
+    expect(await api.conversation(c.id)).toMatchObject({ status: 'confirmed', responseForPatient: before.draft });
+    expect((await api.notifications())[0].bodyEn).toBe('Your conversation has been reviewed by the doctor. The doctor has confirmed the information and guidance provided by NABD AI.');
+  });
+
+  it('keeps review items and notifications to the right doctor and patient', async () => {
+    await as('patient');
+    const c = await api.startConversation('dermatology', 'en');
+    await api.sendMessage(c.id, 'itchy rash', 'en');
+    const { id } = await api.submitConversation(c.id, 'en');
+    await as('youssef');
+    expect((await api.reviewCases()).some((x) => x.id === id)).toBe(false);
+    await expect(api.caseAction(id, 'confirm', 1)).rejects.toThrow('Not found');
+    await as('hala');
+    await api.caseAction(id, 'confirm', 1);
+    expect(await api.notifications()).toEqual([]);
+    await newPatient('other@nabd.test');
+    expect(await api.notifications()).toEqual([]);
+    await expect(api.conversation(c.id)).rejects.toThrow('Not found');
+  });
+
+  it('follows an appointment request through booking and payment, without confirming early', async () => {
+    await as('patient');
+    const c = await api.startConversation('dermatology', 'en');
+    await api.sendMessage(c.id, 'itchy rash', 'en');
+    const { id } = await api.submitConversation(c.id, 'en');
+    await as('hala');
+    await expect(api.caseAction(id, 'request-appointment', 1, '')).rejects.toThrow('reason');
+    const asked = await api.caseAction(id, 'request-appointment', 1, 'Needs an examination');
+    expect(asked).toMatchObject({ state: 'appointment_required', decision: { action: 'request-appointment', reason: 'Needs an examination' } });
+    await as('patient');
+    expect((await api.notifications())[0]).toMatchObject({ kind: 'appointment_requested', conversationId: c.id });
+    expect((await api.conversation(c.id)).status).toBe('appointment_required');
+    expect(JSON.stringify(await api.myCases())).not.toContain('Needs an examination');
+    await expect(api.hold('d3', 'b1', await freeSlot('d3'), c.id)).rejects.toThrow('same specialty');
+    const held = await api.hold('d2', 'b1', await freeSlot('d2'), c.id);
+    expect(held.conversationId).toBe(c.id);
+    expect((await api.conversation(c.id)).status).toBe('appointment_pending');
+    const pay = await api.checkout(held.id, 'card');
+    expect((await api.conversation(c.id)).status).toBe('appointment_pending');
+    await api.simulateWebhook(pay.id, true);
+    expect((await api.conversation(c.id)).status).toBe('appointment_confirmed');
   });
   it('locks the chat and alerts the right staff in an emergency', async () => {
     await as('patient');

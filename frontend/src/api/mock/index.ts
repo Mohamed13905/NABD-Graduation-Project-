@@ -4,12 +4,12 @@
  * It is not a security boundary, because everything here runs in the visitor's browser.
  */
 import {
-  ApiError, type Appointment, type Article, type Attachment, type Branch, type Conversation, type ConversationStatus, type StoredConversation, type DayStats, type DirectMessage, type Doctor,
+  ApiError, type AppNotification, type Appointment, type CaseState, type NotificationKind, type ReviewAction, type Article, type Attachment, type Branch, type Conversation, type ConversationStatus, type StoredConversation, type DayStats, type DirectMessage, type Doctor,
   type Exercise, type ExercisePrescription, type Lang, type MessageThread, type PatientCase, type PatientDocument, type PatientRecord,
   type Payment, type PaymentMethod, type PhysioSession, type QueueEntry, type ReviewCase, type Role, type Slot, type Specialty,
   type TriageMessage, type User, type Visit,
 } from '../types';
-import { applyCaseAction, byPriority, type CaseAction } from './caseMachine';
+import { applyCaseAction, byPriority, releasedText } from './caseMachine';
 import { isRedFlag } from './redflags';
 import type { Db, StoredUser } from './seed';
 import { blocksSlot, HOLD_MINUTES, localDate, slotsFor, workingDates } from './slots';
@@ -98,19 +98,55 @@ const QUESTIONS = [
   { en: 'Any known allergies or long-term conditions?', ar: 'هل لديك حساسية معروفة أو أمراض مزمنة؟' },
 ];
 
-const patientView = (c: ReviewCase): PatientCase => ({
-  id: c.id, kind: c.kind, conversationId: c.conversationId, specialtyKey: c.specialtyKey, state: c.state, createdAt: c.createdAt,
+/** After an appointment request, the linked booking decides the status. Only a paid booking counts as confirmed. */
+function stateOf(db: Db, c: ReviewCase): CaseState {
+  if (!c.state.startsWith('appointment_')) return c.state;
+  const a = db.appointments.find((x) => x.id === c.appointmentId);
+  if (a?.status === 'Confirmed' || a?.status === 'Attended') return 'appointment_confirmed';
+  if (a?.status === 'Held' && blocksSlot(a, new Date())) return 'appointment_pending';
+  return 'appointment_required';
+}
+
+const patientView = (db: Db, c: ReviewCase): PatientCase => ({
+  id: c.id, kind: c.kind, conversationId: c.conversationId, specialtyKey: c.specialtyKey, state: stateOf(db, c), createdAt: c.createdAt,
   isEmergency: c.urgency === 'emergency',
   ...(c.titleEn ? { titleEn: c.titleEn, titleAr: c.titleAr } : {}),
-  // The review gate: text leaves only in the two released states.
-  ...(c.state === 'Approved' || c.state === 'ApprovedWithEdits' ? { releasedText: c.releasedText } : {}),
+  // The review gate: the AI response when confirmed, only the doctor's text when edited, otherwise nothing.
+  ...(releasedText(c) ? { releasedText: releasedText(c) } : {}),
 });
 
-type CaseParts = Pick<ReviewCase, 'kind' | 'conversationId' | 'specialtyKey' | 'urgency' | 'summary' | 'draft' | 'messages' | 'attachments'>;
+/** The patient messages sent after a review. Fixed wording, in both languages. */
+const REVIEWED: Record<ReviewAction, { kind: NotificationKind; en: string; ar: string }> = {
+  confirm: {
+    kind: 'conversation_reviewed',
+    en: 'Your conversation has been reviewed by the doctor. The doctor has confirmed the information and guidance provided by NABD AI.',
+    ar: 'راجع الطبيب محادثتك. وقد أكّد الطبيب المعلومات والإرشادات التي قدّمها مساعد نبض الذكي.',
+  },
+  edit: {
+    kind: 'conversation_reviewed',
+    en: "Your conversation has been reviewed by the doctor. Please find the doctor's updated response below.",
+    ar: 'راجع الطبيب محادثتك. تجد رد الطبيب المحدَّث أدناه.',
+  },
+  'request-appointment': {
+    kind: 'appointment_requested',
+    en: 'After reviewing your conversation, the doctor recommends scheduling an appointment to evaluate your condition. Please proceed to the appointment booking section to select a suitable date and time.',
+    ar: 'بعد مراجعة محادثتك، يوصي الطبيب بتحديد موعد لتقييم حالتك. يُرجى الانتقال إلى قسم حجز المواعيد لاختيار التاريخ والوقت المناسبين.',
+  },
+};
+
+/** Sends a notification to the one user who owns this patient record. */
+function notifyPatient(db: Db, patientId: string, n: { kind: NotificationKind; en: string; ar: string }, conversationId?: string): void {
+  const user = db.users.find((u) => u.patientId === patientId);
+  if (!user) return;
+  db.notifications.push({ id: id(), userId: user.id, kind: n.kind, bodyEn: n.en, bodyAr: n.ar, conversationId, createdAt: now(), isRead: false });
+}
+
+type CaseParts = Pick<ReviewCase, 'kind' | 'conversationId' | 'specialtyKey' | 'urgency' | 'summary' | 'draft' | 'messages' | 'attachments'> & Partial<Pick<ReviewCase, 'recommendations' | 'warningSigns'>>;
 
 function newCase(db: Db, p: PatientRecord, parts: CaseParts): ReviewCase {
   const c: ReviewCase = {
-    ...parts, id: id(), patientId: p.id, patientNameEn: p.nameEn, patientNameAr: p.nameAr, state: 'PendingReview', createdAt: now(), sources: [], rowVersion: 1, audit: [],
+    recommendations: [], warningSigns: [], ...parts,
+    id: id(), patientId: p.id, patientNameEn: p.nameEn, patientNameAr: p.nameAr, state: 'pending_doctor_review', createdAt: now(), sources: [], rowVersion: 1, audit: [],
   };
   db.cases.push(c);
   return c;
@@ -167,13 +203,11 @@ function changeable(a: Appointment): Appointment {
   return a;
 }
 
-/** A doctor's decision moves the conversation on, as on the server. */
-const AFTER_REVIEW: Partial<Record<ReviewCase['state'], ConversationStatus>> = { Approved: 'confirmed', ApprovedWithEdits: 'edited', AppointmentRequested: 'appointment_required' };
 
 function patientConversation(db: Db, c: StoredConversation): Conversation {
   const kase = db.cases.find((x) => x.id === c.caseId);
-  const status = (kase && AFTER_REVIEW[kase.state]) ?? c.status;
-  const released = kase && (kase.state === 'Approved' || kase.state === 'ApprovedWithEdits') ? kase.releasedText : undefined;
+  const status: ConversationStatus = kase ? stateOf(db, kase) : c.status;
+  const released = kase ? releasedText(kase) : undefined;
   return {
     id: c.id, specialtyKey: c.specialtyKey, status, isEmergency: c.isEmergency, createdAt: c.createdAt, endedAt: c.endedAt,
     lastActivityAt: c.messages.at(-1)?.at ?? c.createdAt, title: c.messages.find((m) => m.role === 'patient' && m.text)?.text,
@@ -270,19 +304,26 @@ export const mockApi = {
     const pid = patientId(db);
     return db.appointments.filter((a) => a.patientId === pid && a.status !== 'Held').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   }),
-  hold: (doctorId: string, branchId: string, startsAt: string): Promise<Appointment> => write((db) => {
+  /** `conversationId` links the booking to a doctor's appointment request. Paying for it confirms the request. */
+  hold: (doctorId: string, branchId: string, startsAt: string, conversationId?: string): Promise<Appointment> => write((db) => {
     const p = find(db.patients, patientId(db));
     const d = find(db.doctors, doctorId);
     const s = db.specialties.find((x) => x.key === d.specialtyKey);
     if (!d.isActive || !find(db.branches, branchId).isActive || !s?.isActive || !s.isBookable) throw new ApiError(409, 'This doctor or branch is not available now.');
+    const kase = conversationId ? db.cases.find((c) => (c.conversationId === conversationId || c.id === conversationId) && c.patientId === p.id) : undefined;
+    if (conversationId) {
+      if (!kase || !['appointment_required', 'appointment_pending'].includes(stateOf(db, kase))) throw new ApiError(409, 'This conversation does not need an appointment.');
+      if (kase.specialtyKey !== d.specialtyKey) throw new ApiError(409, 'Choose a doctor in the same specialty.');
+    }
     // Choosing a new time releases the patient's earlier unpaid hold.
     db.appointments = db.appointments.filter((a) => !(a.patientId === p.id && a.status === 'Held'));
     checkSlot(db, d, startsAt);
     const a: Appointment = {
       id: id(), patientId: p.id, patientNameEn: p.nameEn, patientNameAr: p.nameAr, doctorId, branchId, startsAt, status: 'Held', fee: d.fee,
-      holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString(),
+      holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString(), conversationId,
     };
     db.appointments.push(a);
+    if (kase) kase.appointmentId = a.id;
     return a;
   }),
   reschedule: (appointmentId: string, startsAt: string): Promise<Appointment> => write((db) => {
@@ -357,7 +398,7 @@ export const mockApi = {
       reply('emergency', TEXT.emergency[lang]);
       Object.assign(c, { status: 'pending_doctor_review', isEmergency: true, endedAt: now() });
       c.caseId = newCase(db, find(db.patients, c.patientId), {
-        kind: 'Triage', conversationId: c.id, specialtyKey: c.specialtyKey, urgency: 'emergency',
+        kind: 'Triage', conversationId: c.id, specialtyKey: c.specialtyKey, urgency: 'emergency', warningSigns: [value],
         summary: 'رصدت القواعد علامة خطر في رسالة المريض. راجع المحادثة فورًا.', draft: '',
         messages: clone(c.messages), attachments: c.messages.flatMap((m) => (m.attachment ? [m.attachment] : [])),
       }).id;
@@ -385,24 +426,25 @@ export const mockApi = {
       kind: 'Triage', conversationId: c.id, specialtyKey: c.specialtyKey, urgency: 'routine',
       summary: `ذكر المريض:\n${lines || '- لا يوجد نص، راجع المرفقات'}`,
       draft: lines ? draft : '',
+      recommendations: lines ? [lang === 'ar' ? 'زيارة الطبيب إذا استمرت الأعراض أو زادت' : 'See a doctor if the symptoms continue or get worse'] : [],
       messages: clone(c.messages), attachments: said.flatMap((m) => (m.attachment ? [m.attachment] : [])),
     });
     Object.assign(c, { status: 'pending_doctor_review', endedAt: now(), caseId: created.id });
-    return patientView(created);
+    return patientView(db, created);
   }),
 
   // ---- Cases ----
   myCases: (): Promise<PatientCase[]> => read((db) => {
     const pid = patientId(db);
-    return db.cases.filter((c) => c.patientId === pid).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(patientView);
+    return db.cases.filter((c) => c.patientId === pid).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((c) => patientView(db, c));
   }),
   uploadStudy: (specialtyKey: string, attachment: Attachment, note: string): Promise<PatientCase> => write((db) => {
     const p = find(db.patients, patientId(db));
     const s = db.specialties.find((x) => x.key === specialtyKey);
     if (!s?.isActive || !s.isBookable) throw new ApiError(400, 'Choose an available specialty.');
     db.documents.push({ id: id(), patientId: p.id, createdAt: now(), attachment });
-    return patientView(newCase(db, p, {
-      kind: 'Upload', specialtyKey, urgency: isRedFlag(note) ? 'emergency' : 'routine', draft: '', attachments: [attachment], messages: [],
+    return patientView(db, newCase(db, p, {
+      kind: 'Upload', specialtyKey, urgency: isRedFlag(note) ? 'emergency' : 'routine', draft: '', warningSigns: isRedFlag(note) ? [note.trim()] : [], attachments: [attachment], messages: [],
       summary: `ملف مرفوع للمراجعة: ${attachment.name}${note.trim() ? `\nملاحظة المريض: ${note.trim()}` : ''}\nلم يُجرَ أي تحليل آلي.`,
     }));
   }),
@@ -410,7 +452,7 @@ export const mockApi = {
     const u = requireRole(db, 'Doctor', 'Admin');
     // Admins see emergencies in every specialty, so that they can chase unanswered ones.
     const visible = u.role === 'Admin' ? db.cases.filter((c) => c.urgency === 'emergency') : db.cases.filter((c) => c.specialtyKey === doctorOf(db).specialtyKey);
-    return visible.sort(byPriority).map((c) => ({ ...c, messages: c.messages.map(withUrls), attachments: c.attachments.map(withUrl) }));
+    return visible.map((c) => ({ ...c, state: stateOf(db, c) })).sort(byPriority).map((c) => ({ ...c, messages: c.messages.map(withUrls), attachments: c.attachments.map(withUrl) }));
   }),
   acknowledgeCase: (caseId: string): Promise<void> => write((db) => {
     const u = requireRole(db, 'Doctor', 'Admin');
@@ -421,11 +463,27 @@ export const mockApi = {
     c.rowVersion++;
     c.audit.push({ at: now(), actorId: u.id, action: 'acknowledge' });
   }),
-  caseAction: (caseId: string, action: CaseAction, rowVersion: number, text?: string): Promise<ReviewCase> => write((db) => {
+  /** One of the three review actions. Only a doctor of the case's specialty may act. */
+  caseAction: (caseId: string, action: ReviewAction, rowVersion: number, text?: string): Promise<ReviewCase> => write((db) => {
     const d = doctorOf(db);
     const i = db.cases.findIndex((c) => c.id === caseId && c.specialtyKey === d.specialtyKey);
     if (i < 0) throw new ApiError(404, 'Not found.');
-    return (db.cases[i] = applyCaseAction(db.cases[i], action, { doctorId: d.id, rowVersion, text, at: now() }));
+    const next = (db.cases[i] = applyCaseAction(db.cases[i], action, { doctorId: d.id, rowVersion, text, at: now() }));
+    notifyPatient(db, next.patientId, REVIEWED[action], next.conversationId);
+    return next;
+  }),
+
+  // ---- Notifications: each user sees only their own ----
+  notifications: (): Promise<AppNotification[]> => read((db) => {
+    const u = currentUser(db);
+    if (!u) throw new ApiError(401, 'Sign in first.');
+    return db.notifications.filter((n) => n.userId === u.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((n): AppNotification => ({ id: n.id, kind: n.kind, bodyEn: n.bodyEn, bodyAr: n.bodyAr, conversationId: n.conversationId, appointmentId: n.appointmentId, createdAt: n.createdAt, isRead: n.isRead }));
+  }),
+  markNotificationRead: (notificationId: string): Promise<void> => write((db) => {
+    const u = currentUser(db);
+    const n = db.notifications.find((x) => x.id === notificationId && x.userId === u?.id);
+    if (!n) throw new ApiError(404, 'Not found.');
+    n.isRead = true;
   }),
 
   // ---- Records ----

@@ -4,7 +4,7 @@ import { ar } from './ar';
 const files = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.*', '!./**'], { query: '?raw', import: 'default', eager: true });
 const keys = new Set<string>();
 for (const source of Object.values(files)) {
-  for (const m of source.matchAll(/\b(?:t|tk)\('([^']+)'|ApiError\(\d+, '([^']+)'/g)) keys.add(m[1] ?? m[2]);
+  for (const m of source.matchAll(/\b(?:t|tk)\((?:'([^']+)'|"([^"]+)")|ApiError\(\d+, '([^']+)'/g)) keys.add(m[1] ?? m[2] ?? m[3]);
 }
 
 it('has Arabic for every text in the app', () => {

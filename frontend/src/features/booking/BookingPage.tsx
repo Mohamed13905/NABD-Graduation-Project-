@@ -52,7 +52,9 @@ export function BookingPage() {
   const [branchId, setBranchId] = useState('');
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [held, setHeld] = useState<Appointment | null>(null);
-  const hold = useMutation({ mutationFn: (v: { doctor: string; at: string }) => api.hold(v.doctor, branchId, v.at), onSuccess: setHeld });
+  // Set when the patient books because a doctor asked to see them. The booking is linked to that conversation.
+  const linked = params.get('conversation') ?? undefined;
+  const hold = useMutation({ mutationFn: (v: { doctor: string; at: string }) => api.hold(v.doctor, branchId, v.at, linked), onSuccess: setHeld });
 
   if (!specialties.data || !doctors.data || !branches.data) return <BookingFrame step={0}><Loading /></BookingFrame>;
   // Links from doctor cards, triage and cases fill in the first steps.
@@ -60,7 +62,7 @@ export function BookingPage() {
   const specialty = specialties.data.find((s) => s.key === (wanted?.specialtyKey ?? params.get('specialty')) && s.isBookable && s.isActive);
   const doctor = specialty && wanted;
   const step = !specialty ? 0 : !branchId ? 1 : !doctor ? 2 : !held ? 3 : 4;
-  const go = (next: Record<string, string>) => setParams(next, { replace: true });
+  const go = (next: Record<string, string>) => setParams(linked ? { ...next, conversation: linked } : next, { replace: true });
   const back = () => {
     if (step === 1) go({});
     if (step === 2) setBranchId('');
@@ -71,6 +73,7 @@ export function BookingPage() {
   const team = doctors.data.filter((d) => d.specialtyKey === specialty?.key);
   return (
     <BookingFrame step={step} after={step > 0 && step < 4 && <button type="button" className="tw-mt-3 tw-text-xs tw-font-medium tw-text-[#0B8FAC]" onClick={back}>← {t('Back')}</button>}>
+      {linked && step < 4 && <div className="tw-rounded-xl tw-bg-[#D2EBE7] tw-p-3 tw-text-xs tw-text-[#444444]">{t('Your doctor asked to see you. This booking answers that request.')}</div>}
       {step === 0 && specialties.data.filter((s) => s.isBookable).map((s) => <Row key={s.key} disabled={!s.isActive} onClick={() => go({ specialty: s.key })}>{pick(s.nameEn, s.nameAr)}{!s.isActive && <Unavailable />}</Row>)}
       {step === 1 && branches.data.map((b) => <Row key={b.id} disabled={!b.isActive} onClick={() => setBranchId(b.id)}><span className="tw-flex tw-items-center tw-gap-2"><MapPin size={16} aria-hidden />{pick(b.nameEn, b.nameAr)}</span>{!b.isActive && <Unavailable />}</Row>)}
       {step === 2 && team.map((d) => <Row key={d.id} disabled={!d.isActive} onClick={() => go({ doctor: d.id })}>{pick(d.nameEn, d.nameAr)}{d.isActive ? <span className="tw-text-xs tw-text-[#2FB67C]">{t('Available')}</span> : <Unavailable />}</Row>)}
