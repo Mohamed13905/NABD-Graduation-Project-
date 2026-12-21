@@ -1,13 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { Banknote, Building2, CalendarDays, ChartColumn, Stethoscope, TrendingUp, TriangleAlert, UserX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { api } from '../../api';
 import { addDays, localDate } from '../../api/mock/slots';
 import { SideLayout, type SideLink } from '../../components/SideLayout';
 import { PageName } from '../../components/ui';
 import { useLang } from '../../i18n';
-import { EmergencyAlerts } from '../review/EmergencyAlerts';
+import { EmergencyAlerts, useEmergencies } from '../review/EmergencyAlerts';
 import { AdminAppointments } from './AppointmentsPage';
 import { EmergenciesPage } from './EmergenciesPage';
 import { ClinicTables, DoctorsTable } from './ManagePages';
@@ -19,7 +17,7 @@ const Section = ({ name, children }: { name: string; children: ReactNode }) => <
 
 export function AdminArea() {
   const { t } = useLang();
-  const cases = useQuery({ queryKey: ['review-cases'], queryFn: api.reviewCases });
+  const cases = useEmergencies();
   // One date range is shared by every report.
   const [range, setRange] = useState<Range>(() => ({ from: localDate(addDays(new Date(), -29)), to: localDate(new Date()) }));
   const names = {

@@ -60,6 +60,8 @@ select option { background-color: #FFFFFF; color: #444444; }
 .nabd-hdr { flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 .nabd-nav { order: 1; flex: 1 0 100%; min-width: 0; column-gap: 1rem; overflow-x: auto; scrollbar-width: none; }
 .nabd-nav a, .nabd-actions :is(a, button), .nabd-demo { white-space: nowrap; }
+/* Text in a dropdown, such as the notifications, wraps. */
+.nabd-actions .nabd-panel :is(a, button) { white-space: normal; }
 .nabd-nav a { flex: none; }
 .nabd-actions { min-width: 0; }
 .nabd-name { max-width: 6rem; }

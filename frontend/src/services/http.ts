@@ -24,11 +24,13 @@ export const serverOrigin = () => settings.baseUrl.replace(/\/api$/, '');
 interface Options extends RequestInit {
   /** For the sign-in calls themselves: no token, and no second try after a 401. */
   anonymous?: boolean;
+  /** Return the body as a file instead of JSON. */
+  blob?: boolean;
 }
 
 /** Calls the backend and turns a ProblemDetails reply into an ApiError. A 401 gets one new token and one more try. */
 export async function request<T>(path: string, init: Options = {}): Promise<T> {
-  const { anonymous, ...rest } = init;
+  const { anonymous, blob, ...rest } = init;
   const send = async () => {
     const headers = new Headers(rest.headers);
     const token = anonymous ? null : await settings.accessToken();
@@ -48,5 +50,6 @@ export async function request<T>(path: string, init: Options = {}): Promise<T> {
     const problem = (await res.json().catch(() => null)) as { detail?: string; title?: string; code?: string } | null;
     throw new ApiError(res.status, problem?.detail || problem?.title || 'Something went wrong. Try again.', problem?.code);
   }
+  if (blob) return (await res.blob()) as T;
   return (res.status === 204 || res.headers.get('Content-Length') === '0' ? undefined : await res.json()) as T;
 }

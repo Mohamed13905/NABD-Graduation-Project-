@@ -47,7 +47,7 @@ export function NotificationBell() {
         {!!unread && <span className="tw-absolute -tw-end-1 -tw-top-1 tw-min-w-[18px] tw-rounded-full tw-bg-[#E0575B] tw-px-1 tw-text-center tw-text-[10px] tw-leading-[18px] tw-text-white" aria-hidden>{unread}</span>}
       </button>
       {open && (
-        <div style={{ top: top ?? undefined }} className="tw-fixed tw-inset-x-3 tw-z-40 tw-rounded-xl sm:tw-absolute sm:!tw-top-full sm:tw-end-0 sm:tw-start-auto sm:tw-mt-2 sm:tw-w-80 tw-border tw-bg-white tw-p-2 tw-shadow-lg">
+        <div style={{ top: top ?? undefined }} className="nabd-panel tw-fixed tw-inset-x-3 tw-z-40 tw-rounded-xl sm:tw-absolute sm:!tw-top-full sm:tw-end-0 sm:tw-start-auto sm:tw-mt-2 sm:tw-w-80 tw-border tw-bg-white tw-p-2 tw-shadow-lg">
           <div className="tw-px-2 tw-py-1 tw-text-sm tw-font-medium">{label}</div>
           {!list.length && <div className="tw-px-2 tw-py-3"><Muted>{t('No notifications yet.')}</Muted></div>}
           <div className="tw-max-h-96 tw-overflow-y-auto">

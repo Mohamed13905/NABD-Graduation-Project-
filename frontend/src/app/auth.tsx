@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import type { Role, User } from '../api';
 import { Loading } from '../components/ui';
 import { authService, onSessionEnded } from '../services/authService';
+import { resetLive } from '../services/signalrService';
 
 interface Auth {
   user: User | null;
@@ -17,6 +18,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const me = useQuery({ queryKey: ['me'], queryFn: authService.me, staleTime: Infinity });
   // A session that ends by itself, such as an expired sign-in, shows the signed-out app at once.
   useEffect(() => onSessionEnded(() => void qc.resetQueries()), [qc]);
+  // Live connections keep the identity they started with, so a different user connects again.
+  const userId = me.data?.id ?? null;
+  const shown = useRef(userId);
+  useEffect(() => {
+    if (shown.current !== userId) resetLive();
+    shown.current = userId;
+  }, [userId]);
   if (me.isPending) return <Loading />;
   const value: Auth = {
     user: me.data ?? null,

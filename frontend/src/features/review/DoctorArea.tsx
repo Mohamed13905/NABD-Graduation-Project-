@@ -44,7 +44,6 @@ export function DoctorArea() {
   useEffect(() => onReviewQueueChanged(() => {
     void qc.invalidateQueries({ queryKey: REVIEWS });
     void qc.invalidateQueries({ queryKey: ['review'] });
-    void qc.invalidateQueries({ queryKey: ['review-cases'] });
   }), [qc]);
   const specialties = useSpecialties();
   const mine = doctors.data?.find((d) => d.id === user?.doctorId)?.specialtyKey;

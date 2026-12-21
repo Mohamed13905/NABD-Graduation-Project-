@@ -1,5 +1,6 @@
 import { FileText, Play } from 'lucide-react';
 import type { Attachment } from '../api';
+import { useFileUrl } from '../services/fileService';
 import { clock } from './duration';
 
 function Voice({ a, mine }: { a: Attachment; mine?: boolean }) {
@@ -13,12 +14,14 @@ function Voice({ a, mine }: { a: Attachment; mine?: boolean }) {
   );
 }
 
-export function AttachmentView({ a, mine }: { a: Attachment; mine?: boolean }) {
+export function AttachmentView({ a: given, mine }: { a: Attachment; mine?: boolean }) {
+  const a = { ...given, url: useFileUrl(given.url) };
   if (a.kind === 'voice') return <Voice a={a} mine={mine} />;
   if (a.url && a.kind === 'image') return <img src={a.url} alt={a.name} className="tw-max-h-48 tw-rounded-lg" />;
   if (a.url && a.kind === 'video') return <video controls src={a.url} className="tw-max-h-48 tw-rounded-lg" />;
   const name = <><FileText size={16} aria-hidden /><span dir="auto">{a.name}</span></>;
-  return a.url ? <a href={a.url} target="_blank" rel="noreferrer" className="tw-flex tw-items-center tw-gap-2">{name}</a> : <div className="tw-flex tw-items-center tw-gap-2">{name}</div>;
+  // Downloaded, never opened, so an uploaded file can never run as a page of this site.
+  return a.url ? <a href={a.url} download={a.name} rel="noreferrer" className="tw-flex tw-items-center tw-gap-2">{name}</a> : <div className="tw-flex tw-items-center tw-gap-2">{name}</div>;
 }
 
 /** One chat bubble, with a file, text or both. */
@@ -32,9 +35,10 @@ export function Bubble({ mine, text, attachment }: { mine?: boolean; text?: stri
 }
 
 /** File tile with a preview, used for a patient's documents. */
-export function DocTile({ a, small }: { a: Attachment; small?: boolean }) {
+export function DocTile({ a: given, small }: { a: Attachment; small?: boolean }) {
+  const a = { ...given, url: useFileUrl(given.url) };
   return (
-    <a href={a.url} target="_blank" rel="noreferrer" className={`tw-overflow-hidden tw-border ${small ? 'tw-rounded-xl' : 'tw-rounded-2xl tw-bg-white tw-shadow-sm'}`}>
+    <a href={a.url} target="_blank" rel="noreferrer" download={a.kind === 'image' ? undefined : a.name} className={`tw-overflow-hidden tw-border ${small ? 'tw-rounded-xl' : 'tw-rounded-2xl tw-bg-white tw-shadow-sm'}`}>
       <div className={`tw-flex tw-items-center tw-justify-center tw-bg-[#D2EBE7] tw-text-[#0B8FAC] ${small ? 'tw-h-24' : 'tw-h-28'}`}>{a.url && a.kind === 'image' ? <img src={a.url} alt="" className="tw-h-full tw-w-full tw-object-cover" /> : <FileText size={small ? 30 : 34} aria-hidden />}</div>
       <div className="tw-truncate tw-p-2 tw-text-xs">{a.name}</div>
     </a>

@@ -45,9 +45,11 @@ These services use it so far:
 - `src/services/aiChatService.ts`: the patient's AI chat.
 - `src/services/doctorReviewService.ts`: the Doctor Workspace AI Review (`/reviews`, built in backend phase 5.2).
 - `src/services/notificationService.ts`: the patient's notifications (`/notifications`).
-- `src/services/signalrService.ts`: live updates from `/hubs/conversations` and `/hubs/notifications`. Each screen stops listening when it closes.
+- `src/services/emergencyService.ts`: emergency alerts for doctors and admins (`/emergencies`).
+- `src/services/fileService.ts`: chat files. `/files` needs the token, so each file is fetched into a local copy that is freed when it leaves the screen. Files other than images download instead of opening.
+- `src/services/signalrService.ts`: live updates from `/hubs/conversations` and `/hubs/notifications`. Each screen stops listening when it closes, and the connections start again when a different user signs in.
 
-Doctors and admins are invited by email and set their password with **Forgot password**. With the backend on, the demo role bar and one-click demo sign-in are hidden.
+Doctors and admins are invited by email and set their password with **Forgot password**. Tabs of one browser share the sign-in cookie, so a reloaded tab shows whoever signed in last. To try a patient and a doctor side by side, use a second browser or a private window. With the backend on, the demo role bar and one-click demo sign-in are hidden.
 
 **Screens not connected yet** (booking, appointments, queue, records history, messages, physiotherapy, admin pages) still use the demo data. With the backend on, the app signs them in to a demo account of the same role, so their data is invented and is not the signed-in user's. Each is connected in its own phase.
 

@@ -58,7 +58,7 @@ const ended = new Set<() => void>();
 
 const key = (email: string) => email.trim().toLowerCase();
 
-/** Called when the session ends by itself, such as when the refresh cookie expired. */
+/** Called when the session ends by itself, such as when the refresh cookie expired, or when another tab signed in as someone else. */
 export function onSessionEnded(listener: () => void): () => void {
   ended.add(listener);
   return () => ended.delete(listener);
@@ -84,7 +84,10 @@ function refresh(): Promise<boolean> {
   refreshing ??= (async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        start(await request<ServerSession>('/auth/refresh', { method: 'POST', anonymous: true }));
+        const before = session?.user.id;
+        const user = start(await request<ServerSession>('/auth/refresh', { method: 'POST', anonymous: true }));
+        // Tabs share one cookie. If another tab signed in as someone else, this tab now shows that user.
+        if (before && before !== user.id) ended.forEach((listener) => listener());
         return true;
       } catch (e) {
         if (!(e instanceof ApiError && e.code === 'token.already_rotated')) break;

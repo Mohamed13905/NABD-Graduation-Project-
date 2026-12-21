@@ -71,6 +71,17 @@ function disconnect(name: HubName): void {
   void c?.stop();
 }
 
+/**
+ * Connects again as the user now signed in. A connection keeps the identity it started with,
+ * so call this when the signed-in user changes. Screens that are still listening stay subscribed.
+ */
+export function resetLive(): void {
+  (Object.keys(hubs) as HubName[]).forEach((name) => {
+    disconnect(name);
+    if (hubs[name].listeners.size) connect(name);
+  });
+}
+
 function listen(name: HubName, events: string[], listener: Listener): () => void {
   const hub = hubs[name];
   const own: Listener = (change) => listener(change);
