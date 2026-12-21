@@ -34,7 +34,7 @@ describe('chat files', () => {
   it('fetches a server file with the token and frees the copy afterwards', async () => {
     settings.baseUrl = '/api';
     settings.accessToken = () => 'token-1';
-    const calls = server(new Response(new Blob(['x'], { type: 'image/png' })));
+    const calls = server(new Response('x', { headers: { 'Content-Type': 'image/png' } }));
     const create = vi.fn(() => 'blob:local-1');
     const revoke = vi.fn();
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }));
