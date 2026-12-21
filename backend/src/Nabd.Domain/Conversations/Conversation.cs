@@ -174,6 +174,19 @@ public sealed class Conversation : TenantAggregate
         return Result.Success();
     }
 
+    /// <summary>
+    /// Claims the next try at asking the AI for a summary. True when one is due: the review has none yet, fewer than
+    /// <see cref="ConversationReview.MaxSummaryAttempts"/> tries were made, and the last one was long enough ago.
+    /// </summary>
+    public bool TryStartAiSummary(DateTime now)
+    {
+        if (Review is not { HasAiSummary: false } review || Status != ConversationStatus.PendingDoctorReview) return false;
+        if (review.SummaryAttempts >= ConversationReview.MaxSummaryAttempts) return false;
+        if (review.SummaryRequestedAt is { } last && now < last + ConversationReview.SummaryRetryAfter) return false;
+        review.MarkSummaryRequested(now);
+        return true;
+    }
+
     public Result AssignReviewer(Doctor doctor)
     {
         if (!doctor.IsActive) return DoctorErrors.Inactive;
@@ -207,7 +220,9 @@ public sealed class Conversation : TenantAggregate
         var check = CheckReview(doctor);
         if (check.IsFailure) return check;
         if (Text.Clean(editedResponse) is not { } clean) return Error.Validation("review.response", "Write the response for the patient.");
-        Review!.Decide(ReviewDecision.EditAiResponse, doctor.Id, clean, null, now);
+        if (clean.Length > TextLength.Long) return Error.Validation("review.response", $"A response can have at most {TextLength.Long} characters.");
+        if (clean == Review!.OriginalAiResponse) return Error.Validation("review.unchanged", "Change the response before sending it, or confirm the AI response.");
+        Review.Decide(ReviewDecision.EditAiResponse, doctor.Id, clean, null, now);
         SetStatus(ConversationStatus.Edited);
         return Result.Success();
     }
@@ -218,6 +233,7 @@ public sealed class Conversation : TenantAggregate
         var check = CheckReview(doctor);
         if (check.IsFailure) return check;
         if (Text.Clean(reason) is not { } clean) return Error.Validation("review.reason", "Enter the reason for the appointment.");
+        if (clean.Length > TextLength.Long) return Error.Validation("review.reason", $"A reason can have at most {TextLength.Long} characters.");
         Review!.Decide(ReviewDecision.RequestPatientAppointment, doctor.Id, null, clean, now);
         SetStatus(ConversationStatus.AppointmentRequired);
         return Result.Success();

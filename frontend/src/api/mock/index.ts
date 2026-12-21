@@ -120,17 +120,17 @@ const REVIEWED: Record<ReviewAction, { kind: NotificationKind; en: string; ar: s
   confirm: {
     kind: 'conversation_reviewed',
     en: 'Your conversation has been reviewed by the doctor. The doctor has confirmed the information and guidance provided by NABD AI.',
-    ar: 'راجع الطبيب محادثتك. وقد أكّد الطبيب المعلومات والإرشادات التي قدّمها مساعد نبض الذكي.',
+    ar: 'راجع الطبيب محادثتك، وأكّد المعلومات والإرشادات التي قدّمها نبض AI.',
   },
   edit: {
     kind: 'conversation_reviewed',
     en: "Your conversation has been reviewed by the doctor. Please find the doctor's updated response below.",
-    ar: 'راجع الطبيب محادثتك. تجد رد الطبيب المحدَّث أدناه.',
+    ar: 'راجع الطبيب محادثتك. ستجد رد الطبيب المُحدَّث بالأسفل.',
   },
   'request-appointment': {
     kind: 'appointment_requested',
     en: 'After reviewing your conversation, the doctor recommends scheduling an appointment to evaluate your condition. Please proceed to the appointment booking section to select a suitable date and time.',
-    ar: 'بعد مراجعة محادثتك، يوصي الطبيب بتحديد موعد لتقييم حالتك. يُرجى الانتقال إلى قسم حجز المواعيد لاختيار التاريخ والوقت المناسبين.',
+    ar: 'بعد مراجعة محادثتك، يوصي الطبيب بحجز موعد لتقييم حالتك. انتقل إلى قسم حجز المواعيد لاختيار التاريخ والوقت المناسبين.',
   },
 };
 
@@ -146,7 +146,7 @@ type CaseParts = Pick<ReviewCase, 'kind' | 'conversationId' | 'specialtyKey' | '
 function newCase(db: Db, p: PatientRecord, parts: CaseParts): ReviewCase {
   const c: ReviewCase = {
     recommendations: [], warningSigns: [], ...parts,
-    id: id(), patientId: p.id, patientNameEn: p.nameEn, patientNameAr: p.nameAr, state: 'pending_doctor_review', createdAt: now(), sources: [], rowVersion: 1, audit: [],
+    id: id(), patientId: p.id, patientNameEn: p.nameEn, patientNameAr: p.nameAr, state: 'pending_doctor_review', createdAt: now(), sources: [], rowVersion: '1', audit: [],
   };
   db.cases.push(c);
   return c;
@@ -460,11 +460,11 @@ export const mockApi = {
     if (u.role === 'Doctor' && c.specialtyKey !== doctorOf(db).specialtyKey) throw new ApiError(404, 'Not found.');
     if (c.acknowledgedAt) return;
     c.acknowledgedAt = now();
-    c.rowVersion++;
+    c.rowVersion = String(Number(c.rowVersion) + 1);
     c.audit.push({ at: now(), actorId: u.id, action: 'acknowledge' });
   }),
   /** One of the three review actions. Only a doctor of the case's specialty may act. */
-  caseAction: (caseId: string, action: ReviewAction, rowVersion: number, text?: string): Promise<ReviewCase> => write((db) => {
+  caseAction: (caseId: string, action: ReviewAction, rowVersion: string, text?: string): Promise<ReviewCase> => write((db) => {
     const d = doctorOf(db);
     const i = db.cases.findIndex((c) => c.id === caseId && c.specialtyKey === d.specialtyKey);
     if (i < 0) throw new ApiError(404, 'Not found.');

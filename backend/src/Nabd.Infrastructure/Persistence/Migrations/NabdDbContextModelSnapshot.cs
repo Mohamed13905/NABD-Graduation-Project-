@@ -546,6 +546,12 @@ namespace Nabd.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ReviewedByDoctorId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("SummaryAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("SummaryRequestedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Symptoms")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");

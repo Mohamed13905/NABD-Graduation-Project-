@@ -19,9 +19,9 @@ describe('case review', () => {
   const at = '2026-01-01T10:00:00.000Z';
   const base = (extra: Partial<ReviewCase> = {}): ReviewCase => ({
     id: 'c', kind: 'Triage', patientId: 'p', patientNameEn: '', patientNameAr: '', specialtyKey: 'ent', state: 'pending_doctor_review', urgency: 'routine', createdAt: at,
-    summary: '', draft: 'AI draft', recommendations: [], warningSigns: [], sources: [], messages: [], attachments: [], rowVersion: 1, audit: [], ...extra,
+    summary: '', draft: 'AI draft', recommendations: [], warningSigns: [], sources: [], messages: [], attachments: [], rowVersion: '1', audit: [], ...extra,
   });
-  const opts = (extra = {}) => ({ doctorId: 'd1', rowVersion: 1, at, ...extra });
+  const opts = (extra = {}) => ({ doctorId: 'd1', rowVersion: '1', at, ...extra });
 
   it('keeps the AI response and the doctor’s text apart, and releases only the doctor’s', () => {
     const c = applyCaseAction(base(), 'edit', opts({ text: 'Edited' }));
@@ -45,8 +45,8 @@ describe('case review', () => {
   });
   it('acts only once, and never on an outdated copy', () => {
     const done = applyCaseAction(base(), 'confirm', opts());
-    expect(() => applyCaseAction(done, 'edit', opts({ rowVersion: 2, text: 'x' }))).toThrow('already been reviewed');
-    expect(() => applyCaseAction(base({ rowVersion: 2 }), 'confirm', opts())).toThrow('Another doctor has updated');
+    expect(() => applyCaseAction(done, 'edit', opts({ rowVersion: '2', text: 'x' }))).toThrow('already been reviewed');
+    expect(() => applyCaseAction(base({ rowVersion: '2' }), 'confirm', opts())).toThrow('Another doctor has updated');
   });
   it('cannot confirm an empty AI response', () => {
     expect(() => applyCaseAction(base({ draft: '' }), 'confirm', opts())).toThrow('no AI response');

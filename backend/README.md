@@ -2,7 +2,7 @@
 
 ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
-**Status:** the domain, database, sign-in, clinic management, access rules, booking, payment, the live queue, notifications, AI chat and emergency alerts are done. Doctor review comes next, in phase 5.2 of the [plan](../docs/PLAN.md).
+**Status:** the domain, database, sign-in, clinic management, access rules, booking, payment, the live queue, notifications, AI chat, emergency alerts and the doctor's AI Review are done. Real sign-in in the frontend comes next, in phase 5.3 of the [plan](../docs/PLAN.md).
 
 | Project | Contents |
 |---|---|
@@ -54,6 +54,8 @@ dotnet user-secrets set "N8n:BaseUrl" "https://<your name>.app.n8n.cloud" --proj
 dotnet user-secrets set "N8n:WebhookSecret" "<the same secret as in n8n>" --project src/Nabd.WebApi
 ```
 
+**AI Review summaries.** When a conversation ends, a background job asks n8n's `end-conversation` webhook for the summary, up to three times, two minutes apart. Doctors can decide without it. n8n may also post the summary to `/api/webhooks/n8n/case-summary` with the same secret and an `Idempotency-Key` header.
+
 **After pulling a new version,** update the database:
 
 ```
@@ -88,6 +90,8 @@ The database and API tests create temporary `NabdTest_…` databases on `.\SQLEX
 - **A patient message is never lost.** It is saved before the AI is asked. Each message gets at most one answer, also when it is sent twice.
 - **An AI answer is checked again here.** An answer that uses another specialty's documents, or an assessment without a source, is discarded.
 - **Uploads are checked by content.** The first bytes must match the file type. Files are only sent as downloads, after an access check.
+- **Doctors decide once.** Each action sends the `rowVersion` the doctor read, so a second doctor acting on old data is refused. An edit must change the AI response, and the AI's original text is kept apart from the doctor's.
+- **The patient hears about every decision.** The decision and the patient's notification are saved together, and only the doctor's text is released after an edit.
 - **Live updates carry ids only.** The server works out who may receive each one, and browsers then read the data through the API.
 
 Save related changes in one `SaveChangesAsync`. Domain events are sent after the save and are only for live updates and alerts.

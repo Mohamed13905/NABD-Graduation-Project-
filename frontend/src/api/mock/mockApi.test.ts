@@ -77,10 +77,10 @@ describe('triage and review gate', () => {
     expect(JSON.stringify(waiting)).not.toContain('Demo draft');
 
     await as('hala');
-    await expect(api.caseAction(id, 'edit', 1, ' ')).rejects.toThrow('Change the response');
+    await expect(api.caseAction(id, 'edit', '1', ' ')).rejects.toThrow('Change the response');
     const draft = (await api.reviewCases()).find((x) => x.id === id)!.draft;
-    await expect(api.caseAction(id, 'edit', 1, draft)).rejects.toThrow('Change the response');
-    const edited = await api.caseAction(id, 'edit', 1, 'Use a gentle cream.');
+    await expect(api.caseAction(id, 'edit', '1', draft)).rejects.toThrow('Change the response');
+    const edited = await api.caseAction(id, 'edit', '1', 'Use a gentle cream.');
     expect(edited).toMatchObject({ state: 'edited', draft, editedResponse: 'Use a gentle cream.' });
     await expect(api.caseAction(id, 'confirm', edited.rowVersion)).rejects.toThrow('already been reviewed');
     await as('patient');
@@ -114,9 +114,9 @@ describe('triage and review gate', () => {
     const { id } = await api.submitConversation(c.id, 'en');
     await as('youssef');
     expect((await api.reviewCases()).some((x) => x.id === id)).toBe(false);
-    await expect(api.caseAction(id, 'confirm', 1)).rejects.toThrow('Not found');
+    await expect(api.caseAction(id, 'confirm', '1')).rejects.toThrow('Not found');
     await as('hala');
-    await api.caseAction(id, 'confirm', 1);
+    await api.caseAction(id, 'confirm', '1');
     expect(await api.notifications()).toEqual([]);
     await newPatient('other@nabd.test');
     expect(await api.notifications()).toEqual([]);
@@ -129,8 +129,8 @@ describe('triage and review gate', () => {
     await api.sendMessage(c.id, 'itchy rash', 'en');
     const { id } = await api.submitConversation(c.id, 'en');
     await as('hala');
-    await expect(api.caseAction(id, 'request-appointment', 1, '')).rejects.toThrow('reason');
-    const asked = await api.caseAction(id, 'request-appointment', 1, 'Needs an examination');
+    await expect(api.caseAction(id, 'request-appointment', '1', '')).rejects.toThrow('reason');
+    const asked = await api.caseAction(id, 'request-appointment', '1', 'Needs an examination');
     expect(asked).toMatchObject({ state: 'appointment_required', decision: { action: 'request-appointment', reason: 'Needs an examination' } });
     await as('patient');
     expect((await api.notifications())[0]).toMatchObject({ kind: 'appointment_requested', conversationId: c.id });

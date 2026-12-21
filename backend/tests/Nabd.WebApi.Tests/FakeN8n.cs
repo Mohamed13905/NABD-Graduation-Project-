@@ -11,7 +11,12 @@ internal sealed class FakeN8n : HttpMessageHandler
     public const string Secret = "n8n-test-secret";
 
     private readonly ConcurrentDictionary<Guid, Func<JsonElement, Task<HttpResponseMessage>>> _answers = new();
+    private readonly ConcurrentDictionary<Guid, object> _summaries = new();
     public ConcurrentQueue<JsonElement> Requests { get; } = new();
+    public ConcurrentQueue<JsonElement> SummaryRequests { get; } = new();
+
+    /// <summary>The review item n8n sends when this conversation ends. Without one, n8n answers 503.</summary>
+    public void Summarise(Guid conversation, object reviewItem) => _summaries[conversation] = reviewItem;
 
     public void Answer(Guid conversation, Func<JsonElement, Task<HttpResponseMessage>> answer) => _answers[conversation] = answer;
     public void Answer(Guid conversation, HttpStatusCode status) => Answer(conversation, _ => Task.FromResult(new HttpResponseMessage(status)));
@@ -37,9 +42,17 @@ internal sealed class FakeN8n : HttpMessageHandler
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Assert.Equal("https://n8n.example.com/webhook/nabd/chat", request.RequestUri!.ToString());
         Assert.Equal(Secret, request.Headers.GetValues("X-NABD-Webhook-Secret").Single());
         var body = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        if (request.RequestUri!.ToString() == "https://n8n.example.com/webhook/nabd/end-conversation")
+        {
+            SummaryRequests.Enqueue(body);
+            return _summaries.TryGetValue(body.GetProperty("conversationId").GetGuid(), out var item)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(item) }
+                : new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        }
+
+        Assert.Equal("https://n8n.example.com/webhook/nabd/chat", request.RequestUri!.ToString());
         Requests.Enqueue(body);
         return _answers.TryGetValue(body.GetProperty("conversationId").GetGuid(), out var answer) ? await answer(body) : Reply(body, "question", "Since when?");
     }

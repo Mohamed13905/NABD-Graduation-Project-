@@ -9,6 +9,7 @@ export interface NotificationService {
 }
 
 export const notificationService: NotificationService = {
-  list: () => (usesServer() ? request<AppNotification[]>('/notifications') : api.notifications()),
+  // The server also sends the unread count, which the bell works out itself.
+  list: async () => (usesServer() ? (await request<{ items: AppNotification[] }>('/notifications')).items : api.notifications()),
   markRead: (id) => (usesServer() ? request<void>(`/notifications/${id}/read`, { method: 'POST' }) : api.markNotificationRead(id)),
 };

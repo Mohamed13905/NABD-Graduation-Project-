@@ -218,7 +218,8 @@ function CaseView({ c }: { c: ReviewCase }) {
       )}
       <Section title={t('AI summary')}><p className="prewrap tw-text-sm" dir="auto">{c.summary || '—'}</p></Section>
       {c.labs && <Labs c={c} />}
-      <Section title={t('AI preliminary assessment (original AI response)')}>
+      {c.assessment && <Section title={t('AI preliminary assessment')}><p className="prewrap tw-text-sm" dir="auto">{c.assessment}</p></Section>}
+      <Section title={c.assessment ? t('Original AI response (for the patient)') : t('AI preliminary assessment (original AI response)')}>
         <p className="prewrap tw-text-sm" dir="auto">{c.draft || t('No draft was written for this case.')}</p>
         {c.sources.length > 0 && <ul className="tw-mt-2 tw-space-y-1 tw-border-t tw-pt-2 tw-text-xs tw-text-slate-500">{c.sources.map((s, i) => <li key={i} dir="auto">{s.fileName}: {s.excerpt}</li>)}</ul>}
       </Section>

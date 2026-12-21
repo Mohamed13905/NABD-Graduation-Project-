@@ -188,4 +188,28 @@ public class ConversationTests
         Assert.False(chat.AddAiReply("Probably flu", MessageKind.Assessment, [], Now).Value.IsVisibleToPatient);
         Assert.Equal(3, chat.Messages.Count);
     }
+
+    [Fact]
+    public void Edit_must_change_the_ai_response()
+    {
+        var chat = Pending(_specialty);
+        Fails(chat.EditAiResponse(Doctor(_specialty), " Rest and drink water. ", Now), "review.unchanged");
+        Fails(chat.EditAiResponse(Doctor(_specialty), new string('x', 4001), Now), "review.response");
+        Assert.Equal(ConversationStatus.PendingDoctorReview, chat.Status);
+    }
+
+    [Fact]
+    public void Summary_is_asked_for_a_few_times_with_a_pause()
+    {
+        var chat = Chat(_specialty);
+        Assert.False(chat.TryStartAiSummary(Now));
+        Assert.True(chat.End(Now).IsSuccess);
+        Assert.True(chat.TryStartAiSummary(Now));
+        Assert.False(chat.TryStartAiSummary(Now.AddMinutes(1)));
+        Assert.True(chat.TryStartAiSummary(Now.AddMinutes(2)));
+        Assert.True(chat.TryStartAiSummary(Now.AddMinutes(4)));
+        Assert.False(chat.TryStartAiSummary(Now.AddHours(1)));
+        Assert.True(chat.AttachAiSummary(Summary, Urgency.Routine, []).IsSuccess);
+        Assert.False(Pending(_specialty).TryStartAiSummary(Now));
+    }
 }

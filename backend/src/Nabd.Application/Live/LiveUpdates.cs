@@ -42,6 +42,7 @@ public sealed class LiveUpdateHandlers(INabdDb db, ITenantContext tenant, ILiveU
     INotificationHandler<DomainEventNotification<PaymentFailed>>,
     INotificationHandler<DomainEventNotification<NotificationCreated>>,
     INotificationHandler<DomainEventNotification<ConversationStatusChanged>>,
+    INotificationHandler<DomainEventNotification<ConversationEnded>>,
     INotificationHandler<DomainEventNotification<EmergencyRaised>>,
     INotificationHandler<DomainEventNotification<EmergencyAcknowledged>>
 {
@@ -70,7 +71,15 @@ public sealed class LiveUpdateHandlers(INabdDb db, ITenantContext tenant, ILiveU
     {
         var patient = await db.Patients.Where(p => p.Id == n.Event.PatientId).Select(p => p.UserId).SingleAsync();
         await live.SendAsync(LiveChannel.Conversations, [patient], "ConversationStatusChanged", new ConversationUpdate(n.Event.ConversationId, n.Event.Status));
+        // After a decision or a booking, the doctors' AI Review list shows the new status. A new item is announced by ReviewCreated.
+        if (n.Event.Status > ConversationStatus.PendingDoctorReview)
+            await live.SendAsync(LiveChannel.Conversations, await db.DoctorUsers(n.Event.SpecialtyId).ToListAsync(), "ReviewUpdated", new ConversationUpdate(n.Event.ConversationId, n.Event.Status));
     });
+
+    /// <summary>A new AI Review item, for the doctors of its specialty only.</summary>
+    public Task Handle(DomainEventNotification<ConversationEnded> n, CancellationToken ct) => TryAsync(async () =>
+        await live.SendAsync(LiveChannel.Conversations, await db.DoctorUsers(n.Event.SpecialtyId).ToListAsync(), "ReviewCreated",
+            new ConversationUpdate(n.Event.ConversationId, ConversationStatus.PendingDoctorReview)));
 
     public Task Handle(DomainEventNotification<EmergencyRaised> n, CancellationToken ct) => EmergencyAsync("EmergencyRaised", n.Event.ConversationId, n.Event.SpecialtyId);
     public Task Handle(DomainEventNotification<EmergencyAcknowledged> n, CancellationToken ct) => EmergencyAsync("EmergencyAcknowledged", n.Event.ConversationId, n.Event.SpecialtyId);

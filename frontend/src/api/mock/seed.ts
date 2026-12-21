@@ -118,7 +118,7 @@ export function createSeed(now: Date): Db {
 
   const review = (c: Partial<ReviewCase> & Pick<ReviewCase, 'id' | 'specialtyKey' | 'summary' | 'draft'>, p: PatientRecord): ReviewCase => ({
     kind: 'Triage', patientId: p.id, patientNameEn: p.nameEn, patientNameAr: p.nameAr, state: 'pending_doctor_review', urgency: 'routine', createdAt: minutesAgo(90),
-    recommendations: [], warningSigns: [], sources: [], messages: [], attachments: [], rowVersion: 1, audit: [], ...c,
+    recommendations: [], warningSigns: [], sources: [], messages: [], attachments: [], rowVersion: '1', audit: [], ...c,
   });
   const said = (id: string, text: string, mins: number) => ({ id, role: 'patient' as const, kind: 'message' as const, text, at: minutesAgo(mins) });
 

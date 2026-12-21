@@ -154,7 +154,7 @@ it('notifies only the patient and shows the doctor’s edited response', async (
   await api.submitConversation(c.id, 'en');
   const { id } = (await api.myCases()).find((x) => x.conversationId === c.id)!;
   await api.login('hala@nabd.test', DEMO_PASSWORD);
-  await api.caseAction(id, 'edit', 1, 'Apply a gentle cream twice a day.');
+  await api.caseAction(id, 'edit', '1', 'Apply a gentle cream twice a day.');
   const user = await open('/', 'patient');
   await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
   await user.click(await screen.findByText("Your conversation has been reviewed by the doctor. Please find the doctor's updated response below."));
@@ -171,7 +171,7 @@ it('links a booking to the doctor’s appointment request', async () => {
   await api.submitConversation(c.id, 'en');
   const { id } = (await api.myCases()).find((x) => x.conversationId === c.id)!;
   await api.login('hala@nabd.test', DEMO_PASSWORD);
-  await api.caseAction(id, 'request-appointment', 1, 'Exam needed');
+  await api.caseAction(id, 'request-appointment', '1', 'Exam needed');
   const user = await open(`/triage?c=${c.id}`, 'patient');
   expect(await screen.findByText(/the doctor recommends scheduling an appointment/)).toBeInTheDocument();
   expect(screen.queryByText('Exam needed')).toBeNull();

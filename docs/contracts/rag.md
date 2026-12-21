@@ -140,7 +140,7 @@ n8n cannot know which doctor may review which case. **The backend must check tha
 
 ## Callbacks to the backend
 
-Callbacks carry the secret and an `Idempotency-Key` header, and are tried three times. Apply each event once. The backend endpoints arrive in phase 5.2.
+Callbacks carry the secret and an `Idempotency-Key` header, and are tried three times. Apply each event once. The backend takes the review item at `POST /api/webhooks/n8n/case-summary`, and otherwise asks `end-conversation` without `callbackUrl` and waits.
 
 ## Error codes
 

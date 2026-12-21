@@ -95,21 +95,21 @@ Doctors have exactly three review actions: confirm, edit and request appointment
 
 Patient endpoints never contain an AI assessment, the AI summary or the original AI response of an edited case. `responseForPatient` is empty until a doctor decides. Doctor actions send `rowVersion`; a stale one returns 409.
 
-### AI review (phase 5.2)
+### AI review
 
-The frontend's `doctorReviewService` expects this shape from `GET /reviews` and `GET /reviews/{conversationId}`, and from each action:
+`GET /reviews` (optional `?status=`), `GET /reviews/{conversationId}` and each action answer with this shape. The list leaves `messages` empty:
 
 | Field | Meaning |
 |---|---|
-| `conversationId`, `patientId`, `patientNameEn`, `patientNameAr`, `specialtyKey`, `createdAt` | Who, which conversation, which specialty, when |
+| `conversationId`, `patientId`, `patientNameEn`, `patientNameAr`, `specialtyKey`, `specialtyNameEn`, `specialtyNameAr`, `endedAt` | Who, which conversation, which specialty, when |
 | `status` | `pending_doctor_review`, `confirmed`, `edited`, `appointment_required`, `appointment_pending` or `appointment_confirmed` |
-| `urgency` | `routine`, `urgent` or `emergency` |
-| `summary`, `assessment`, `recommendations[]`, `warningSigns[]` | The AI's output. `assessment` is the original AI response and never changes |
+| `urgency`, `isEmergency` | `routine`, `urgent` or `emergency` |
+| `hasAiSummary`, `summary`, `assessment`, `aiResponse`, `symptoms[]`, `medicalHistory[]`, `answers[]`, `measurements[]`, `recommendations[]`, `warningSigns[]` | The AI's output. `aiResponse` is the original AI response for the patient and never changes |
 | `editedResponse` | The doctor's text, only when `edited` |
-| `decision` | { `action`: `confirm`, `edit` or `request_appointment`, `doctorId`, `at`, `reason` } |
-| `appointmentId`, `acknowledgedAt`, `rowVersion`, `messages[]` (as in `/conversations`), `sources[]` | |
+| `decision` | { `action`: `confirm_ai_response`, `edit_ai_response` or `request_patient_appointment`, `doctorId`, `at`, `reason` } |
+| `appointmentId`, `acknowledgedAt`, `rowVersion` (text), `messages[]` (as in `/conversations`, plus AI assessments), `sources[]` { fileName, excerpt } | |
 
-Action bodies: `confirm` { rowVersion }, `edit` { rowVersion, response }, `request-appointment` { rowVersion, reason }. `edit` is refused when `response` is empty or equals `assessment`; `request-appointment` when `reason` is empty; any action when the status is not `pending_doctor_review` (409), or `rowVersion` is old (409). A doctor sees and acts only on their own specialty (404 otherwise).
+Action bodies: `confirm` { rowVersion }, `edit` { rowVersion, response }, `request-appointment` { rowVersion, reason }. `edit` is refused when `response` is empty (`review.response`) or equals `aiResponse` (`review.unchanged`); `request-appointment` when `reason` is empty (`review.reason`); any action when the status is not `pending_doctor_review` (409 `review.not_pending`) or `rowVersion` is old (409 `review.stale`). Only doctors may call these, and each sees and acts only on their own specialties (404 `review.not_found` otherwise).
 
 Each action sends one notification to that conversation's patient, with `conversationId` set:
 
@@ -127,7 +127,7 @@ Each action sends one notification to that conversation's patient, with `convers
 |---|---|
 | `/hubs/queue` | `QueueUpdated` { doctorId, branchId, day } |
 | `/hubs/notifications` | `NotificationCreated` { notificationId }, `AppointmentUpdated` { appointmentId, status }, `PaymentUpdated` { paymentId, appointmentId, status } |
-| `/hubs/conversations` | Patient: `ConversationStatusChanged` { conversationId, status }. Staff: `EmergencyRaised`, `EmergencyAcknowledged` { conversationId }. In phase 5.2: `ReviewCreated`, `ReviewUpdated` { conversationId, status } |
+| `/hubs/conversations` | Patient: `ConversationStatusChanged` { conversationId, status }. Staff: `EmergencyRaised`, `EmergencyAcknowledged` { conversationId }. Doctors of the specialty: `ReviewCreated`, `ReviewUpdated` { conversationId, status } |
 | `/hubs/chat` | Later: `MessageReceived` |
 
 Pass the access token with the client's `accessTokenFactory`. The connection closes when that token expires, so refresh and connect again. Messages carry ids and statuses only: read the data through the API after each one, and after every reconnect.

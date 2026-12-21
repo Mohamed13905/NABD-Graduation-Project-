@@ -25,6 +25,13 @@ public sealed class ConversationReview : TenantEntity
     /// <summary>Empty means any doctor in the specialty may review it.</summary>
     public Guid? AssignedDoctorId { get; private set; }
 
+    public const int MaxSummaryAttempts = 3;
+    public static readonly TimeSpan SummaryRetryAfter = TimeSpan.FromMinutes(2);
+
+    /// <summary>How often the AI was asked for a summary. Doctors can decide without one.</summary>
+    public int SummaryAttempts { get; private set; }
+    public DateTime? SummaryRequestedAt { get; private set; }
+
     /// <summary>False while the summary is on its way, or when the AI failed. Doctors can still use the transcript.</summary>
     public bool HasAiSummary => Overview is not null;
     public string? Overview { get; private set; }
@@ -53,6 +60,8 @@ public sealed class ConversationReview : TenantEntity
     };
 
     internal void AssignTo(Guid doctorId) => AssignedDoctorId = doctorId;
+
+    internal void MarkSummaryRequested(DateTime now) => (SummaryAttempts, SummaryRequestedAt) = (SummaryAttempts + 1, now);
 
     internal void SetSummary(AiSummary s)
     {

@@ -1,5 +1,5 @@
 import { api } from '../api';
-import { ApiError, type CaseState, type ReviewCase, type ReviewDecision, type Urgency } from '../api/types';
+import { ApiError, type CaseState, type ReviewAction, type ReviewCase, type Urgency } from '../api/types';
 import { fromServerMessages, type ServerMessage } from './aiChatService';
 import { request, usesServer } from './http';
 
@@ -8,11 +8,11 @@ export interface DoctorReviewService {
   list(): Promise<ReviewCase[]>;
   get(id: string): Promise<ReviewCase>;
   /** Keeps the AI response as it is and releases it. Status becomes `confirmed`. */
-  confirm(id: string, rowVersion: number): Promise<ReviewCase>;
+  confirm(id: string, rowVersion: string): Promise<ReviewCase>;
   /** Releases only the doctor's text. The AI response stays unchanged for reference. Status becomes `edited`. */
-  edit(id: string, rowVersion: number, response: string): Promise<ReviewCase>;
+  edit(id: string, rowVersion: string, response: string): Promise<ReviewCase>;
   /** Records the reason and asks the patient to book. Status becomes `appointment_required`. */
-  requestAppointment(id: string, rowVersion: number, reason: string): Promise<ReviewCase>;
+  requestAppointment(id: string, rowVersion: string, reason: string): Promise<ReviewCase>;
 }
 
 export const mockReviews: DoctorReviewService = {
@@ -29,6 +29,13 @@ export const mockReviews: DoctorReviewService = {
 
 // ---- The backend: GET /reviews and the three actions, keyed by conversation. See docs/contracts/api.md ----
 
+/** The server's names for the three decisions. */
+const ACTIONS: Record<string, ReviewAction> = {
+  confirm_ai_response: 'confirm',
+  edit_ai_response: 'edit',
+  request_patient_appointment: 'request-appointment',
+};
+
 export interface ServerReview {
   conversationId: string;
   patientId: string;
@@ -37,27 +44,31 @@ export interface ServerReview {
   specialtyKey: string;
   status: CaseState;
   urgency: Urgency;
-  createdAt: string;
-  summary: string;
-  assessment: string;
+  isEmergency: boolean;
+  endedAt: string;
+  hasAiSummary: boolean;
+  summary?: string | null;
+  assessment?: string | null;
+  aiResponse?: string | null;
   recommendations: string[];
   warningSigns: string[];
   editedResponse?: string | null;
-  decision?: (Omit<ReviewDecision, 'action'> & { action: 'confirm' | 'edit' | 'request_appointment' }) | null;
+  decision?: { action: string; doctorId: string; at: string; reason?: string | null } | null;
   appointmentId?: string | null;
   acknowledgedAt?: string | null;
-  rowVersion: number;
+  rowVersion: string;
   messages: ServerMessage[];
-  sources?: { specialty: string; fileName: string; excerpt: string }[];
+  sources?: { fileName: string; excerpt: string }[];
 }
 
 export const fromServerReview = (r: ServerReview): ReviewCase => ({
   id: r.conversationId, kind: 'Triage', conversationId: r.conversationId, patientId: r.patientId, patientNameEn: r.patientNameEn, patientNameAr: r.patientNameAr,
-  specialtyKey: r.specialtyKey, state: r.status, urgency: r.urgency, createdAt: r.createdAt, summary: r.summary, draft: r.assessment,
+  specialtyKey: r.specialtyKey, state: r.status, urgency: r.urgency, createdAt: r.endedAt, summary: r.summary ?? '',
+  assessment: r.assessment ?? undefined, draft: r.aiResponse ?? '',
   recommendations: r.recommendations, warningSigns: r.warningSigns, editedResponse: r.editedResponse ?? undefined,
-  decision: r.decision ? { ...r.decision, action: r.decision.action === 'request_appointment' ? 'request-appointment' : r.decision.action } : undefined,
+  decision: r.decision && ACTIONS[r.decision.action] ? { action: ACTIONS[r.decision.action], doctorId: r.decision.doctorId, at: r.decision.at, reason: r.decision.reason ?? undefined } : undefined,
   appointmentId: r.appointmentId ?? undefined, acknowledgedAt: r.acknowledgedAt ?? undefined, rowVersion: r.rowVersion,
-  messages: fromServerMessages(r.messages), sources: r.sources ?? [], attachments: [], audit: [],
+  messages: fromServerMessages(r.messages), sources: (r.sources ?? []).map((s) => ({ specialty: r.specialtyKey, ...s })), attachments: [], audit: [],
 });
 
 const act = async (id: string, action: string, body: object) =>

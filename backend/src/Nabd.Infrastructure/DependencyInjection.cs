@@ -68,6 +68,9 @@ public static class DependencyInjection
             })
             // A redirect would send the secret and the patient's message to another address.
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        services.AddSingleton<AiSummaries>();
+        services.AddHostedService(s => s.GetRequiredService<AiSummaries>());
+        services.AddScoped<ConversationClinics>();
         services.AddOptions<EmergencySettings>().Bind(configuration.GetSection("Emergency")).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<EmergencyEscalation>();
         services.AddHostedService(s => s.GetRequiredService<EmergencyEscalation>());

@@ -189,7 +189,9 @@ export interface ReviewCase {
   createdAt: string;
   /** AI-generated summary for the doctor. */
   summary: string;
-  /** AI preliminary assessment: the original AI response. Never changed, and never sent once edited. */
+  /** The AI's preliminary assessment, for the doctor. The demo data has none and shows the draft instead. */
+  assessment?: string;
+  /** The original AI response for the patient. Never changed, and never sent once edited. */
   draft: string;
   /** AI recommendations, shown to the doctor only. */
   recommendations: string[];
@@ -204,7 +206,8 @@ export interface ReviewCase {
   /** Booking made from an appointment request. */
   appointmentId?: string;
   acknowledgedAt?: string;
-  rowVersion: number;
+  /** Sent back with each action. A changed value means another doctor acted first. */
+  rowVersion: string;
   audit: AuditEntry[];
 }
 

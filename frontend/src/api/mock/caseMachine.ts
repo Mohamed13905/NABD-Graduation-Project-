@@ -10,7 +10,7 @@ const NEXT: Record<ReviewAction, CaseState> = {
 export function applyCaseAction(
   c: ReviewCase,
   action: ReviewAction,
-  opts: { doctorId: string; rowVersion: number; text?: string; at: string },
+  opts: { doctorId: string; rowVersion: string; text?: string; at: string },
 ): ReviewCase {
   if (c.rowVersion !== opts.rowVersion) throw new ApiError(409, 'Another doctor has updated this case. Reload and try again.');
   if (c.state !== 'pending_doctor_review') throw new ApiError(409, 'This case has already been reviewed.');
@@ -23,7 +23,7 @@ export function applyCaseAction(
     state: NEXT[action],
     editedResponse: action === 'edit' ? text : undefined,
     decision: { action, doctorId: opts.doctorId, at: opts.at, reason: action === 'request-appointment' ? text : undefined },
-    rowVersion: c.rowVersion + 1,
+    rowVersion: String(Number(c.rowVersion) + 1),
     audit: [...c.audit, { at: opts.at, actorId: opts.doctorId, action }],
   };
 }

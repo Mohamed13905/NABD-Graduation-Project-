@@ -62,6 +62,34 @@ public sealed class N8nAssistant(HttpClient http, IOptions<N8nSettings> options,
             [.. (answer.Sources ?? []).Select(s => new AiSource(s.SpecialtyId, s.FileName ?? "", s.Excerpt ?? ""))]);
     }
 
+    /// <summary>Asks for the review item and waits for it, without a callback address, so n8n never has to reach this server.</summary>
+    public async Task<Result<AiSummaryReply>> SummariseAsync(AiSummaryRequest r, CancellationToken ct)
+    {
+        if (!options.Value.IsConfigured) return Unavailable;
+        var answer = await PostAsync<CaseSummary>("/webhook/nabd/end-conversation", new
+        {
+            r.ConversationId, r.PatientId, r.SpecialtyId, r.SpecialtyName, r.Language,
+            Transcript = r.Transcript.Select(t => new { t.Role, t.Text, t.At }),
+        }, ct);
+        if (answer is null) return Unavailable;
+        if (answer.ConversationId != r.ConversationId || answer.SpecialtyId != r.SpecialtyId)
+        {
+            logger.LogError("n8n's summary for conversation {Id} does not follow the contract.", r.ConversationId);
+            return Unavailable;
+        }
+
+        return ToReply(answer) is { } reply ? reply : Unavailable;
+    }
+
+    /// <summary>Turns n8n's review item into a summary. Nothing when the AI could not write one.</summary>
+    public static AiSummaryReply? ToReply(CaseSummary s) =>
+        s.HasAiSummary && !string.IsNullOrWhiteSpace(s.Overview) && Urgencies.TryGetValue(s.Urgency ?? "routine", out var urgency)
+            ? new AiSummaryReply(
+                new AiSummary(s.Overview, s.PreliminaryAssessment ?? "", s.ResponseForPatient ?? "", s.Symptoms ?? [], s.MedicalHistory ?? [], s.Answers ?? [],
+                    s.Measurements ?? [], s.Recommendations ?? [], s.WarningSigns ?? []),
+                urgency, [.. (s.Sources ?? []).Select(x => new AiSource(x.SpecialtyId, x.FileName ?? "", x.Excerpt ?? ""))])
+            : null;
+
     private async Task<T?> PostAsync<T>(string path, object body, CancellationToken ct) where T : class
     {
         try
@@ -82,5 +110,11 @@ public sealed class N8nAssistant(HttpClient http, IOptions<N8nSettings> options,
     }
 
     private sealed record ChatAnswer(Guid ConversationId, Guid SpecialtyId, string? Kind, string? Urgency, string? Reply, string[]? WarningSigns, Source[]? Sources);
-    private sealed record Source(Guid SpecialtyId, string? FileName, string? Excerpt);
+    public sealed record Source(Guid SpecialtyId, string? FileName, string? Excerpt);
+
+    /// <summary>The review item from end-conversation, answered directly or posted back to the callback address.</summary>
+    public sealed record CaseSummary(
+        Guid ConversationId, Guid SpecialtyId, bool HasAiSummary, string? Overview, string? PreliminaryAssessment, string? ResponseForPatient,
+        string[]? Symptoms, string[]? MedicalHistory, string[]? Answers, string[]? Measurements, string[]? Recommendations, string[]? WarningSigns,
+        string? Urgency, Source[]? Sources);
 }
