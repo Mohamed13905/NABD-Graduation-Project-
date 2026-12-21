@@ -2,7 +2,7 @@
 
 ASP.NET Core 8 Web API. Clean Architecture, CQRS, EF Core and SQL Server.
 
-**Status:** every part of the [plan](../docs/PLAN.md) is built, up to hardening and demo data: sign-in, clinic management, booking and payment, the live queue, AI chat with emergency alerts and the doctor's AI Review, records, messages, articles, physical therapy and the admin area. Only the final check is left.
+**Status:** every part of the [plan](../docs/PLAN.md) is built, up to hardening and demo data: sign-in, clinic management, booking and payment, the live queue, AI chat with emergency alerts and the doctor's AI Review, records, messages, articles, physical therapy and the admin area. The [final check](../docs/FINAL-CHECK.md) is done.
 
 | Project | Contents |
 |---|---|

@@ -5,6 +5,8 @@ import { useLang } from '../../i18n';
 import { bookingService } from '../../services/bookingService';
 
 const useDates = (doctorId: string, branchId?: string) => useQuery({ queryKey: ['dates', doctorId, branchId], queryFn: () => bookingService.dates(doctorId, branchId) });
+/** Days shown at first, and added by each "More days", so the times stay near the top. */
+const PAGE = 14;
 const useSlots = (doctorId: string, date: string, branchId?: string) =>
   useQuery({ queryKey: ['slots', doctorId, branchId, date], queryFn: () => bookingService.slots(doctorId, date, branchId), enabled: !!date });
 
@@ -12,6 +14,7 @@ const useSlots = (doctorId: string, date: string, branchId?: string) =>
 export function SlotPicker({ doctorId, branchId, value, onChange }: { doctorId: string; branchId?: string; value: string | null; onChange: (startsAt: string | null) => void }) {
   const { t, day, time } = useLang();
   const [date, setDate] = useState('');
+  const [shown, setShown] = useState(PAGE);
   const dates = useDates(doctorId, branchId);
   const slots = useSlots(doctorId, date, branchId);
   return (
@@ -19,7 +22,8 @@ export function SlotPicker({ doctorId, branchId, value, onChange }: { doctorId: 
       {(days) => (
         <>
           <div className="tw-flex tw-flex-wrap tw-gap-2" role="group" aria-label={t('Day')}>
-            {days.map((d) => <button key={d} type="button" aria-pressed={d === date} onClick={() => { setDate(d); onChange(null); }} className={`tw-rounded-lg tw-border tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium ${d === date ? 'tw-border-brand tw-bg-brand-soft' : ''}`}>{day(d)}</button>)}
+            {days.slice(0, shown).map((d) => <button key={d} type="button" aria-pressed={d === date} onClick={() => { setDate(d); onChange(null); }} className={`tw-rounded-lg tw-border tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium ${d === date ? 'tw-border-brand tw-bg-brand-soft' : ''}`}>{day(d)}</button>)}
+            {days.length > shown && <button type="button" onClick={() => setShown(shown + PAGE)} className="tw-rounded-lg tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium tw-text-brand">{t('More days')}</button>}
           </div>
           {date && (
             <Load q={slots}>

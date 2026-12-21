@@ -99,6 +99,7 @@ export const ar: Record<string, string> = {
   'Confirmed by doctor': 'أكده الطبيب',
   'Contact us': 'اتصل بنا',
   'Continue to payment': 'المتابعة للدفع',
+  'More days': 'أيام أخرى',
   'Continue with Google': 'المتابعة باستخدام Google',
   'Coverage': 'التغطية',
   'Create Account': 'إنشاء حساب',

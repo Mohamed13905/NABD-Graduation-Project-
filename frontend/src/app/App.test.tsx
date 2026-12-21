@@ -2,14 +2,16 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api';
 import { DEMO_PASSWORD } from '../api/mock/seed';
+import { addDays, localDate } from '../api/mock/slots';
 import { resetStore } from '../api/mock/store';
 import { clock } from '../components/duration';
 import { telHref, whatsappHref } from '../features/auth/validation';
 import { ageOf } from '../features/records/age';
 import i18n from '../i18n';
+import { bookingService } from '../services/bookingService';
 import { App } from './App';
 import { PrefsProvider } from './prefs';
 
@@ -78,6 +80,27 @@ it('books and pays', async () => {
   await user.click(await screen.findByRole('button', { name: 'Simulate successful payment' }));
   expect(await screen.findByText('Booking confirmed')).toBeInTheDocument();
   expect((await api.myAppointments()).some((a) => a.doctorId === 'd2' && a.status === 'Confirmed')).toBe(true);
+});
+
+it('shows two weeks of days at a time, so the times stay in view', async () => {
+  const days = Array.from({ length: 20 }, (_, i) => localDate(addDays(new Date(), i)));
+  const dates = vi.spyOn(bookingService, 'dates').mockResolvedValue(days);
+  try {
+    const user = await open('/book?doctor=d2', 'patient');
+    await user.click(await screen.findByRole('button', { name: /Maadi Branch/ }));
+    const group = await screen.findByRole('group', { name: 'Day' });
+    expect(within(group).getAllByRole('button', { pressed: false })).toHaveLength(14);
+    await user.click(within(group).getByRole('button', { name: 'More days' }));
+    expect(within(group).getAllByRole('button', { pressed: false })).toHaveLength(20);
+    expect(within(group).queryByRole('button', { name: 'More days' })).not.toBeInTheDocument();
+  } finally {
+    dates.mockRestore();
+  }
+});
+
+it('lists the coming weeks of appointments for the admin', async () => {
+  await open('/admin/appointments', 'admin');
+  expect(await screen.findByLabelText('To')).toHaveValue(localDate(addDays(new Date(), 30)));
 });
 
 it('stops the chat on a red flag and offers a call', async () => {

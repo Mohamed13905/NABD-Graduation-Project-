@@ -19,8 +19,9 @@ const Section = ({ name, children }: { name: string; children: ReactNode }) => <
 export function AdminArea() {
   const { t } = useLang();
   const cases = useEmergencies();
-  // One date range is shared by every report.
+  // One date range is shared by every report. The appointments list has its own, which also shows the coming weeks.
   const [range, setRange] = useState<Range>(() => ({ from: localDate(addDays(new Date(), -29)), to: localDate(new Date()) }));
+  const [visits, setVisits] = useState<Range>(() => ({ from: localDate(addDays(new Date(), -29)), to: localDate(addDays(new Date(), 30)) }));
   const names = {
     appointments: t('Appointments'), payments: t('Collected Payments'), noshow: t('No-Show Rate'), doctors: t('Doctors Management'),
     clinic: t('Clinic Management'), powerbi: t('Advanced Analytics'), analytics: t('Analytics'), emergencies: t('Emergencies'),
@@ -32,7 +33,7 @@ export function AdminArea() {
     <SideLayout label={t('Clinic Admin')} links={links}>
       <EmergencyAlerts />
       <Routes>
-        <Route path="appointments" element={<Section name={names.appointments}>{dates}<AdminAppointments range={range} /></Section>} />
+        <Route path="appointments" element={<Section name={names.appointments}><DateRange range={visits} onChange={setVisits} /><AdminAppointments range={visits} /></Section>} />
         <Route path="payments" element={<Section name={names.payments}>{dates}<Revenue range={range} /></Section>} />
         <Route path="noshow" element={<Section name={names.noshow}>{dates}<NoShow range={range} /></Section>} />
         <Route path="doctors" element={<Section name={names.doctors}><DoctorsTable /></Section>} />

@@ -1,14 +1,15 @@
 import { FlaskConical, ScanLine } from 'lucide-react';
 import { useState } from 'react';
 import type { Visit } from '../../api';
-import { useNames } from '../../components/catalogue';
+import { useClinic, useNames } from '../../components/catalogue';
 import { useLang } from '../../i18n';
 import { ageOf } from './age';
 
 /** Printed-style prescription for one visit. Printing hides the rest of the page. */
 export function Prescription({ visit, name, dob, printable }: { visit: Visit; name: string; dob: string; printable?: boolean }) {
-  const { t, date } = useLang();
+  const { t, date, pick } = useLang();
   const names = useNames();
+  const clinic = useClinic().data;
   const [printing, setPrinting] = useState(false);
   const print = () => {
     setPrinting(true);
@@ -18,7 +19,7 @@ export function Prescription({ visit, name, dob, printable }: { visit: Visit; na
   return (
     <article className={`${printing ? 'rx-print ' : ''}tw-rounded-2xl tw-border-2 tw-border-dashed tw-border-[#444444]/40 tw-bg-white tw-text-[#444444] tw-shadow-sm`}>
       <div className="tw-space-y-3 tw-border-b-2 tw-border-dashed tw-border-[#444444]/40 tw-p-5">
-        <div className="tw-flex tw-items-center tw-justify-between tw-gap-3"><span className="tw-font-medium">{t('NABD Medical Center')}</span><span className="tw-font-medium">{names.doctor(visit.doctorId)}</span></div>
+        <div className="tw-flex tw-items-center tw-justify-between tw-gap-3"><span className="tw-font-medium">{clinic ? pick(clinic.nameEn, clinic.nameAr) : t('NABD Medical Center')}</span><span className="tw-font-medium">{names.doctor(visit.doctorId)}</span></div>
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-3"><span>{t('Patient: ')}{name}</span><span>{t('Age: ')}{ageOf(dob)} {t('years')}</span></div>
         <div className="tw-text-xs tw-text-slate-500">{date(visit.date)}</div>
       </div>
