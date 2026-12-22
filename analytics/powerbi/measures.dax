@@ -1,0 +1,242 @@
+// =====================================================================================
+// NABD Power BI: DAX measure library
+//
+// Model (see README.md, section 3). Table names used below:
+//   Appointments  = dbo.vw_Nabd_Operations_Revenue    (one row per appointment)
+//   Triage        = dbo.vw_Nabd_AI_Triage_Performance (one row per conversation)
+//   Symptoms      = dbo.vw_Nabd_Common_Symptoms       (one row per conversation and symptom)
+//   'Date'        = calculated table below
+//   Specialty, Doctor = small dimension tables made in Power Query from the views (README 3.2)
+//
+// Put all measures in one empty table called _Measures (Enter data -> one blank column -> hide it).
+// Every rate uses DIVIDE(), so an empty slice shows blank instead of an error or a misleading 0.
+// Format strings to set are in the comment above each measure.
+// =====================================================================================
+
+
+// -------------------------------------------------------------------------------------
+// Date table (Modeling > New table). Egyptian week: Saturday is day 1. Friday is closed.
+// Mark it as a date table on [Date]. Relationships (one-to-many, single direction):
+//   'Date'[Date] -> Appointments[VisitDate], Triage[StartDate], Symptoms[ConversationDate]
+// -------------------------------------------------------------------------------------
+Date =
+VAR FirstDay = MINX ( { MIN ( Appointments[VisitDate] ), MIN ( Triage[StartDate] ) }, [Value] )
+VAR LastDay  = MAXX ( { MAX ( Appointments[VisitDate] ), MAX ( Triage[StartDate] ) }, [Value] )
+RETURN
+ADDCOLUMNS (
+    CALENDAR ( DATE ( YEAR ( FirstDay ), MONTH ( FirstDay ), 1 ), EOMONTH ( LastDay, 0 ) ),
+    "Year", YEAR ( [Date] ),
+    "Month Number", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM yyyy" ),
+    "Month Start", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ),
+    "Weekday Number", MOD ( WEEKDAY ( [Date], 1 ), 7 ) + 1,   // Sat = 1, Sun = 2 ... Fri = 7
+    "Weekday", FORMAT ( [Date], "dddd" ),
+    "Season", SWITCH ( TRUE (),
+                  MONTH ( [Date] ) IN { 12, 1, 2 }, "Winter",
+                  MONTH ( [Date] ) IN { 3, 4, 5 },  "Spring",
+                  MONTH ( [Date] ) IN { 6, 7, 8 },  "Summer",
+                  "Autumn" ),
+    "Is Past", [Date] <= TODAY ()
+)
+// Then: sort Month by Month Start, Weekday by Weekday Number.
+
+
+// =====================================================================================
+// Page 1: Operations
+// =====================================================================================
+
+// #,0
+Total Bookings = SUM ( Appointments[IsBooking] )
+
+// #,0
+Cancellations = SUM ( Appointments[IsCancelled] )
+
+// 0.0%   Cancelled after confirmation / confirmed bookings
+Cancellation Rate % = DIVIDE ( [Cancellations], [Total Bookings] )
+
+// #,0
+No-Shows = SUM ( Appointments[IsNoShow] )
+
+// #,0    Visits whose time has passed and an outcome is known (attended or no-show)
+Past Visits = SUM ( Appointments[IsPastVisit] )
+
+// 0.0%   No-shows / visits that should have happened. Cancelled and upcoming visits are left out.
+No-Show Rate % = DIVIDE ( [No-Shows], [Past Visits] )
+
+// #,0    Patients with 2 or more no-shows in the current filter context
+Repeat No-Show Patients =
+COUNTROWS (
+    FILTER (
+        VALUES ( Appointments[PatientId] ),
+        CALCULATE ( SUM ( Appointments[IsNoShow] ) ) >= 2
+    )
+)
+
+// 0.0%   Share of all no-shows caused by repeat no-show patients
+Repeat No-Show Share % =
+VAR RepeatPatients =
+    FILTER ( VALUES ( Appointments[PatientId] ), CALCULATE ( SUM ( Appointments[IsNoShow] ) ) >= 2 )
+RETURN
+    DIVIDE ( CALCULATE ( [No-Shows], KEEPFILTERS ( RepeatPatients ) ), [No-Shows] )
+
+// #,0
+Upcoming Visits = CALCULATE ( COUNTROWS ( Appointments ), Appointments[AppointmentStatus] = "confirmed" )
+
+// 0.0    Days between booking and visit
+Average Lead Time (days) = AVERAGE ( Appointments[LeadTimeDays] )
+
+
+// =====================================================================================
+// Page 1: Revenue (Paymob). Amounts are EGP.
+// =====================================================================================
+
+// #,0 "EGP"   Everything Paymob captured, including payments refunded later
+Gross Revenue = SUM ( Appointments[GrossRevenue] )
+
+// #,0 "EGP"
+Refunded Amount = SUM ( Appointments[RefundedAmount] )
+
+// #,0 "EGP"   What the clinic keeps
+Net Revenue = [Gross Revenue] - [Refunded Amount]
+
+// #,0
+Payment Attempts = SUM ( Appointments[PaymentAttempts] )
+
+// #,0
+Failed Payment Attempts = SUM ( Appointments[FailedAttempts] )
+
+// 0.0%   Successful Paymob attempts / all attempts (a declined card then a successful retry = 1 of 2)
+Payment Success Rate % = DIVIDE ( SUM ( Appointments[SuccessfulAttempts] ), [Payment Attempts] )
+
+// 0.0%   Refunded visits / visits that were paid (count based)
+Refund Rate % =
+DIVIDE (
+    CALCULATE ( COUNTROWS ( Appointments ), Appointments[FinalPaymentStatus] = "refunded" ),
+    CALCULATE ( COUNTROWS ( Appointments ), Appointments[FinalPaymentStatus] IN { "paid", "refunded" } )
+)
+
+// 0.0%   Same idea, by money
+Refund Rate % (amount) = DIVIDE ( [Refunded Amount], [Gross Revenue] )
+
+// #,0 "EGP"
+Average Paid Fee =
+DIVIDE ( [Gross Revenue], CALCULATE ( COUNTROWS ( Appointments ), Appointments[FinalPaymentStatus] IN { "paid", "refunded" } ) )
+
+
+// =====================================================================================
+// Page 2: AI triage and doctor review
+// =====================================================================================
+
+// #,0
+Conversations = COUNTROWS ( Triage )
+
+// 0.0%   Conversations where the AI answered and never had to say "this belongs to another specialty".
+//        NABD locks a chat to the specialty the patient picked, so there is no separate "recommended specialty"
+//        to compare with. See README 2.4 before presenting this number.
+RAG Routing Accuracy % = DIVIDE ( SUM ( Triage[IsCorrectlyRouted] ), SUM ( Triage[RoutingEvaluable] ) )
+
+// 0.0%   The opposite: complaints that landed in the wrong specialty
+Out-of-Scope Rate % = DIVIDE ( SUM ( Triage[RoutingEvaluable] ) - SUM ( Triage[IsCorrectlyRouted] ), SUM ( Triage[RoutingEvaluable] ) )
+
+// #,0
+Decided Reviews = SUM ( Triage[IsDecided] )
+
+// #,0
+Awaiting Doctor = CALCULATE ( [Conversations], Triage[ConversationStatus] = "pending_doctor_review" )
+
+// 0.0%   Doctor sent the AI answer unchanged
+Confirmed Rate % = DIVIDE ( CALCULATE ( [Conversations], Triage[ReviewDecision] = "confirmed" ), [Decided Reviews] )
+
+// 0.0%   Doctor corrected the AI answer before the patient saw it
+Doctor Edit Rate % = DIVIDE ( CALCULATE ( [Conversations], Triage[ReviewDecision] = "edited" ), [Decided Reviews] )
+
+// 0.0%   Doctor asked the patient to book a visit instead
+Appointment Required Rate % = DIVIDE ( CALCULATE ( [Conversations], Triage[ReviewDecision] = "appointment_required" ), [Decided Reviews] )
+
+// 0.0%   Share of "appointment required" cases that were actually booked
+Booking Follow-Through % =
+DIVIDE (
+    CALCULATE ( SUM ( Triage[LedToBooking] ), Triage[ReviewDecision] = "appointment_required" ),
+    CALCULATE ( [Conversations], Triage[ReviewDecision] = "appointment_required" )
+)
+
+// 0      Median minutes from the end of a chat to the doctor's decision
+Median Review Time (min) = MEDIAN ( Triage[ReviewTurnaroundMinutes] )
+
+// #,0
+Emergencies = SUM ( Triage[IsEmergency] )
+
+// 0.0    Minutes until a doctor or admin acknowledged an emergency alert
+Average Emergency Ack (min) = AVERAGE ( Triage[EmergencyAckMinutes] )
+
+// Text   For the "high-edit specialties" callout: specialties whose edit rate is above the overall rate
+High-Edit Specialties =
+VAR Overall = CALCULATE ( [Doctor Edit Rate %], ALL ( Specialty ) )
+VAR Above =
+    FILTER ( VALUES ( Specialty[SpecialtyNameEn] ), [Doctor Edit Rate %] > Overall )
+RETURN
+    CONCATENATEX ( Above, Specialty[SpecialtyNameEn] & " (" & FORMAT ( [Doctor Edit Rate %], "0%" ) & ")", ", ",
+                   [Doctor Edit Rate %], DESC )
+
+
+// =====================================================================================
+// Page 2: Symptoms
+// =====================================================================================
+
+// #,0    A symptom counts once per conversation (the view already removes repeats)
+Symptom Mentions = COUNTROWS ( Symptoms )
+
+// 0.0%   Share of conversations in the current filter that mention the symptom
+Symptom Share % =
+DIVIDE (
+    [Symptom Mentions],
+    CALCULATE ( DISTINCTCOUNT ( Symptoms[ConversationId] ), REMOVEFILTERS ( Symptoms[SymptomGroupEn] ), REMOVEFILTERS ( Symptoms[SymptomGroupAr] ) )
+)
+
+// #,0    Rank for a "Top 10 symptoms" visual filter (Filter pane: Symptom Rank <= 10)
+Symptom Rank =
+IF (
+    HASONEVALUE ( Symptoms[SymptomGroupEn] ),
+    RANKX ( ALLSELECTED ( Symptoms[SymptomGroupEn] ), [Symptom Mentions], , DESC, Dense )
+)
+
+
+// =====================================================================================
+// Time-intelligence helpers. They need the 'Date' table marked as a date table.
+// Shown for bookings and net revenue; copy the pattern for any other measure.
+// =====================================================================================
+
+// #,0
+Bookings PM = CALCULATE ( [Total Bookings], DATEADD ( 'Date'[Date], -1, MONTH ) )
+
+// +0.0%;-0.0%;0.0%
+Bookings MoM % = DIVIDE ( [Total Bookings] - [Bookings PM], [Bookings PM] )
+
+// #,0
+Bookings MTD = TOTALMTD ( [Total Bookings], 'Date'[Date] )
+
+// #,0
+Bookings YTD = TOTALYTD ( [Total Bookings], 'Date'[Date] )
+
+// #,0    Last 3 complete months up to the end of the current context
+Bookings Rolling 3M =
+CALCULATE ( [Total Bookings], DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH ) )
+
+// #,0 "EGP"
+Net Revenue PM = CALCULATE ( [Net Revenue], DATEADD ( 'Date'[Date], -1, MONTH ) )
+
+// +0.0%;-0.0%;0.0%
+Net Revenue MoM % = DIVIDE ( [Net Revenue] - [Net Revenue PM], [Net Revenue PM] )
+
+// #,0 "EGP"
+Net Revenue YTD = TOTALYTD ( [Net Revenue], 'Date'[Date] )
+
+// #,0 "EGP"   Same period last year (blank until the clinic has a year of data)
+Net Revenue SPLY = CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+
+// 0.0%   Edit rate trend vs previous month, to show whether the AI is improving
+Doctor Edit Rate % PM = CALCULATE ( [Doctor Edit Rate %], DATEADD ( 'Date'[Date], -1, MONTH ) )
+
+// Text   "Data up to 21 Dec 2026", for the page subtitle
+Data Freshness =
+"Data up to " & FORMAT ( CALCULATE ( MAX ( Appointments[BookedOnDate] ), ALL ( Appointments ) ), "d mmm yyyy" )
