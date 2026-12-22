@@ -20,7 +20,6 @@
       "webhookId": "f9f3c7b5-0862-49a1-881f-c3fbb7d30d34",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nabdWebhook",
           "name": "NABD webhook secret"
         }
       }
@@ -44,7 +43,6 @@
       "webhookId": "b1e13eec-6495-4b12-84e7-ec5be24acced",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nabdWebhook",
           "name": "NABD webhook secret"
         }
       }
@@ -68,7 +66,6 @@
       "webhookId": "9198d0bb-f7e4-4832-8152-b676f4b2b8f2",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nabdWebhook",
           "name": "NABD webhook secret"
         }
       }
@@ -442,7 +439,6 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "nabdGemini",
           "name": "NABD Gemini"
         }
       },
@@ -535,7 +531,6 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "nabdGemini",
           "name": "NABD Gemini"
         }
       },
@@ -628,7 +623,6 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "nabdGemini",
           "name": "NABD Gemini"
         }
       },
@@ -889,7 +883,6 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "nabdGemini",
           "name": "NABD Gemini"
         }
       }
@@ -918,7 +911,6 @@
       ],
       "credentials": {
         "qdrantApi": {
-          "id": "nabdQdrant",
           "name": "NABD Qdrant"
         }
       }
@@ -937,7 +929,6 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "nabdGemini",
           "name": "NABD Gemini"
         }
       }
@@ -1638,7 +1629,6 @@
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nabdWebhook",
           "name": "NABD webhook secret"
         }
       }
@@ -1873,7 +1863,6 @@
       "webhookId": "5121b352-82ea-458b-8380-11be4c990881",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nabdWebhook",
           "name": "NABD webhook secret"
         }
       }
@@ -1978,7 +1967,6 @@
       ],
       "credentials": {
         "qdrantApi": {
-          "id": "nabdQdrant",
           "name": "NABD Qdrant"
         }
       },
@@ -2015,7 +2003,6 @@
       ],
       "credentials": {
         "qdrantApi": {
-          "id": "nabdQdrant",
           "name": "NABD Qdrant"
         }
       },
@@ -2052,7 +2039,6 @@
       ],
       "credentials": {
         "qdrantApi": {
-          "id": "nabdQdrant",
           "name": "NABD Qdrant"
         }
       },
@@ -2089,7 +2075,6 @@
       ],
       "credentials": {
         "qdrantApi": {
-          "id": "nabdQdrant",
           "name": "NABD Qdrant"
         }
       },
@@ -2240,7 +2225,6 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "nabdDrive",
           "name": "NABD Google Drive"
         }
       },
@@ -2332,7 +2316,6 @@
       ],
       "credentials": {
         "qdrantApi": {
-          "id": "nabdQdrant",
           "name": "NABD Qdrant"
         }
       },
@@ -2440,7 +2423,6 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "nabdDrive",
           "name": "NABD Google Drive"
         }
       },
@@ -2520,7 +2502,6 @@
       ],
       "credentials": {
         "qdrantApi": {
-          "id": "nabdQdrant",
           "name": "NABD Qdrant"
         }
       },
@@ -2562,7 +2543,6 @@
       ],
       "credentials": {
         "qdrantApi": {
-          "id": "nabdQdrant",
           "name": "NABD Qdrant"
         }
       },
@@ -2582,7 +2562,6 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "nabdGemini",
           "name": "NABD Gemini"
         }
       }
@@ -2746,7 +2725,6 @@
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nabdWebhook",
           "name": "NABD webhook secret"
         }
       }
