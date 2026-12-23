@@ -27,18 +27,52 @@ public interface IEmailSender
 
 public sealed class GmailSender(IOptions<GmailOtpSettings> options) : IEmailSender
 {
+    private const string LogoResource = "Nabd.Infrastructure.Mail.nabd-logo.png";
+    private const string LogoCid = "nabd-logo";
+
+    private static readonly byte[] LogoBytes = LoadLogo();
+
+    private static byte[] LoadLogo()
+    {
+        using var stream = typeof(GmailSender).Assembly.GetManifestResourceStream(LogoResource)
+            ?? throw new InvalidOperationException($"Missing embedded email logo resource: {LogoResource}");
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
     public async Task SendAsync(EmailMessage message, CancellationToken ct)
     {
         var settings = options.Value;
-        using var mail = new MimeMessage { Subject = message.Subject, Body = new TextPart("plain") { Text = message.Body } };
-        mail.From.Add(new MailboxAddress(settings.SenderName, settings.Username));
-        mail.To.Add(MailboxAddress.Parse(message.To));
+        using var mail = BuildMessage(settings, message);
         using var client = new SmtpClient();
         await client.ConnectAsync(settings.Host, settings.Port, SecureSocketOptions.StartTls, ct);
         // Google shows app passwords with spaces, which are not part of the password.
         await client.AuthenticateAsync(settings.Username, settings.AppPassword.Replace(" ", ""), ct);
         await client.SendAsync(mail, ct);
         await client.DisconnectAsync(true, ct);
+    }
+
+    public static MimeMessage BuildMessage(GmailOtpSettings settings, EmailMessage message)
+    {
+        var mail = new MimeMessage { Subject = message.Subject };
+        mail.From.Add(new MailboxAddress(settings.SenderName, settings.Username));
+        mail.To.Add(MailboxAddress.Parse(message.To));
+
+        var builder = new BodyBuilder { TextBody = message.Body };
+        if (!string.IsNullOrEmpty(message.HtmlBody))
+        {
+            builder.HtmlBody = message.HtmlBody;
+            if (message.HtmlBody.Contains($"cid:{LogoCid}", StringComparison.Ordinal))
+            {
+                var logo = builder.LinkedResources.Add("nabd-logo.png", LogoBytes, new ContentType("image", "png"));
+                logo.ContentId = LogoCid;
+                logo.ContentDisposition = new ContentDisposition(ContentDisposition.Inline);
+            }
+        }
+
+        mail.Body = builder.ToMessageBody();
+        return mail;
     }
 }
 

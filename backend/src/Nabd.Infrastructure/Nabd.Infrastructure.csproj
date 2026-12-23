@@ -7,4 +7,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <ProjectReference Include="..\Nabd.Application\Nabd.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Mail\nabd-logo.png" LogicalName="Nabd.Infrastructure.Mail.nabd-logo.png" />
+  </ItemGroup>
 </Project>

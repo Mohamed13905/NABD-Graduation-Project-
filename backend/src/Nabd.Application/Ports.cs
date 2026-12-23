@@ -80,7 +80,7 @@ public interface ITokenService
     string HashOtp(Guid userId, OtpPurpose purpose, string code);
 }
 
-public sealed record EmailMessage(string To, string Subject, string Body);
+public sealed record EmailMessage(string To, string Subject, string Body, string? HtmlBody = null);
 
 /// <summary>Sends in the background, so response times do not show whether an account exists.</summary>
 public interface IEmailQueue

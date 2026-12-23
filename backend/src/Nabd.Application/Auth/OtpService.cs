@@ -71,14 +71,17 @@ internal static class EmailTexts
         };
         return new(to.Value, $"NABD نبض: {en}",
             $"{ar}:\n{code}\nينتهي الرمز خلال 10 دقائق. لا تشاركه مع أحد. إذا لم تطلبه، تجاهل هذه الرسالة.\n\n"
-            + $"{en}:\n{code}\nIt expires in 10 minutes. Do not share it with anyone. If you did not ask for it, ignore this email.\n");
+            + $"{en}:\n{code}\nIt expires in 10 minutes. Do not share it with anyone. If you did not ask for it, ignore this email.\n",
+            EmailTemplates.Code(ar, en, code));
     }
 
     public static EmailMessage AccountExists(Email to) => new(to.Value, "NABD نبض: You already have an account",
         "حاول شخص إنشاء حساب بهذا البريد، ولديك حساب بالفعل. إذا كنت أنت، سجّل الدخول أو اختر «نسيت كلمة المرور».\n\n"
-        + "Someone tried to create an account with this email, but you already have one. If it was you, sign in or choose \"Forgot password\".\n");
+        + "Someone tried to create an account with this email, but you already have one. If it was you, sign in or choose \"Forgot password\".\n",
+        EmailTemplates.AccountExists());
 
     public static EmailMessage Invitation(Email to) => new(to.Value, "NABD نبض: Your staff account",
         "تم إنشاء حساب لك على نبض. افتح صفحة تسجيل الدخول واختر «نسيت كلمة المرور» لتعيين كلمة المرور.\n\n"
-        + "A NABD account was created for you. Open the sign-in page and choose \"Forgot password\" to set your password.\n");
+        + "A NABD account was created for you. Open the sign-in page and choose \"Forgot password\" to set your password.\n",
+        EmailTemplates.Invitation());
 }
