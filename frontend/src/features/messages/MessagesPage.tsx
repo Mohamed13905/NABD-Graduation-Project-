@@ -61,7 +61,7 @@ function Log({ thread, service }: { thread: ThreadInfo; service: MessagesService
   const content = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   const lastTop = useRef(0);
-  const q = useQuery({ queryKey: ['messages', idOf(thread)], queryFn: () => service.messages(thread) });
+  const q = useQuery({ queryKey: ['messages', idOf(thread)], queryFn: () => service.messages(thread), staleTime: 0 });
   const count = q.data?.length ?? 0;
   const toEnd = () => { if (box.current) box.current.scrollTop = box.current.scrollHeight; };
   useEffect(toEnd, [count]);
@@ -103,7 +103,7 @@ function Log({ thread, service }: { thread: ThreadInfo; service: MessagesService
                 <Bubble mine={mine} text={m.text} attachment={m.attachment} />
                 <div data-message={m.id} className="tw-flex tw-items-center tw-gap-1 tw-px-1 tw-text-[11px] tw-text-slate-500">
                   <time dateTime={m.at}>{when(m.at)}</time>
-                  {mine && m.status && <ReadReceipt status={m.status} deliveredAt={m.deliveredAt} readAt={m.readAt} />}
+                  {mine && <ReadReceipt status={m.status ?? 'delivered'} deliveredAt={m.deliveredAt} readAt={m.readAt} />}
                 </div>
               </div>
             );
@@ -218,7 +218,8 @@ export function MessagesPage({ bare }: { bare?: boolean }) {
   const qc = useQueryClient();
   const role = user?.role === 'Doctor' ? 'Doctor' : 'Patient';
   const service = useMemo(() => messagesService(role), [role]);
-  const threads = useQuery({ queryKey: ['threads'], queryFn: service.threads });
+  // Nothing here listens while the page is closed, so what was kept from last time may be missing messages.
+  const threads = useQuery({ queryKey: ['threads'], queryFn: service.threads, staleTime: 0 });
   useEffect(() => onMessageCreated(() => {
     void qc.invalidateQueries({ queryKey: ['threads'] });
     void qc.invalidateQueries({ queryKey: ['messages'] });

@@ -54,6 +54,13 @@ describe('messages over HTTP', () => {
     expect(applyReceipt(read, { messageIds: ['m1'], deliveredAt: '2026-12-21T10:06:00Z' })).toEqual(read);
   });
 
+  it('always has a status to show, even from an API without receipts', async () => {
+    const old = { ...message, status: undefined, deliveredAt: undefined };
+    server(json([old, { ...old, id: 'm2', readAt: '2026-12-21T10:05:00Z' }]));
+    const list = await httpMessages('Doctor').messages({ patientId: 'p1', doctorId: 'd1' });
+    expect(list.map((m) => m.status)).toEqual(['delivered', 'read']);
+  });
+
   it('uploads a file first, then sends it with no text', async () => {
     const calls = server(json({ id: 'f1' }), json(message));
     const sent = await httpMessages('Doctor').send({ patientId: 'p1', doctorId: 'd1' }, '  ', { id: 'local', name: 'x.png', kind: 'image', url: 'blob:x' });

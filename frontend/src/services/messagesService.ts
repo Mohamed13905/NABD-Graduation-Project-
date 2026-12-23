@@ -37,15 +37,16 @@ interface ServerThread {
 }
 interface ServerMessage {
   id: string; patientId: string; doctorId: string; isFromDoctor: boolean; text: string;
-  attachment?: ServerFile | null; sentAt: string; status: MessageStatus; deliveredAt?: string | null; readAt?: string | null;
+  attachment?: ServerFile | null; sentAt: string; status?: MessageStatus | null; deliveredAt?: string | null; readAt?: string | null;
 }
 
 const fromServerFile = (f?: ServerFile | null): Attachment | undefined =>
   f ? { id: f.id, name: f.fileName, kind: fileKind(f.contentType), url: `${settings.baseUrl}/files/${f.id}` } : undefined;
 
+/** An API from before receipts sends no status. Its messages then show as delivered until readAt says more, never as nothing. */
 export const fromServerMessage = (m: ServerMessage): DirectMessage => ({
   id: m.id, patientId: m.patientId, doctorId: m.doctorId, from: m.isFromDoctor ? 'Doctor' : 'Patient', text: m.text, at: m.sentAt,
-  attachment: fromServerFile(m.attachment), status: m.status, deliveredAt: m.deliveredAt ?? undefined, readAt: m.readAt ?? undefined,
+  attachment: fromServerFile(m.attachment), status: m.status ?? (m.readAt ? 'read' : 'delivered'), deliveredAt: m.deliveredAt ?? undefined, readAt: m.readAt ?? undefined,
 });
 
 /** The server knows which side the caller is on, so it gets only the other person's id. */
