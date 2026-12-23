@@ -28,6 +28,15 @@ input::placeholder, textarea::placeholder { color: #9CA3AF; }
 .spinner-border { color: rgb(var(--nabd-primary)); }
 @keyframes wv { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
 
+/* Message receipts. Read takes the clinic's colour: the primary one in light mode, the secondary one in dark mode. */
+.receipt { display: inline-flex; color: #8E95A0; transition: color 0.3s ease; }
+.receipt[data-status='read'] { color: rgb(var(--nabd-primary)); }
+.receipt-second { transition: opacity 0.3s ease; }
+.receipt[data-status='sent'] .receipt-second { opacity: 0; }
+.nabd-dark .receipt { color: #9CA3AF; }
+.nabd-dark .receipt[data-status='read'] { color: rgb(var(--nabd-secondary)); }
+@media (prefers-reduced-motion: reduce) { .receipt, .receipt-second { transition: none; } }
+
 .bdg { border: 1px solid transparent; }
 .bdg-wait { background: #FEF3C7; color: #92400E; border-color: #F59E0B66; }
 .bdg-in { background: rgb(var(--nabd-soft)); color: #075f73; border-color: rgb(var(--nabd-primary) / 0.4); }

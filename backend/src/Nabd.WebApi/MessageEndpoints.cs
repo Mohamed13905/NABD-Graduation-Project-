@@ -35,6 +35,11 @@ internal static class MessageEndpoints
             return (await s.Send(new UploadMessageFileCommand(patientId, doctorId, file.FileName, file.ContentType, content), ct)).ToHttp();
         }).DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(MaxUploadBytes)).RequireRateLimiting(ConversationEndpoints.RateLimit).Produces<AttachmentDto>();
 
+        // No chat rate limit: a busy conversation sends one of these for every message that arrives.
+        var receipts = api.MapGroup("/chat/messages").WithTags("Messages").RequireAuthorization(Policies.Care);
+        receipts.MapPost("/delivered", async (MarkMessagesDeliveredCommand c, ISender s, CancellationToken ct) => (await s.Send(c, ct)).ToHttp());
+        receipts.MapPost("/read", async (MarkMessagesReadCommand c, ISender s, CancellationToken ct) => (await s.Send(c, ct)).ToHttp());
+
         var articles = api.MapGroup("/articles").WithTags("Articles");
         articles.MapGet("", async (string? specialtyKey, ISender s, CancellationToken ct) => (await s.Send(new ListArticlesQuery(specialtyKey), ct)).ToHttp())
             .AllowAnonymous().Produces<ArticleDto[]>();

@@ -57,6 +57,9 @@ public class MessageTests(ApiFixture fixture) : ChatSteps(fixture), IClassFixtur
         Assert.Equal("It makes me dizzy.", (await c.Doctor.GetAsync("/api/messages/threads"))[0].GetProperty("lastMessage").GetProperty("text").GetString());
         var log = await c.Doctor.GetAsync($"/api/messages?patientId={patientId}");
         Assert.Equal(["Is the dose right?", "It makes me dizzy."], log.EnumerateArray().Select(m => m.GetProperty("text").GetString()));
+        // Fetching is not reading. Only the doctor can say what the doctor has read.
+        Assert.Equal(2, (await c.Doctor.GetAsync("/api/messages/threads"))[0].GetProperty("unread").GetInt32());
+        await c.Doctor.ExpectAsync(HttpStatusCode.NoContent, Post, "/api/chat/messages/read", new { lastReadMessageId = log[1].GetProperty("id").GetGuid() });
         Assert.Equal(0, (await c.Doctor.GetAsync("/api/messages/threads"))[0].GetProperty("unread").GetInt32());
 
         // The doctor answers with a photo. Both may open it, and nobody else.
@@ -76,6 +79,65 @@ public class MessageTests(ApiFixture fixture) : ChatSteps(fixture), IClassFixtur
         // A patient's own upload cannot be sent by someone else.
         var mine = await SendFileAsync(patient, doctorId: c.DoctorId);
         await c.Doctor.FailsAsync(HttpStatusCode.NotFound, "attachment.not_found", Post, "/api/messages", new { patientId, attachmentId = mine });
+    }
+
+    [Fact]
+    public async Task Receipts_go_from_sent_to_delivered_to_read_and_only_the_recipient_moves_them()
+    {
+        const string delivered = "/api/chat/messages/delivered", read = "/api/chat/messages/read";
+        var c = await NewClinicAsync();
+        var (patient, stranger) = (await NewPatientAsync(c, "one@example.com"), await NewPatientAsync(c, "two@example.com"));
+        await BookAsync(c, patient, (await FreeAsync(c))[0]);
+        var patientId = (await patient.GetAsync("/api/me")).GetProperty("patientId").GetGuid();
+        var log = $"/api/messages?doctorId={c.DoctorId}";
+        async Task<Guid> SendAsync(string text)
+        {
+            var sent = await patient.PostAsync("/api/messages", new { doctorId = c.DoctorId, text });
+            Assert.Equal(("sent", JsonValueKind.Null), (sent.GetProperty("status").GetString(), sent.GetProperty("readAt").ValueKind));
+            return sent.GetProperty("id").GetGuid();
+        }
+        async Task<string[]> StatusesAsync() => (await patient.GetAsync(log)).EnumerateArray().Select(m => m.GetProperty("status").GetString()!).ToArray();
+        static HashSet<Guid> Ids(JsonElement update) => update.GetProperty("messageIds").EnumerateArray().Select(i => i.GetGuid()).ToHashSet();
+        Guid[] ids = [await SendAsync("One"), await SendAsync("Two"), await SendAsync("Three")];
+
+        // Neither the sender nor anyone else can move a message forward.
+        await patient.ExpectAsync(HttpStatusCode.NoContent, Post, delivered, new { messageIds = ids });
+        await stranger.ExpectAsync(HttpStatusCode.NoContent, Post, delivered, new { messageIds = ids });
+        await patient.FailsAsync(HttpStatusCode.NotFound, "message.not_found", Post, read, new { lastReadMessageId = ids[2] });
+        await stranger.FailsAsync(HttpStatusCode.NotFound, "message.not_found", Post, read, new { lastReadMessageId = ids[2] });
+        await c.Admin.ExpectAsync(HttpStatusCode.Forbidden, Post, read, new { lastReadMessageId = ids[2] });
+        await api.Client(c.Slug).ExpectAsync(HttpStatusCode.Unauthorized, Post, read, new { lastReadMessageId = ids[2] });
+        await c.Doctor.FailsAsync(HttpStatusCode.BadRequest, "message.too_many", Post, delivered, new { messageIds = Enumerable.Range(0, 201).Select(_ => Guid.NewGuid()) });
+        Assert.Equal(["sent", "sent", "sent"], await StatusesAsync());
+
+        var (deliveredHub, onDelivered) = await ListenAsync(patient, "chat", "MessageDelivered");
+        var (readHub, onRead) = await ListenAsync(patient, "chat", "MessagesRead");
+        var (strangerHub, forStranger) = await ListenAsync(stranger, "chat", "MessagesRead");
+
+        // Named messages first, then everything still waiting.
+        await c.Doctor.ExpectAsync(HttpStatusCode.NoContent, Post, delivered, new { messageIds = new[] { ids[0] } });
+        Assert.Equal([ids[0]], Ids(await NextAsync(onDelivered)));
+        Assert.Equal(["delivered", "sent", "sent"], await StatusesAsync());
+        await c.Doctor.ExpectAsync(HttpStatusCode.NoContent, Post, delivered, new { });
+        Assert.Equal(ids[1..].ToHashSet(), Ids(await NextAsync(onDelivered)));
+
+        // Reading covers everything up to the message, and nothing after it.
+        await c.Doctor.ExpectAsync(HttpStatusCode.NoContent, Post, read, new { lastReadMessageId = ids[1] });
+        var update = await NextAsync(onRead);
+        Assert.Equal(ids[..2].ToHashSet(), Ids(update));
+        Assert.Equal($"{patientId}|{c.DoctorId}", update.GetProperty("conversationId").GetString());
+        Assert.NotEqual(Guid.Empty, update.GetProperty("readByUserId").GetGuid());
+        Assert.Equal(["read", "read", "delivered"], await StatusesAsync());
+        var readAt = (await patient.GetAsync(log))[0].GetProperty("readAt").GetDateTime();
+        Assert.Equal(readAt, update.GetProperty("readAt").GetDateTime());
+
+        // Saying it again keeps the first time and tells nobody. The next event is for the third message.
+        await c.Doctor.ExpectAsync(HttpStatusCode.NoContent, Post, read, new { lastReadMessageId = ids[1] });
+        await c.Doctor.ExpectAsync(HttpStatusCode.NoContent, Post, read, new { lastReadMessageId = ids[2] });
+        Assert.Equal([ids[2]], Ids(await NextAsync(onRead)));
+        Assert.Equal(readAt, (await patient.GetAsync(log))[0].GetProperty("readAt").GetDateTime());
+        Assert.Empty(forStranger);
+        foreach (var hub in new[] { deliveredHub, readHub, strangerHub }) await hub.DisposeAsync();
     }
 
     private static string Cover(byte[] bytes, string type = "image/png") => $"data:{type};base64,{Convert.ToBase64String(bytes)}";

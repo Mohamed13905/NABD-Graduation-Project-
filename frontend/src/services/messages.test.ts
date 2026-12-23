@@ -6,6 +6,7 @@ import { httpChat } from './aiChatService';
 import { articlesService, fromServerArticle, httpArticles, mockArticles } from './articlesService';
 import { settings } from './http';
 import { httpMessages, mockMessages } from './messagesService';
+import { applyReceipt } from '../features/messages/receipts';
 
 const json = (body: unknown, status = 200) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -19,7 +20,7 @@ function server(...answers: Response[]) {
   return calls;
 }
 
-const message = { id: 'm1', patientId: 'p1', doctorId: 'd1', isFromDoctor: true, text: '', attachment: { id: 'f1', fileName: 'x.png', contentType: 'image/png' }, sentAt: '2026-12-21T10:00:00Z', readAt: null };
+const message = { id: 'm1', patientId: 'p1', doctorId: 'd1', isFromDoctor: true, text: '', attachment: { id: 'f1', fileName: 'x.png', contentType: 'image/png' }, sentAt: '2026-12-21T10:00:00Z', status: 'delivered', deliveredAt: '2026-12-21T10:00:01Z', readAt: null };
 const article = {
   id: 'a1', specialtyKey: null, authorDoctorId: 'd1', authorNameEn: 'Dr', authorNameAr: 'د', titleEn: 'Sleep', titleAr: 'النوم',
   bodyEn: 'x'.repeat(120), bodyAr: 'نم', publishedAt: '2026-12-21T10:00:00Z', coverUrl: '/articles/a1/cover/k1',
@@ -34,6 +35,23 @@ describe('messages over HTTP', () => {
     await httpMessages('Doctor').messages({ patientId: 'p1', doctorId: 'd1' });
     await httpMessages('Patient').messages({ patientId: 'p1', doctorId: 'd1' });
     expect(calls.map((c) => c.url)).toEqual(['/api/messages?patientId=p1', '/api/messages?doctorId=d1']);
+  });
+
+  it('keeps the status through a reload, and confirms delivery and reading', async () => {
+    const calls = server(json([message]));
+    const list = await httpMessages('Patient').messages({ patientId: 'p1', doctorId: 'd1' });
+    expect(list[0]).toMatchObject({ status: 'delivered', deliveredAt: '2026-12-21T10:00:01Z', readAt: undefined });
+    await httpMessages('Patient').markDelivered();
+    await httpMessages('Patient').markDelivered(['m1']);
+    await httpMessages('Patient').markRead('m1');
+    expect(calls.slice(1).map((c) => [c.url, JSON.parse(String(c.init.body))])).toEqual([
+      ['/api/chat/messages/delivered', {}], ['/api/chat/messages/delivered', { messageIds: ['m1'] }], ['/api/chat/messages/read', { lastReadMessageId: 'm1' }],
+    ]);
+
+    // Live receipts change only the messages they name, and never move one back.
+    const read = applyReceipt([...list, { ...list[0], id: 'm2' }], { messageIds: ['m1'], readAt: '2026-12-21T10:05:00Z' });
+    expect(read.map((m) => [m.status, m.readAt])).toEqual([['read', '2026-12-21T10:05:00Z'], ['delivered', undefined]]);
+    expect(applyReceipt(read, { messageIds: ['m1'], deliveredAt: '2026-12-21T10:06:00Z' })).toEqual(read);
   });
 
   it('uploads a file first, then sends it with no text', async () => {
@@ -85,9 +103,9 @@ describe('messages and articles in the demo', () => {
 
   it('lets a patient write to a booked doctor, and the doctor read it', async () => {
     await api.login('patient@nabd.test', DEMO_PASSWORD);
-    const [thread] = await mockMessages.threads();
-    await mockMessages.send(thread, 'Hello doctor');
-    expect((await mockMessages.messages(thread)).at(-1)?.text).toBe('Hello doctor');
+    const [thread] = await mockMessages('Patient').threads();
+    await mockMessages('Patient').send(thread, 'Hello doctor');
+    expect((await mockMessages('Patient').messages(thread)).at(-1)?.text).toBe('Hello doctor');
   });
 
   it('keeps articles to their author', async () => {

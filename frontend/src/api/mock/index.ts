@@ -48,6 +48,12 @@ function find<T extends { id: string }>(list: T[], key: string): T {
   return item;
 }
 
+/** Direct messages written to the signed-in user. */
+function received(db: Db): DirectMessage[] {
+  const u = requireRole(db, 'Patient', 'Doctor');
+  return db.messages.filter((m) => (u.role === 'Patient' ? m.patientId === u.patientId && m.from === 'Doctor' : m.doctorId === u.doctorId && m.from === 'Patient'));
+}
+
 async function read<T>(fn: (db: Db) => T): Promise<T> {
   await pause();
   return clone(fn(await load()));
@@ -622,9 +628,20 @@ export const mockApi = {
       openPatient(db, to.patientId);
     }
     if (!text.trim() && !attachment) throw new ApiError(400, 'Write a message first.');
-    const m: DirectMessage = { id: id(), ...to, from: u.role === 'Patient' ? 'Patient' : 'Doctor', text: text.trim(), at: now(), attachment };
+    const m: DirectMessage = { id: id(), ...to, from: u.role === 'Patient' ? 'Patient' : 'Doctor', text: text.trim(), at: now(), attachment, status: 'sent' };
     db.messages.push(m);
     return m;
+  }),
+  /** Without ids, every message waiting for the signed-in user. Saves only when something changes, because each save calls the listeners again. */
+  markDelivered: async (ids?: string[]): Promise<void> => {
+    const waiting = (db: Db) => received(db).filter((m) => m.status === 'sent' && (!ids || ids.includes(m.id)));
+    if ((await read(waiting)).length) await write((db) => waiting(db).forEach((m) => Object.assign(m, { status: 'delivered', deliveredAt: now() })));
+  },
+  markRead: (lastId: string): Promise<void> => write((db) => {
+    const mine = received(db);
+    const last = find(mine, lastId);
+    mine.filter((m) => m.patientId === last.patientId && m.doctorId === last.doctorId && m.at <= last.at && m.status && m.status !== 'read')
+      .forEach((m) => Object.assign(m, { status: 'read', deliveredAt: m.deliveredAt ?? now(), readAt: now() }));
   }),
 
   // ---- Articles ----

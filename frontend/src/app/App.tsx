@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { api } from '../api';
 import { usesServer } from '../services/http';
+import { messagesService } from '../services/messagesService';
+import { onMessageCreated } from '../services/signalrService';
 import { btn, ToastHost } from '../components/ui';
 import { AdminArea } from '../features/admin/AdminArea';
 import { LoginPage, RegisterPage } from '../features/auth/AuthPages';
@@ -21,13 +23,32 @@ import { UploadsPage } from '../features/records/UploadsPage';
 import { DoctorArea } from '../features/review/DoctorArea';
 import { TriagePage } from '../features/triage/TriagePage';
 import { useLang } from '../i18n';
-import { AuthProvider, RequireRole } from './auth';
+import { AuthProvider, RequireRole, useAuth } from './auth';
 import { Layout } from './Layout';
 
 /** Refreshes open screens when data changes. SignalR takes this over with the real backend. */
 function LiveUpdates() {
   const qc = useQueryClient();
   useEffect(() => { if (usesServer()) return; const stop = api.subscribe(() => void qc.invalidateQueries()); return () => void stop(); }, [qc]);
+  return null;
+}
+
+/** Confirms that messages reached this browser, on every page. Reading them is confirmed by the open conversation. */
+function DeliveryReceipts() {
+  const { user } = useAuth();
+  const id = user?.id;
+  const role = user?.role;
+  useEffect(() => {
+    if (!id || (role !== 'Patient' && role !== 'Doctor')) return;
+    const service = messagesService(role);
+    // A failure only delays the second check until the next message or connection.
+    const confirm = (ids?: string[]) => void service.markDelivered(ids).catch(() => {});
+    confirm();
+    return onMessageCreated((c) => {
+      if (!c.messageId) confirm();
+      else if (c.isFromDoctor !== (role === 'Doctor')) confirm([c.messageId]);
+    });
+  }, [id, role]);
   return null;
 }
 
@@ -51,6 +72,7 @@ export function App() {
       <LiveUpdates />
       <ClinicBranding />
       <AuthProvider>
+        <DeliveryReceipts />
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

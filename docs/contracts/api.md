@@ -28,7 +28,7 @@ Follows the backend specification. Sign-in, account, catalogue, booking, payment
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read` |
 | Records | Both: `GET /prescriptions`, `GET /documents`. Patient: `POST /documents`. Doctor: `POST /prescriptions`, `POST /documents/{id}/review`. Admin: `PUT/DELETE /admin/patients/{id}/insurance` |
 | Physiotherapy | Both: `GET /physio/exercises`, `GET /physio/prescriptions`, `GET /physio/sessions`. Patient: `POST /physio/sessions`. Therapist: `POST /physio/prescriptions`, `POST /physio/sessions/{id}/confirm` |
-| Messages | Both: `GET /messages/threads`, `GET /messages?patientId=` or `?doctorId=`, `POST /messages`, `POST /messages/attachments` |
+| Messages | Both: `GET /messages/threads`, `GET /messages?patientId=` or `?doctorId=`, `POST /messages`, `POST /messages/attachments`, `POST /chat/messages/delivered`, `POST /chat/messages/read` |
 | Articles | Everyone: `GET /articles?specialtyKey=`, `GET /articles/{id}/cover/{key}`. Doctor: `POST /articles`, `PUT/DELETE /articles/{id}` |
 | Admin | `PUT /admin/clinic`, `GET/PUT /admin/power-bi`, `GET/POST /admin/specialties`, `PUT /admin/specialties/{key}`, `GET/POST /admin/branches`, `PUT /admin/branches/{id}`, `GET/POST /admin/doctors`, `PUT /admin/doctors/{id}`, `POST /admin/doctors/{id}/schedules`, `DELETE /admin/doctors/{id}/schedules/{scheduleId}`, `GET /admin/users`, `PUT /admin/users/{id}/active`, `POST /admin/admins`, `GET /admin/stats` |
 | Platform admin | `GET/POST /platform/clinics`, `PUT /platform/clinics/{id}/active` |
@@ -87,9 +87,12 @@ Patients name a doctor with `doctorId`; doctors name a patient with `patientId`.
 
 1. A patient may write to a doctor they have a confirmed, completed or missed visit with. A doctor may write to patients they may open. Either may answer once the other has written. Anyone else gets 404 `message.thread_not_found`.
 2. `GET /messages/threads` lists everyone the user has written with or may write to, with both names, `lastMessageAt`, `unread` and `lastMessage` (`text`, at most 120 characters, `isFromDoctor` and `attachment`, or null), latest first.
-3. `GET /messages` returns the latest 200 messages, oldest first, and marks the other side's messages read.
+3. `GET /messages` returns the latest 200 messages, oldest first, each with `status` (`sent`, `delivered` or `read`), `deliveredAt` and `readAt`. Fetching them does not mark them read.
 4. `POST /messages/attachments` takes `file` (the same types and 10 MB limit as AI chat) and the same `patientId` or `doctorId` form field. `POST /messages` takes `text` and `attachmentId`; one of the two is enough. A file is sent once, by the person who uploaded it. Both sides may open it at `GET /files/{id}`.
-5. The other side gets one `direct_message` notification, without the text, until they read the thread. Both get `MessageCreated` on `/hubs/chat`.
+5. The other side gets one `direct_message` notification, without the text, until they read the thread. Both get `MessageCreated` on `/hubs/chat`, with `patientId`, `doctorId`, `messageId` and `isFromDoctor`.
+6. `POST /chat/messages/delivered` takes `messageIds` (at most 200), or nothing for every message waiting for the user. The frontend calls it when it connects and when a message arrives, on any page. Messages not written to the user are ignored.
+7. `POST /chat/messages/read` takes `lastReadMessageId`, and marks every message from the other side up to that one read. The frontend calls it when the message is on screen in a visible tab. Anyone but the recipient gets 404 `message.not_found`.
+8. Both sides then get `MessageDelivered` (`deliveredAt`) or `MessagesRead` (`readAt`, `readByUserId`) on `/hubs/chat`, with `conversationId` (`<patientId>|<doctorId>`), `patientId`, `doctorId` and `messageIds`. Repeating a call changes nothing and sends nothing.
 
 ### Articles
 

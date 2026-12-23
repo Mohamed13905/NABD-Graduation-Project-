@@ -3,10 +3,12 @@ import { api } from '../api';
 import type { ConversationStatus } from '../api/types';
 import { serverOrigin, settings, usesServer } from './http';
 
-/** Messages carry ids and statuses only. Read the data again through the API after each one. */
+/** Messages carry ids, statuses and times only. Read the data again through the API after each one. */
 export interface LiveChange {
   conversationId?: string; status?: ConversationStatus; notificationId?: string; appointmentId?: string;
-  patientId?: string; doctorId?: string; messageId?: string;
+  patientId?: string; doctorId?: string; messageId?: string; isFromDoctor?: boolean;
+  /** Receipts name the messages they are about, and need no new read. */
+  messageIds?: string[]; deliveredAt?: string; readAt?: string; readByUserId?: string;
 }
 type Listener = (change: LiveChange) => void;
 type HubName = 'conversations' | 'notifications' | 'queue' | 'chat';
@@ -115,3 +117,6 @@ export const onBookingChanged = (listener: Listener) => listen('notifications', 
 
 /** Patient or doctor: a message was sent in one of their conversations. Read the thread again. */
 export const onMessageCreated = (listener: Listener) => listen('chat', ['MessageCreated'], listener);
+
+/** Messages were delivered or read. Has messageIds, and readAt or deliveredAt, except after connecting again. */
+export const onReceipt = (listener: Listener) => listen('chat', ['MessageDelivered', 'MessagesRead'], listener);

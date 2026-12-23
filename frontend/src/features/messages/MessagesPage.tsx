@@ -2,17 +2,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, FileText, Image, MessageCircle, Mic, Search, UserRound, Video } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Attachment, ThreadInfo } from '../../api';
+import type { Attachment, DirectMessage, ThreadInfo } from '../../api';
 import { useAuth } from '../../app/auth';
 import { Bubble } from '../../components/Attachment';
 import { useDoctors, useNames } from '../../components/catalogue';
 import { ChatComposer } from '../../components/ChatComposer';
+import { ReadReceipt } from '../../components/ReadReceipt';
 import { btn, Load, Page, PageName } from '../../components/ui';
 import { useLang } from '../../i18n';
 import { messagesService, type MessagesService } from '../../services/messagesService';
 import { recordsService } from '../../services/recordsService';
-import { onMessageCreated } from '../../services/signalrService';
+import { onMessageCreated, onReceipt } from '../../services/signalrService';
 import { PatientLink } from '../records/PatientDrawer';
+import { applyReceipt, useMarkRead } from './receipts';
 
 const idOf = (x: ThreadInfo) => `${x.patientId}|${x.doctorId}`;
 
@@ -76,9 +78,13 @@ function Log({ thread, service }: { thread: ThreadInfo; service: MessagesService
     watch.observe(content.current);
     return () => watch.disconnect();
   }, []);
-  // Reading the thread marked it read on the server, so the unread count is old.
-  const loaded = q.dataUpdatedAt;
-  useEffect(() => { if (loaded && thread.unread) void qc.invalidateQueries({ queryKey: ['threads'] }); }, [loaded, thread.unread, qc]);
+  const unread = (q.data ?? []).filter((m) => m.from !== user?.role && m.status && m.status !== 'read').map((m) => m.id);
+  useMarkRead(box, unread, async (lastId) => {
+    await service.markRead(lastId);
+    const messageIds = unread.slice(0, unread.indexOf(lastId) + 1);
+    qc.setQueryData<DirectMessage[]>(['messages', idOf(thread)], (list) => list && applyReceipt(list, { messageIds, readAt: new Date().toISOString() }));
+    void qc.invalidateQueries({ queryKey: ['threads'] });
+  });
   const send = async (text: string, attachment?: Attachment) => {
     await service.send(thread, text, attachment);
     void qc.invalidateQueries({ queryKey: ['messages', idOf(thread)] });
@@ -95,7 +101,10 @@ function Log({ thread, service }: { thread: ThreadInfo; service: MessagesService
             return (
               <div key={m.id} className={`tw-flex tw-flex-col tw-gap-1 [overflow-wrap:anywhere] ${mine ? 'tw-items-end' : 'tw-items-start'}`}>
                 <Bubble mine={mine} text={m.text} attachment={m.attachment} />
-                <time dateTime={m.at} className="tw-px-1 tw-text-[11px] tw-text-slate-500">{when(m.at)}</time>
+                <div data-message={m.id} className="tw-flex tw-items-center tw-gap-1 tw-px-1 tw-text-[11px] tw-text-slate-500">
+                  <time dateTime={m.at}>{when(m.at)}</time>
+                  {mine && m.status && <ReadReceipt status={m.status} deliveredAt={m.deliveredAt} readAt={m.readAt} />}
+                </div>
               </div>
             );
           })}
@@ -214,6 +223,17 @@ export function MessagesPage({ bare }: { bare?: boolean }) {
     void qc.invalidateQueries({ queryKey: ['threads'] });
     void qc.invalidateQueries({ queryKey: ['messages'] });
   }), [qc]);
+  const userId = user?.id;
+  useEffect(() => onReceipt((change) => {
+    if (!change.messageIds) return;
+    const queryKey = ['messages', `${change.patientId}|${change.doctorId}`];
+    const list = qc.getQueryData<DirectMessage[]>(queryKey);
+    if (list) qc.setQueryData(queryKey, applyReceipt(list, change));
+    // An answer already on its way may be older than this receipt, and a message just sent may not be here yet.
+    if (qc.isFetching({ queryKey }) || (list && !change.messageIds.every((id) => list.some((m) => m.id === id)))) void qc.invalidateQueries({ queryKey });
+    // Read in another tab of this user, so the unread count is old.
+    if (change.readByUserId === userId) void qc.invalidateQueries({ queryKey: ['threads'] });
+  }), [qc, userId]);
   const body = <Load q={threads}>{(list) => <Inbox list={list} service={service} />}</Load>;
   return bare ? <><PageName>{t('Messages')}</PageName>{body}</> : <Page name={t('Doctor Chat')}>{body}</Page>;
 }

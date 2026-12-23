@@ -356,6 +356,9 @@ export interface QueueEntry {
   appointmentId?: string;
 }
 
+/** Delivered means the other person's browser has it. Read means they saw it. */
+export type MessageStatus = 'sent' | 'delivered' | 'read';
+
 export interface DirectMessage {
   id: string;
   patientId: string;
@@ -364,6 +367,10 @@ export interface DirectMessage {
   text: string;
   at: string;
   attachment?: Attachment;
+  /** Missing on demo messages from before receipts, which count as read. */
+  status?: MessageStatus;
+  deliveredAt?: string;
+  readAt?: string;
 }
 
 export interface MessageThread {

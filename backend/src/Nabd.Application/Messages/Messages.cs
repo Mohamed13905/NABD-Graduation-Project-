@@ -19,7 +19,10 @@ public sealed record MessageThreadDto(
     MessagePreviewDto? LastMessage);
 
 public sealed record DirectMessageDto(
-    Guid Id, Guid PatientId, Guid DoctorId, bool IsFromDoctor, string Text, AttachmentDto? Attachment, DateTime SentAt, DateTime? ReadAt);
+    Guid Id, Guid PatientId, Guid DoctorId, bool IsFromDoctor, string Text, AttachmentDto? Attachment, DateTime SentAt, DateTime? DeliveredAt, DateTime? ReadAt)
+{
+    public MessageStatus Status => ReadAt is not null ? MessageStatus.Read : DeliveredAt is not null ? MessageStatus.Delivered : MessageStatus.Sent;
+}
 
 internal static class MessageRules
 {
@@ -66,7 +69,7 @@ internal sealed class Parties(INabdDb db, AccessRules access)
 /// <summary>Everyone the signed-in user has written with or may write to, latest conversation first.</summary>
 public sealed record ListThreadsQuery : IRequest<Result<MessageThreadDto[]>>;
 
-/// <summary>The latest 200 messages with one person, oldest first. Opening them marks the other side's messages read.</summary>
+/// <summary>The latest 200 messages with one person, oldest first. Fetching them does not mark them read: see <see cref="MarkMessagesReadCommand"/>.</summary>
 public sealed record GetThreadQuery(Guid? PatientId, Guid? DoctorId) : IRequest<Result<DirectMessageDto[]>>;
 
 /// <summary>Patients give doctorId; doctors give patientId. A message needs text, a file uploaded for it, or both.</summary>
@@ -119,16 +122,7 @@ public sealed class MessagesHandler(
     {
         var pair = await parties.PairAsync(q.PatientId, q.DoctorId, ct);
         if (pair.IsFailure) return pair.Error;
-        var (patientId, doctorId, isDoctor) = pair.Value;
-
-        var unread = await db.DirectMessages.Where(m => m.PatientId == patientId && m.DoctorId == doctorId && m.IsFromDoctor != isDoctor && m.ReadAt == null).ToListAsync(ct);
-        if (unread.Count > 0)
-        {
-            var now = clock.GetUtcNow().UtcDateTime;
-            unread.ForEach(m => m.MarkRead(now));
-            await db.SaveChangesAsync(ct);
-        }
-
+        var (patientId, doctorId, _) = pair.Value;
         var latest = Project(db.DirectMessages.Where(m => m.PatientId == patientId && m.DoctorId == doctorId).OrderByDescending(m => m.SentAt).Take(200));
         return (await latest.ToArrayAsync(ct)).OrderBy(m => m.SentAt).ToArray();
     }
@@ -164,7 +158,7 @@ public sealed class MessagesHandler(
         // The message is saved, so a failed live update is only logged. Each browser reads the thread again through the API.
         try
         {
-            await live.SendAsync(LiveChannel.Chat, [users.Patient, users.Doctor], "MessageCreated", new MessageUpdate(patientId, doctorId, sent.Value.Id));
+            await live.SendAsync(LiveChannel.Chat, [users.Patient, users.Doctor], "MessageCreated", new MessageUpdate(patientId, doctorId, sent.Value.Id, isDoctor));
         }
         catch (Exception e)
         {
@@ -208,5 +202,5 @@ public sealed class MessagesHandler(
         from m in messages
         from f in db.MedicalFiles.Where(f => f.Id == m.MedicalFileId).DefaultIfEmpty()
         select new DirectMessageDto(m.Id, m.PatientId, m.DoctorId, m.IsFromDoctor, m.Content,
-            f == null ? null : new AttachmentDto(f.Id, f.FileName, f.ContentType, f.SizeBytes), m.SentAt, m.ReadAt);
+            f == null ? null : new AttachmentDto(f.Id, f.FileName, f.ContentType, f.SizeBytes), m.SentAt, m.DeliveredAt, m.ReadAt);
 }

@@ -1829,3 +1829,28 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223160735_MessageDeliveredAt'
+)
+BEGIN
+    ALTER TABLE [DirectMessages] ADD [DeliveredAt] datetime2 NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223160735_MessageDeliveredAt'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261223160735_MessageDeliveredAt', N'8.0.34');
+END;
+GO
+
+COMMIT;
+GO
+

@@ -78,7 +78,7 @@ public class ClinicTests(ApiFixture api) : IClassFixture<ApiFixture>
                 "/api/physio/prescriptions" when method == HttpMethod.Post => [patient, admin],
                 _ when path.StartsWith("/api/physio/sessions/") => [patient, admin],
                 _ when path.StartsWith("/api/physio") => [admin],
-                _ when path.StartsWith("/api/messages") => [admin],
+                _ when path.StartsWith("/api/messages") || path.StartsWith("/api/chat/messages/") => [admin],
                 _ when path.StartsWith("/api/articles") => [patient, admin],
                 "/api/appointments/hold" or "/api/appointments/mine" or "/api/queue/mine" or "/api/payments/methods" or "/api/payments/checkout" => [doctor, admin],
                 _ when path.StartsWith("/api/queue") && path != "/api/queue/check-in" => [patient],

@@ -13,7 +13,7 @@ namespace Nabd.Application.Live;
 public enum LiveChannel { Queue, Notifications, Conversations, Chat }
 
 /// <summary>
-/// Tells open browsers that something changed. Messages carry ids and statuses only, and the browser then reads the data through the API,
+/// Tells open browsers that something changed. Messages carry ids, statuses and times only, and the browser then reads the data through the API,
 /// where the access rules apply.
 /// </summary>
 public interface ILiveUpdates
@@ -28,7 +28,9 @@ public sealed record PaymentUpdate(Guid PaymentId, Guid AppointmentId, PaymentSt
 public sealed record NotificationUpdate(Guid NotificationId);
 public sealed record ConversationUpdate(Guid ConversationId, ConversationStatus Status);
 public sealed record EmergencyUpdate(Guid ConversationId);
-public sealed record MessageUpdate(Guid PatientId, Guid DoctorId, Guid MessageId);
+public sealed record MessageUpdate(Guid PatientId, Guid DoctorId, Guid MessageId, bool IsFromDoctor);
+public sealed record MessagesDeliveredUpdate(string ConversationId, Guid PatientId, Guid DoctorId, Guid[] MessageIds, DateTime DeliveredAt);
+public sealed record MessagesReadUpdate(string ConversationId, Guid PatientId, Guid DoctorId, Guid[] MessageIds, Guid ReadByUserId, DateTime ReadAt);
 
 /// <summary>
 /// Works out who may know about a change at the moment it happens, so nobody keeps receiving updates they lost the right to.

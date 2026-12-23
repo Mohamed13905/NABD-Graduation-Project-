@@ -71,6 +71,8 @@ public sealed class DirectMessage : TenantEntity
     public string Content { get; private set; } = null!;
     public Guid? MedicalFileId { get; private set; }
     public DateTime SentAt { get; private set; }
+    /// <summary>When the recipient's browser first had the message.</summary>
+    public DateTime? DeliveredAt { get; private set; }
     public DateTime? ReadAt { get; private set; }
 
     /// <summary>The caller must first check that the doctor treats this patient, and that the sender uploaded the file for this patient.</summary>
@@ -85,7 +87,14 @@ public sealed class DirectMessage : TenantEntity
         };
     }
 
-    public void MarkRead(DateTime now) => ReadAt ??= now;
+    public void MarkDelivered(DateTime now) => DeliveredAt ??= now;
+
+    /// <summary>A message that was read was also delivered.</summary>
+    public void MarkRead(DateTime now)
+    {
+        MarkDelivered(now);
+        ReadAt ??= now;
+    }
 }
 
 /// <summary>A public health article by a doctor. Without a specialty it is general preventive care.</summary>

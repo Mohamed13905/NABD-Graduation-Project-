@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,6 +25,7 @@ async function open(path: string, as?: string, lang: 'ar' | 'en' = 'en') {
   return userEvent.setup();
 }
 
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 beforeEach(async () => { localStorage.clear(); await resetStore(); });
 
 describe('every page opens', () => {
@@ -129,6 +130,40 @@ it('keeps each doctor’s messages in their own conversation', async () => {
   expect(list.getByRole('button', { name: /Dr. Sara Nabil/ })).toBeInTheDocument();
   await user.type(list.getByRole('searchbox'), 'zzz');
   expect(list.getByText('No matching conversations')).toBeInTheDocument();
+});
+
+it('shows a message as delivered, then as read once the doctor sees it in a visible tab', async () => {
+  let tab: DocumentVisibilityState = 'hidden';
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => tab);
+  // jsdom has no layout, so everything counts as on screen.
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(private seen: (entries: object[]) => void) {}
+    observe(target: Element) { queueMicrotask(() => this.seen([{ target, isIntersecting: true }])); }
+    disconnect() {}
+  });
+  const statusOf = async () => (await api.threads()).flatMap((x) => x.messages).find((m) => m.text === 'Any side effects?')?.status;
+
+  const patient = await open('/messages', 'patient');
+  await patient.click(await screen.findByRole('button', { name: /Dr. Sara Nabil/ }));
+  await patient.type(await screen.findByRole('textbox', { name: 'Write a message…' }), 'Any side effects?{Enter}');
+  expect(await screen.findByRole('img', { name: 'Sent' })).toBeInTheDocument();
+  cleanup();
+
+  const doctor = await open('/doctor/messages', 'sara');
+  await doctor.click(await screen.findByRole('button', { name: /1 unread/ }));
+  await within(await screen.findByRole('log')).findByText('Any side effects?');
+  await waitFor(async () => expect(await statusOf()).toBe('delivered'));
+  await new Promise((done) => setTimeout(done, 600));
+  expect(await statusOf()).toBe('delivered');
+  tab = 'visible';
+  document.dispatchEvent(new Event('visibilitychange'));
+  await waitFor(async () => expect(await statusOf()).toBe('read'), { timeout: 3000 });
+  await waitFor(() => expect(screen.queryByText('1 unread')).toBeNull());
+  cleanup();
+
+  const again = await open('/messages', 'patient');
+  await again.click(await screen.findByRole('button', { name: /Dr. Sara Nabil/ }));
+  expect(await screen.findByRole('img', { name: /^Read · / })).toHaveAttribute('data-status', 'read');
 });
 
 it('ends a conversation only after the patient confirms, and keeps it in history', async () => {
