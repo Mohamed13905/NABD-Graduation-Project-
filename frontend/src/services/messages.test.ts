@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from '../api';
+import { api, toAttachment } from '../api';
 import { DEMO_PASSWORD } from '../api/mock/seed';
 import { resetStore } from '../api/mock/store';
+import { httpChat } from './aiChatService';
 import { articlesService, fromServerArticle, httpArticles, mockArticles } from './articlesService';
 import { settings } from './http';
 import { httpMessages, mockMessages } from './messagesService';
@@ -42,6 +43,21 @@ describe('messages over HTTP', () => {
     expect([calls[1].url, form.get('patientId'), form.get('doctorId')]).toEqual(['/api/messages/attachments', 'p1', null]);
     expect(JSON.parse(String(calls[2].init.body))).toEqual({ patientId: 'p1', text: null, attachmentId: 'f1' });
     expect([sent.from, sent.attachment?.kind, sent.attachment?.url]).toEqual(['Doctor', 'image', '/api/files/f1']);
+  });
+
+  it.each([
+    ['an image', new File(['png'], 'scan.png', { type: 'image/png' }), 'scan.png'],
+    ['a voice note', new File(['webm'], 'voice-note', { type: 'audio/webm;codecs=opus' }), 'voice-note'],
+  ])('uploads %s as the chat box hands it over', async (_, file, name) => {
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: () => 'blob:picked' }));
+    const conversation = { id: 'c1', specialtyKey: 'ent', status: 'in_progress', isEmergency: false, lastActivityAt: '2026-12-21T10:00:00Z', messages: [] };
+    const calls = server(json({ id: 'f1' }), json(message), json({ id: 'f2' }), json({ aiAvailable: true, conversation }));
+    await httpMessages('Patient').send({ patientId: 'p1', doctorId: 'd1' }, '', toAttachment(file));
+    await httpChat.send('c1', { clientMessageId: 'u1', text: '', attachment: toAttachment(file) }, 'ar');
+    expect(calls.map((c) => c.url)).toEqual([
+      'blob:picked', '/api/messages/attachments', '/api/messages', 'blob:picked', '/api/conversations/c1/attachments', '/api/conversations/c1/messages',
+    ]);
+    expect(((calls[1].init.body as FormData).get('file') as File).name).toBe(name);
   });
 });
 

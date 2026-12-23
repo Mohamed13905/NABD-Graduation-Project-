@@ -86,7 +86,7 @@ Patients need a confirmed or completed visit in a physical therapy specialty (`c
 Patients name a doctor with `doctorId`; doctors name a patient with `patientId`. The server fills in the signed-in side.
 
 1. A patient may write to a doctor they have a confirmed, completed or missed visit with. A doctor may write to patients they may open. Either may answer once the other has written. Anyone else gets 404 `message.thread_not_found`.
-2. `GET /messages/threads` lists everyone the user has written with or may write to, with both names, `lastMessageAt` and `unread`, latest first.
+2. `GET /messages/threads` lists everyone the user has written with or may write to, with both names, `lastMessageAt`, `unread` and `lastMessage` (`text`, at most 120 characters, `isFromDoctor` and `attachment`, or null), latest first.
 3. `GET /messages` returns the latest 200 messages, oldest first, and marks the other side's messages read.
 4. `POST /messages/attachments` takes `file` (the same types and 10 MB limit as AI chat) and the same `patientId` or `doctorId` form field. `POST /messages` takes `text` and `attachmentId`; one of the two is enough. A file is sent once, by the person who uploaded it. Both sides may open it at `GET /files/{id}`.
 5. The other side gets one `direct_message` notification, without the text, until they read the thread. Both get `MessageCreated` on `/hubs/chat`.

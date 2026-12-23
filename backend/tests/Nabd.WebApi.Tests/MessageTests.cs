@@ -40,6 +40,7 @@ public class MessageTests(ApiFixture fixture) : ChatSteps(fixture), IClassFixtur
         await c.Doctor.FailsAsync(HttpStatusCode.NotFound, "message.thread_not_found", Post, "/api/messages", new { patientId = strangerId, text = "Hi" });
         var thread = (await patient.GetAsync("/api/messages/threads"))[0];
         Assert.Equal((c.DoctorId, JsonValueKind.Null), (thread.GetProperty("doctorId").GetGuid(), thread.GetProperty("lastMessageAt").ValueKind));
+        Assert.Equal(JsonValueKind.Null, thread.GetProperty("lastMessage").ValueKind);
 
         var (hub, received) = await ListenAsync(c.Doctor, "chat", "MessageCreated");
         await using (hub)
@@ -53,6 +54,7 @@ public class MessageTests(ApiFixture fixture) : ChatSteps(fixture), IClassFixtur
         // One notification until the doctor reads the thread.
         Assert.Equal(1, await UnreadNotificationsAsync(c.Doctor));
         Assert.Equal(2, (await c.Doctor.GetAsync("/api/messages/threads"))[0].GetProperty("unread").GetInt32());
+        Assert.Equal("It makes me dizzy.", (await c.Doctor.GetAsync("/api/messages/threads"))[0].GetProperty("lastMessage").GetProperty("text").GetString());
         var log = await c.Doctor.GetAsync($"/api/messages?patientId={patientId}");
         Assert.Equal(["Is the dose right?", "It makes me dizzy."], log.EnumerateArray().Select(m => m.GetProperty("text").GetString()));
         Assert.Equal(0, (await c.Doctor.GetAsync("/api/messages/threads"))[0].GetProperty("unread").GetInt32());
@@ -62,6 +64,8 @@ public class MessageTests(ApiFixture fixture) : ChatSteps(fixture), IClassFixtur
         var answer = await c.Doctor.PostAsync("/api/messages", new { patientId, text = (string?)null, attachmentId = photo });
         Assert.Equal(("", "rash.png", true), (answer.GetProperty("text").GetString(), answer.GetProperty("attachment").GetProperty("fileName").GetString(), answer.GetProperty("isFromDoctor").GetBoolean()));
         await c.Doctor.FailsAsync(HttpStatusCode.NotFound, "attachment.not_found", Post, "/api/messages", new { patientId, attachmentId = photo });
+        var preview = (await patient.GetAsync("/api/messages/threads"))[0].GetProperty("lastMessage");
+        Assert.Equal(("", true, "image/png"), (preview.GetProperty("text").GetString(), preview.GetProperty("isFromDoctor").GetBoolean(), preview.GetProperty("attachment").GetProperty("contentType").GetString()));
         foreach (var (who, status) in new[] { (patient, HttpStatusCode.OK), (c.Doctor, HttpStatusCode.OK), (stranger, HttpStatusCode.NotFound) })
         {
             using var response = await who.SendAsync(Get, $"/api/files/{photo}");

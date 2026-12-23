@@ -115,6 +115,22 @@ it('stops the chat on a red flag and offers a call', async () => {
   expect(screen.queryByRole('button', { name: 'End Conversation' })).toBeNull();
 });
 
+it('keeps each doctor’s messages in their own conversation', async () => {
+  const user = await open('/messages', 'patient');
+  const list = within(await screen.findByRole('region', { name: 'Conversations' }));
+  expect(screen.getByText('Choose a conversation')).toBeInTheDocument();
+  await user.click(await list.findByRole('button', { name: /Dr. Sara Nabil/ }));
+  await screen.findByRole('log');
+  await user.type(screen.getByRole('textbox', { name: 'Write a message…' }), 'Better, thanks{Enter}');
+  expect(await list.findByText('You:')).toBeInTheDocument();
+  expect(await within(screen.getByRole('log')).findByText('Better, thanks')).toBeInTheDocument();
+
+  await user.type(list.getByRole('searchbox'), 'internal');
+  expect(list.getByRole('button', { name: /Dr. Sara Nabil/ })).toBeInTheDocument();
+  await user.type(list.getByRole('searchbox'), 'zzz');
+  expect(list.getByText('No matching conversations')).toBeInTheDocument();
+});
+
 it('ends a conversation only after the patient confirms, and keeps it in history', async () => {
   const user = await open('/triage', 'patient');
   await user.click(await screen.findByRole('checkbox'));

@@ -11,8 +11,12 @@ using Nabd.Domain.Records;
 
 namespace Nabd.Application.Messages;
 
+/// <summary>The start of the latest message, for the preview in the list.</summary>
+public sealed record MessagePreviewDto(string Text, bool IsFromDoctor, AttachmentDto? Attachment);
+
 public sealed record MessageThreadDto(
-    Guid PatientId, Guid DoctorId, string PatientNameEn, string PatientNameAr, string DoctorNameEn, string DoctorNameAr, DateTime? LastMessageAt, int Unread);
+    Guid PatientId, Guid DoctorId, string PatientNameEn, string PatientNameAr, string DoctorNameEn, string DoctorNameAr, DateTime? LastMessageAt, int Unread,
+    MessagePreviewDto? LastMessage);
 
 public sealed record DirectMessageDto(
     Guid Id, Guid PatientId, Guid DoctorId, bool IsFromDoctor, string Text, AttachmentDto? Attachment, DateTime SentAt, DateTime? ReadAt);
@@ -78,6 +82,9 @@ public sealed class MessagesHandler(
     IRequestHandler<SendDirectMessageCommand, Result<DirectMessageDto>>,
     IRequestHandler<UploadMessageFileCommand, Result<AttachmentDto>>
 {
+    /// <summary>SQL's SUBSTRING accepts a length past the end of the text.</summary>
+    private const int PreviewLength = 120;
+
     private readonly Parties parties = new(db, access);
 
     public async Task<Result<MessageThreadDto[]>> Handle(ListThreadsQuery q, CancellationToken ct)
@@ -100,10 +107,13 @@ public sealed class MessagesHandler(
     private IQueryable<MessageThreadDto> Threads(IQueryable<Domain.Patients.Patient> patients, IQueryable<Domain.Doctors.Doctor> doctors, bool isDoctor) =>
         from p in patients
         from d in doctors
-        let last = db.DirectMessages.Where(m => m.PatientId == p.Id && m.DoctorId == d.Id).Max(m => (DateTime?)m.SentAt)
-        orderby last == null, last descending
-        select new MessageThreadDto(p.Id, d.Id, p.Name.En, p.Name.Ar, d.Name.En, d.Name.Ar, last,
-            db.DirectMessages.Count(m => m.PatientId == p.Id && m.DoctorId == d.Id && m.ReadAt == null && m.IsFromDoctor != isDoctor));
+        from last in db.DirectMessages.Where(m => m.PatientId == p.Id && m.DoctorId == d.Id).OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id).Take(1).DefaultIfEmpty()
+        from f in db.MedicalFiles.Where(f => f.Id == last.MedicalFileId).DefaultIfEmpty()
+        orderby last == null, last.SentAt descending
+        select new MessageThreadDto(p.Id, d.Id, p.Name.En, p.Name.Ar, d.Name.En, d.Name.Ar, last == null ? null : last.SentAt,
+            db.DirectMessages.Count(m => m.PatientId == p.Id && m.DoctorId == d.Id && m.ReadAt == null && m.IsFromDoctor != isDoctor),
+            last == null ? null : new MessagePreviewDto(last.Content.Substring(0, PreviewLength), last.IsFromDoctor,
+                f == null ? null : new AttachmentDto(f.Id, f.FileName, f.ContentType, f.SizeBytes)));
 
     public async Task<Result<DirectMessageDto[]>> Handle(GetThreadQuery q, CancellationToken ct)
     {

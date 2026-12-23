@@ -74,7 +74,11 @@ export function toAttachment(file: File, durationSec?: number): Attachment {
   if (!kind) throw new ApiError(400, 'This file type is not supported. Use JPG, PNG, WebP, MP4, WebM or PDF.');
   if (file.size > MAX_FILE_MB * 1024 * 1024) throw new ApiError(400, 'The file is larger than 10 MB.');
   const a: Attachment = { id: id(), name: file.name, kind, durationSec };
-  if (typeof URL.createObjectURL === 'function') rememberUrl(a.id, URL.createObjectURL(file));
+  if (typeof URL.createObjectURL === 'function') {
+    // The upload to the server reads the file back from this address.
+    a.url = URL.createObjectURL(file);
+    rememberUrl(a.id, a.url);
+  }
   return a;
 }
 

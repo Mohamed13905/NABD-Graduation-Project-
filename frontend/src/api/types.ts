@@ -381,6 +381,8 @@ export interface ThreadInfo {
   doctorNameEn?: string;
   doctorNameAr?: string;
   lastMessageAt?: string;
+  /** The latest message, for the preview in the list. The server shortens its text. */
+  lastMessage?: Pick<DirectMessage, 'from' | 'text' | 'attachment'>;
   unread: number;
 }
 

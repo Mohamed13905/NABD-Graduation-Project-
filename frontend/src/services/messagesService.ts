@@ -17,24 +17,29 @@ export interface MessagesService {
 
 export const mockMessages: MessagesService = {
   threads: async () => (await api.threads()).map((t) => ({
-    patientId: t.patientId, doctorId: t.doctorId, lastMessageAt: t.messages.at(-1)?.at, unread: 0,
+    patientId: t.patientId, doctorId: t.doctorId, lastMessageAt: t.messages.at(-1)?.at, lastMessage: t.messages.at(-1), unread: 0,
   })),
   messages: async (thread) => (await api.threads()).find((t) => t.patientId === thread.patientId && t.doctorId === thread.doctorId)?.messages ?? [],
   send: (thread, text, attachment) => api.sendDirect(thread, text, attachment),
 };
 
+interface ServerFile { id: string; fileName: string; contentType: string }
 interface ServerThread {
   patientId: string; doctorId: string; patientNameEn: string; patientNameAr: string; doctorNameEn: string; doctorNameAr: string;
   lastMessageAt?: string | null; unread: number;
+  lastMessage?: { text: string; isFromDoctor: boolean; attachment?: ServerFile | null } | null;
 }
 interface ServerMessage {
   id: string; patientId: string; doctorId: string; isFromDoctor: boolean; text: string;
-  attachment?: { id: string; fileName: string; contentType: string } | null; sentAt: string;
+  attachment?: ServerFile | null; sentAt: string;
 }
+
+const fromServerFile = (f?: ServerFile | null): Attachment | undefined =>
+  f ? { id: f.id, name: f.fileName, kind: fileKind(f.contentType), url: `${settings.baseUrl}/files/${f.id}` } : undefined;
 
 export const fromServerMessage = (m: ServerMessage): DirectMessage => ({
   id: m.id, patientId: m.patientId, doctorId: m.doctorId, from: m.isFromDoctor ? 'Doctor' : 'Patient', text: m.text, at: m.sentAt,
-  attachment: m.attachment ? { id: m.attachment.id, name: m.attachment.fileName, kind: fileKind(m.attachment.contentType), url: `${settings.baseUrl}/files/${m.attachment.id}` } : undefined,
+  attachment: fromServerFile(m.attachment),
 });
 
 /** The server knows which side the caller is on, so it gets only the other person's id. */
@@ -50,7 +55,10 @@ async function upload(to: object, a: Attachment): Promise<string> {
 
 /** Built for the signed-in role, which decides whose id the server is sent. */
 export const httpMessages = (role: 'Patient' | 'Doctor'): MessagesService => ({
-  threads: async () => (await request<ServerThread[]>('/messages/threads')).map((t) => ({ ...t, lastMessageAt: t.lastMessageAt ?? undefined })),
+  threads: async () => (await request<ServerThread[]>('/messages/threads')).map((t) => ({
+    ...t, lastMessageAt: t.lastMessageAt ?? undefined,
+    lastMessage: t.lastMessage ? { from: t.lastMessage.isFromDoctor ? 'Doctor' : 'Patient', text: t.lastMessage.text, attachment: fromServerFile(t.lastMessage.attachment) } : undefined,
+  })),
   messages: async (thread) => (await request<ServerMessage[]>(`/messages?${new URLSearchParams(other(thread, role))}`)).map(fromServerMessage),
   send: async (thread, text, attachment) => {
     const to = other(thread, role);
