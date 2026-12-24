@@ -15,7 +15,7 @@ class MessagesCard extends StatelessWidget {
     final messages = context.read<MessageRepository>();
     final isDoctor = messages.isDoctor;
     return CountCard(
-      icon: Icons.chat_bubble_outline,
+      icon: Icons.mark_unread_chat_alt_outlined,
       title: l10n.messagesTitle,
       path: isDoctor ? '/doctor/messages' : '/patient/messages',
       changes: messages.changes,

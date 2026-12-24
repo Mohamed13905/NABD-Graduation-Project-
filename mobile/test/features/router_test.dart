@@ -31,5 +31,7 @@ void main() {
     expect(go('/clinic', clinic: false), isNull);
     expect(go('/patient', clinic: true), '/login');
     expect(go('/register', clinic: true), isNull);
+    expect(redirectFor(role: null, hasClinic: false, hasSeenWelcome: false, location: '/login'), '/welcome');
+    expect(redirectFor(role: UserRole.patient, hasClinic: true, hasSeenWelcome: false, location: '/patient'), isNull);
   });
 }

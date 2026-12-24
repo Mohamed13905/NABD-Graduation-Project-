@@ -6,11 +6,12 @@ import '../files/picked_file.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../session/session_manager.dart';
 import '../storage/local_store.dart';
+import '../voice/voice_recorder.dart';
 import 'attachments.dart';
 import 'auto_text.dart';
 import 'forms.dart';
 
-/// The message field with its file button. Unsent text is kept as a draft.
+/// The message field with its file and microphone buttons. Unsent text is kept as a draft.
 class ChatComposer extends StatefulWidget {
   const ChatComposer({
     super.key,
@@ -42,6 +43,7 @@ class _ChatComposerState extends State<ChatComposer> {
   late final _text = TextEditingController(text: _store.draft(_userId, widget.place));
   PickedFile? _file;
   ApiFailure? _failure;
+  bool _isRecording = false;
 
   @override
   void dispose() {
@@ -71,9 +73,21 @@ class _ChatComposerState extends State<ChatComposer> {
     _setFile(null);
   }
 
+  void _record(bool isRecording) {
+    if (isRecording) FocusScope.of(context).unfocus();
+    setState(() => _isRecording = isRecording);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    if (_isRecording) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        // A voice note is a message of its own. Typed text and a chosen file wait for the next one.
+        child: VoiceRecorder(onSend: (recording, text) => widget.onSend(text, recording.file), onClose: () => _record(false)),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Column(
@@ -125,7 +139,11 @@ class _ChatComposerState extends State<ChatComposer> {
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
+              IconButton(
+                tooltip: l10n.voiceRecord,
+                onPressed: widget.enabled ? () => _record(true) : null,
+                icon: const Icon(Icons.mic_none),
+              ),
               IconButton.filled(tooltip: l10n.send, onPressed: widget.enabled ? _send : null, icon: const Icon(Icons.send)),
             ],
           ),

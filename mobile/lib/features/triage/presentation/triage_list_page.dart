@@ -21,9 +21,9 @@ class TriageListPage extends StatelessWidget {
     final l10n = L10n.of(context);
     final triage = context.read<TriageRepository>();
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.triageTitle)),
+      appBar: AppBar(title: Text(l10n.previousChats)),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/patient/triage/new'),
+        onPressed: () => context.go('/patient/triage'),
         icon: const Icon(Icons.add),
         label: Text(l10n.newConversation),
       ),
@@ -41,8 +41,6 @@ class TriageListPage extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                     children: [
-                      Text(l10n.previousChats, style: context.text.titleMedium),
-                      const SizedBox(height: 12),
                       if (items.isEmpty) Text(l10n.noConversations, style: TextStyle(color: context.nabd.muted)),
                       for (final item in items) ...[_ConversationTile(item), const SizedBox(height: 10)],
                     ],

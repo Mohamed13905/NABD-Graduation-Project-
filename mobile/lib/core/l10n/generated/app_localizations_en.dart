@@ -111,9 +111,6 @@ class L10nEn extends L10n {
   String get welcomeBack => 'Welcome back!';
 
   @override
-  String get loginLead => 'Sign in to continue';
-
-  @override
   String get signIn => 'Sign in';
 
   @override
@@ -251,11 +248,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String demoAccounts(String password) {
-    return 'Demo data: patient@nabd.test, sara@nabd.test or mariam@nabd.test, with the password $password';
-  }
-
-  @override
   String get triageTitle => 'NABD AI';
 
   @override
@@ -272,18 +264,12 @@ class L10nEn extends L10n {
   String get noConversations => 'No conversations yet';
 
   @override
-  String get chooseTriageSpecialty => 'Choose a specialty to start';
-
-  @override
   String get specialtyFixed =>
       'The specialty stays the same for the whole conversation.';
 
   @override
   String get triageConsent =>
       'I agree that an AI service processes my messages, and that a doctor reviews them.';
-
-  @override
-  String get noAiSpecialties => 'No specialty offers AI chat now.';
 
   @override
   String get emergencyBar =>
@@ -1317,4 +1303,1005 @@ class L10nEn extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get welcomeDoctorTitle => 'Choose your perfect doctor';
+
+  @override
+  String get welcomeDoctorBody => 'Find the right specialist for your needs.';
+
+  @override
+  String get welcomeBookTitle => 'Schedule your appointments';
+
+  @override
+  String get welcomeBookBody =>
+      'With NABD, booking is simple. Your wellness starts here.';
+
+  @override
+  String get welcomeCareTitle => 'Get answers a doctor has checked';
+
+  @override
+  String get welcomeCareBody =>
+      'Describe your symptoms to NABD AI. A doctor reviews every conversation.';
+
+  @override
+  String get patientLoginLead =>
+      'Sign in to book doctors and care for your health.';
+
+  @override
+  String get doctorWelcome => 'Welcome, Doctor';
+
+  @override
+  String get doctorLoginLead =>
+      'Sign in to review cases and follow your patients.';
+
+  @override
+  String get doctorAccounts => 'Doctor accounts are created by the clinic.';
+
+  @override
+  String get setFirstPassword => 'First time? Set your password';
+
+  @override
+  String get fillDemo => 'Fill in the demo account';
+
+  @override
+  String get patientHomeLead => 'How are you feeling today?';
+
+  @override
+  String get doctorHomeLead => 'Here is what needs you today.';
+
+  @override
+  String get searchDoctors => 'Search for a doctor or specialty';
+
+  @override
+  String get yourSchedule => 'Your schedule';
+
+  @override
+  String get seeMore => 'See more';
+
+  @override
+  String get noUpcoming => 'No upcoming visits.';
+
+  @override
+  String get categories => 'Specialties';
+
+  @override
+  String get ourDoctors => 'Our doctors';
+
+  @override
+  String get book => 'Book';
+
+  @override
+  String get noDoctorsFound => 'No doctors match your search.';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navVisits => 'Visits';
+
+  @override
+  String get navChats => 'Chats';
+
+  @override
+  String get navReviews => 'Reviews';
+
+  @override
+  String get navAccount => 'Account';
+
+  @override
+  String get darkMode => 'Dark mode';
+
+  @override
+  String get myClinic => 'Clinic';
+
+  @override
+  String yearsOfExperience(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years of experience',
+      one: '1 year of experience',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get noNotifications => 'No notifications yet.';
+
+  @override
+  String get unread => 'Unread';
+
+  @override
+  String get queueTitle => 'Live queue';
+
+  @override
+  String get navQueue => 'Queue';
+
+  @override
+  String get queueNone => 'You are not in a queue today.';
+
+  @override
+  String get queueHow =>
+      'Check in from My appointments when you arrive, from one hour before your visit.';
+
+  @override
+  String get queueLive => 'This page updates by itself.';
+
+  @override
+  String get nowServing => 'Now serving';
+
+  @override
+  String get yourTicket => 'Your ticket';
+
+  @override
+  String get queueYourTurn => 'It is your turn. Please enter the clinic.';
+
+  @override
+  String get queueSkipped =>
+      'You were not there when called. Please ask at the reception.';
+
+  @override
+  String get queueDone => 'Your visit is complete.';
+
+  @override
+  String get checkIn => 'Check in';
+
+  @override
+  String get callNext => 'Call the next patient';
+
+  @override
+  String get finishVisit => 'Finish the visit';
+
+  @override
+  String get notHere => 'Patient is not here';
+
+  @override
+  String get callAgain => 'Call';
+
+  @override
+  String get queueNobody => 'Nobody is with you now';
+
+  @override
+  String get queueEmpty => 'No patients are waiting.';
+
+  @override
+  String get queueStatusWaiting => 'Waiting';
+
+  @override
+  String get queueStatusNow => 'With the doctor';
+
+  @override
+  String get queueStatusDone => 'Done';
+
+  @override
+  String get queueStatusSkipped => 'Not there';
+
+  @override
+  String get errorQueueEarly =>
+      'You can check in from one hour before your appointment.';
+
+  @override
+  String get errorQueueDay =>
+      'Only a confirmed visit today can join the queue.';
+
+  @override
+  String get errorQueueBusy => 'Finish the current visit first.';
+
+  @override
+  String get errorQueueMoved => 'This place in the queue has already changed.';
+
+  @override
+  String queueAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count patients ahead of you',
+      one: '1 patient ahead of you',
+      zero: 'You are next',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String queueWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count patients are waiting',
+      one: '1 patient is waiting',
+      zero: 'Nobody is waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationsUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread notifications',
+      one: '1 unread notification',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String queueCardTitle(int number) {
+    return 'You are in the queue: number $number';
+  }
+
+  @override
+  String queueEntry(int number, String name) {
+    return '$number. $name';
+  }
+
+  @override
+  String get queueToday => 'Your patients at the clinic today';
+
+  @override
+  String get recordsTitle => 'Medical history';
+
+  @override
+  String get recordsCard => 'Your prescriptions, test results and files';
+
+  @override
+  String get prescriptionsTab => 'Prescriptions';
+
+  @override
+  String get filesTab => 'Labs and files';
+
+  @override
+  String get noFiles => 'No files yet.';
+
+  @override
+  String get labTest => 'Lab test';
+
+  @override
+  String get radiology => 'Radiology';
+
+  @override
+  String get otherDocument => 'Other document';
+
+  @override
+  String get diagnosis => 'Diagnosis';
+
+  @override
+  String get dosage => 'Dosage';
+
+  @override
+  String get frequency => 'Frequency';
+
+  @override
+  String get duration => 'Duration';
+
+  @override
+  String get instructions => 'Instructions';
+
+  @override
+  String get requestedTests => 'Requested tests';
+
+  @override
+  String get doctorNotes => 'Doctor’s notes';
+
+  @override
+  String get doctorComment => 'Doctor’s comment';
+
+  @override
+  String get fileIsPrivate => 'Only you can see this file.';
+
+  @override
+  String fileWaits(String specialty) {
+    return 'Waiting for a doctor: $specialty';
+  }
+
+  @override
+  String get uploadTitle => 'Upload a file';
+
+  @override
+  String get uploadChoose => 'Choose a photo or PDF';
+
+  @override
+  String get uploadLimits =>
+      'Lab results, X-rays, scans or reports, up to 10 MB';
+
+  @override
+  String get uploadSend => 'Upload';
+
+  @override
+  String get uploadDone => 'Your file was uploaded.';
+
+  @override
+  String get fileKind => 'Type of file';
+
+  @override
+  String get whoSees => 'Who can see it';
+
+  @override
+  String get onlyMe => 'Only me';
+
+  @override
+  String doctorsOf(String specialty) {
+    return 'Doctors: $specialty';
+  }
+
+  @override
+  String get onlyMeHint => 'No doctor sees this file.';
+
+  @override
+  String get sharedHint =>
+      'Every doctor of this specialty can open this file and your medical record, and one can write a comment.';
+
+  @override
+  String get noteOptional => 'Note (optional)';
+
+  @override
+  String get profileTitle => 'My profile';
+
+  @override
+  String get profileSaved => 'Profile saved';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get area => 'Area';
+
+  @override
+  String get bloodType => 'Blood type';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get allergies => 'Allergies';
+
+  @override
+  String get chronicConditions => 'Chronic conditions';
+
+  @override
+  String get separateWithCommas => 'Separate with commas';
+
+  @override
+  String get entriesTooLong => 'Use at most 50 short entries.';
+
+  @override
+  String get insuranceTitle => 'Medical insurance';
+
+  @override
+  String get insuranceNone =>
+      'No insurance on file. Contact the clinic to add it.';
+
+  @override
+  String get insuranceChange => 'Only the clinic can change these details.';
+
+  @override
+  String get insuranceValid => 'Valid';
+
+  @override
+  String get insuranceExpired => 'Expired';
+
+  @override
+  String get policyNumber => 'Policy number';
+
+  @override
+  String get coverage => 'Coverage';
+
+  @override
+  String get validUntil => 'Valid until';
+
+  @override
+  String get noPrescribed =>
+      'No prescriptions yet. They appear here once your doctor sends them.';
+
+  @override
+  String get articlesTitle => 'Health articles';
+
+  @override
+  String get noArticles => 'No articles yet.';
+
+  @override
+  String get preventiveCare => 'Preventive care';
+
+  @override
+  String get articleNote =>
+      'For general information only. It does not replace a visit to your doctor.';
+
+  @override
+  String get branchesTitle => 'Our branches';
+
+  @override
+  String get branchesCard => 'Addresses, hours and phone numbers';
+
+  @override
+  String get noBranches => 'No branches yet.';
+
+  @override
+  String get branchUnavailable => 'Not available now';
+
+  @override
+  String get doctorHours => 'When doctors are here';
+
+  @override
+  String get callBranch => 'Call';
+
+  @override
+  String get directions => 'Directions';
+
+  @override
+  String get whatsAppHello =>
+      'Hello, I would like to ask about an appointment.';
+
+  @override
+  String get linkFailed => 'Could not open the link.';
+
+  @override
+  String get patientsTitle => 'My patients';
+
+  @override
+  String get patientsCard => 'Records, prescriptions and shared files';
+
+  @override
+  String get noPatientFound => 'No patient with this name.';
+
+  @override
+  String get patientRecord => 'Patient record';
+
+  @override
+  String get openRecord => 'Open the record';
+
+  @override
+  String get writePrescription => 'Write a prescription';
+
+  @override
+  String get noConditions => 'No recorded allergies or chronic conditions';
+
+  @override
+  String get noPatientPrescriptions =>
+      'No prescriptions in your specialty yet.';
+
+  @override
+  String get noPatientFiles => 'No files shared with your specialty.';
+
+  @override
+  String get commentForPatient => 'Comment for the patient';
+
+  @override
+  String get sendComment => 'Send comment';
+
+  @override
+  String get medicationName => 'Medicine name';
+
+  @override
+  String get addMedication => 'Add another medicine';
+
+  @override
+  String get removeMedication => 'Remove this medicine';
+
+  @override
+  String get durationOptional => 'Duration (optional)';
+
+  @override
+  String get instructionsOptional => 'Instructions (optional)';
+
+  @override
+  String get notesOptional => 'Notes for the patient (optional)';
+
+  @override
+  String get testName => 'Test name';
+
+  @override
+  String get addTest => 'Add test';
+
+  @override
+  String get removeTest => 'Remove test';
+
+  @override
+  String get fieldNeeded => 'Fill in this field.';
+
+  @override
+  String get prescriptionEmpty => 'Add a medicine or a test.';
+
+  @override
+  String get prescriptionFinal =>
+      'The patient sees it at once, and it cannot be changed in the app.';
+
+  @override
+  String get prescriptionUnsure =>
+      'It may have been sent. Check the patient’s record before you send it again.';
+
+  @override
+  String get sendPrescription => 'Send to the patient';
+
+  @override
+  String get discardQuestion => 'Leave without saving what you wrote?';
+
+  @override
+  String get discard => 'Leave';
+
+  @override
+  String get keepWriting => 'Keep writing';
+
+  @override
+  String get myArticles => 'My articles';
+
+  @override
+  String get myArticlesCard => 'Write health articles for patients';
+
+  @override
+  String get noArticlesYours => 'You have not published any articles yet.';
+
+  @override
+  String get writeArticle => 'Write an article';
+
+  @override
+  String get editArticle => 'Edit article';
+
+  @override
+  String get deleteArticle => 'Delete article';
+
+  @override
+  String get deleteArticleQuestion => 'Delete this article?';
+
+  @override
+  String get deleteArticleBody =>
+      'Patients will no longer see it. This cannot be undone.';
+
+  @override
+  String get articleLanguages =>
+      'Write in Arabic, English or both. Everyone who visits the clinic can read it.';
+
+  @override
+  String get articleTopic => 'Topic';
+
+  @override
+  String get titleArabic => 'Title in Arabic';
+
+  @override
+  String get bodyArabic => 'Text in Arabic';
+
+  @override
+  String get titleEnglish => 'Title in English';
+
+  @override
+  String get bodyEnglish => 'Text in English';
+
+  @override
+  String get chooseCover => 'Choose a cover image';
+
+  @override
+  String get publish => 'Publish';
+
+  @override
+  String get articlePublished => 'Your article is published.';
+
+  @override
+  String get errorCoverSize => 'The cover image must be at most 1 MB.';
+
+  @override
+  String patientNote(String note) {
+    return 'Patient’s note: $note';
+  }
+
+  @override
+  String prescriptionSent(String name) {
+    return 'Prescription sent to $name.';
+  }
+
+  @override
+  String sendPrescriptionQuestion(String name) {
+    return 'Send this prescription to $name?';
+  }
+
+  @override
+  String medicationNumber(int number) {
+    return 'Medicine $number';
+  }
+
+  @override
+  String morePatients(int shown, int total) {
+    return 'Showing $shown of $total. Search by name to find the others.';
+  }
+
+  @override
+  String ageYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years old',
+      one: '1 year old',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get careDermatology => 'Dermatology';
+
+  @override
+  String get careOrthopedics => 'Orthopedics';
+
+  @override
+  String get carePhysio => 'Physiotherapy';
+
+  @override
+  String get careEnt => 'ENT';
+
+  @override
+  String get careInternal => 'Internal Medicine';
+
+  @override
+  String get careLabs => 'Lab Tests & Radiology';
+
+  @override
+  String get askDermatology => 'Skin and hair';
+
+  @override
+  String get askOrthopedics => 'Bones and joints';
+
+  @override
+  String get askInternal => 'General health';
+
+  @override
+  String get askEnt => 'Sinuses and hearing';
+
+  @override
+  String get checkLabs => 'Check Your Labs';
+
+  @override
+  String get yourExercises => 'Your Exercises';
+
+  @override
+  String get askTitle => 'Ask About Your Condition';
+
+  @override
+  String get askLead =>
+      'Choose a specialty. You can type or send a voice note.';
+
+  @override
+  String get consentFirst => 'Tick this box first, then choose your specialty.';
+
+  @override
+  String get unavailableNow => 'Unavailable now';
+
+  @override
+  String get workspaceLead => 'A camera workspace, not a chat.';
+
+  @override
+  String get workspaceTile => 'Live camera, timer and rep counter';
+
+  @override
+  String get scanLabTitle => 'Scan & Lab Analysis';
+
+  @override
+  String get scanLabLead =>
+      'Two separate tools: one for scans, one for lab results.';
+
+  @override
+  String get radiologyTitle => 'Radiology & Imaging Scans';
+
+  @override
+  String get radiologyTile => 'X-ray, CT, MRI or ultrasound';
+
+  @override
+  String get labResultsTitle => 'Lab Tests & Results';
+
+  @override
+  String get labResultsTile => 'Upload a report or type your values';
+
+  @override
+  String get voiceRecord => 'Record a voice note';
+
+  @override
+  String get voiceRecording => 'Recording a voice note';
+
+  @override
+  String get voiceDiscard => 'Discard recording';
+
+  @override
+  String get voiceSend => 'Stop and send';
+
+  @override
+  String get voiceReady => 'Ready to send';
+
+  @override
+  String get voicePlay => 'Play voice note';
+
+  @override
+  String get voicePause => 'Pause voice note';
+
+  @override
+  String get voicePosition => 'Position in the voice note';
+
+  @override
+  String get errorMicDenied =>
+      'NABD cannot use the microphone. Allow it here, or in the phone’s settings if you blocked it.';
+
+  @override
+  String get errorMic =>
+      'The microphone cannot be used now. Another app may be using it.';
+
+  @override
+  String get errorVoiceShort =>
+      'That recording was too short. Record for at least one second.';
+
+  @override
+  String get errorVoicePlay =>
+      'This voice note cannot be played on this phone.';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get closeLabel => 'Close';
+
+  @override
+  String get cameraLive => 'Live camera';
+
+  @override
+  String get cameraIntro =>
+      'Turn on the camera to see yourself while you exercise.';
+
+  @override
+  String get cameraStart => 'Start camera';
+
+  @override
+  String get cameraStop => 'Stop camera';
+
+  @override
+  String get cameraPrivate =>
+      'The picture stays on this phone. Nothing is recorded or sent.';
+
+  @override
+  String get workspaceCameraDenied =>
+      'NABD cannot use the camera. Allow it here, or in the phone’s settings if you blocked it. You can still exercise with the timer and counter.';
+
+  @override
+  String get workspaceCameraError =>
+      'The camera cannot be used now. You can still exercise with the timer and counter.';
+
+  @override
+  String get countYourself =>
+      'Automatic counting is not connected here yet, so count your own reps.';
+
+  @override
+  String get chooseExercises => 'Choose Your Exercises';
+
+  @override
+  String get chooseExerciseFirst => 'Choose an exercise below to load it here.';
+
+  @override
+  String get exerciseSafety =>
+      'General exercises, not a treatment plan. Stop if you feel pain or dizziness, and ask your doctor first after an injury or surgery.';
+
+  @override
+  String get areaKnee => 'Knee';
+
+  @override
+  String get areaShoulder => 'Shoulder';
+
+  @override
+  String get areaLowerBack => 'Lower back';
+
+  @override
+  String get areaNeck => 'Neck';
+
+  @override
+  String get areaPosture => 'Posture';
+
+  @override
+  String exerciseAmount(int sets, int reps) {
+    return '$sets sets × $reps reps';
+  }
+
+  @override
+  String exerciseHold(int seconds) {
+    return 'Hold $seconds s';
+  }
+
+  @override
+  String exerciseMinutes(int minutes) {
+    return 'About $minutes min';
+  }
+
+  @override
+  String get countRep => 'Count a rep';
+
+  @override
+  String get startTimer => 'Start timer';
+
+  @override
+  String get resetSession => 'Start again';
+
+  @override
+  String get repsLabel => 'Reps';
+
+  @override
+  String get timeLabel => 'Time';
+
+  @override
+  String get exerciseDone => 'Well done. You finished this exercise.';
+
+  @override
+  String get selectedLabel => 'Selected';
+
+  @override
+  String get scanType => 'Type of scan';
+
+  @override
+  String get scanXray => 'X-ray';
+
+  @override
+  String get scanCt => 'CT scan';
+
+  @override
+  String get scanMri => 'MRI';
+
+  @override
+  String get scanUltrasound => 'Ultrasound';
+
+  @override
+  String get radiologyLead =>
+      'Choose the type of scan, add the picture, then send it to a doctor.';
+
+  @override
+  String get addScan => 'Take a photo or choose a file';
+
+  @override
+  String get changeFile => 'Change file';
+
+  @override
+  String get analyzeAi => 'Analyze with AI';
+
+  @override
+  String get aiFindings => 'AI findings';
+
+  @override
+  String get findingsLabel => 'Findings';
+
+  @override
+  String get plainSummary => 'Summary';
+
+  @override
+  String get nextStep => 'Next step';
+
+  @override
+  String get flagNormal => 'Normal';
+
+  @override
+  String get flagAttention => 'Needs attention';
+
+  @override
+  String get flagUnclear => 'Unclear';
+
+  @override
+  String get flagLow => 'Low';
+
+  @override
+  String get flagHigh => 'High';
+
+  @override
+  String get flagNoRange => 'No range';
+
+  @override
+  String get scanNotConnected =>
+      'AI reading is not connected yet, so nothing was analysed. Send the file to a doctor instead.';
+
+  @override
+  String get showSample => 'Show a sample report';
+
+  @override
+  String get hideSample => 'Hide the sample';
+
+  @override
+  String get sampleOnly =>
+      'SAMPLE ONLY. This is not your result, and it was not made from any scan.';
+
+  @override
+  String get reviewSpecialty => 'Which specialty should review it?';
+
+  @override
+  String get sendToDoctor => 'Send to doctor';
+
+  @override
+  String get sentToDoctor =>
+      'Sent to the doctor for review. The doctor’s comment will appear in your medical history.';
+
+  @override
+  String get labResultsLead =>
+      'Upload your report for a doctor, or type the values to compare them with their ranges.';
+
+  @override
+  String get uploadReport => 'Upload a report';
+
+  @override
+  String get typeValues => 'Type the values';
+
+  @override
+  String get readReport => 'Read the report';
+
+  @override
+  String get labNotConnected =>
+      'Reading reports automatically is not connected yet. Type the values yourself, or send the file to a doctor.';
+
+  @override
+  String get testLabel => 'Test';
+
+  @override
+  String get yourResult => 'Your result';
+
+  @override
+  String get rangeFrom => 'Range from';
+
+  @override
+  String get rangeTo => 'Range to';
+
+  @override
+  String rangeLabel(String range) {
+    return 'Range: $range';
+  }
+
+  @override
+  String get rangesDiffer =>
+      'Ranges differ between labs. Change them to the ones printed on your report.';
+
+  @override
+  String get addResult => 'Add result';
+
+  @override
+  String get enterNumber => 'Enter a number';
+
+  @override
+  String get yourResults => 'Your results';
+
+  @override
+  String get noResults =>
+      'No results yet. Add one to see it compared with its range.';
+
+  @override
+  String removeResult(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get plainWords => 'In plain words';
+
+  @override
+  String outsideRange(int count, int total) {
+    return 'Outside the range: $count of $total results.';
+  }
+
+  @override
+  String get allInRange => 'None of these results is above or below its range.';
+
+  @override
+  String get aboveRange => 'above the range';
+
+  @override
+  String get belowRange => 'below the range';
+
+  @override
+  String get notDiagnosis =>
+      'This only compares numbers with their ranges. It is not a diagnosis, so discuss your results with a doctor.';
+
+  @override
+  String get valuesNotSaved =>
+      'Values you type stay on this page and are not saved.';
+
+  @override
+  String get badgeRange => 'Range check';
 }

@@ -6,7 +6,7 @@ import 'package:nabd_mobile/core/network/api_client.dart';
 import 'package:nabd_mobile/core/session/session_manager.dart';
 import 'package:nabd_mobile/features/booking/data/booking_repository.dart';
 import 'package:nabd_mobile/features/booking/presentation/checkout_view.dart';
-import 'package:nabd_mobile/features/booking/presentation/pay_page.dart';
+import 'package:nabd_mobile/core/phone.dart';
 import 'package:nabd_mobile/features/booking/presentation/payment_cubit.dart';
 
 import '../support.dart';

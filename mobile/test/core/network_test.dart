@@ -188,7 +188,7 @@ void main() {
     final demoSession = SessionManager(store);
     final demo = createApiClient(const AppConfig(), store, demoSession);
     expect((await demo.get('/clinic', (j) => ClinicDto.fromJson(j as Json))).timeZoneId, 'Africa/Cairo');
-    expect(await demo.get('/specialties', (j) => parseList(j, SpecialtyDto.fromJson)), hasLength(3));
-    await expectLater(demo.get('/doctors', (j) => parseList(j, DoctorDto.fromJson)), completion(hasLength(3)));
+    expect(await demo.get('/specialties', (j) => parseList(j, SpecialtyDto.fromJson)), hasLength(5));
+    await expectLater(demo.get('/doctors', (j) => parseList(j, DoctorDto.fromJson)), completion(hasLength(5)));
   });
 }

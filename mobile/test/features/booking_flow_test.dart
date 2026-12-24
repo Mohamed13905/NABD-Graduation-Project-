@@ -63,6 +63,7 @@ void main() {
 
     await signInAs(tester, 'patient@nabd.test');
     await tap(tester, find.byIcon(Icons.auto_awesome_outlined));
+    await tap(tester, find.text('Previous chats'));
     await tap(tester, find.text('Internal Medicine'));
     await tap(tester, find.text('Book an appointment'));
     expect(find.textContaining('Your doctor asked to see you'), findsOneWidget);
@@ -98,6 +99,7 @@ void main() {
     expect(find.text('Appointment confirmed'), findsOneWidget);
     await backHome(tester);
     await tap(tester, find.byIcon(Icons.auto_awesome_outlined));
+    await tap(tester, find.text('Previous chats'));
     expect(find.text('Appointment confirmed'), findsOneWidget);
   });
 

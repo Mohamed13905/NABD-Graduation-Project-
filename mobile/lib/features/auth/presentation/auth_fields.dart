@@ -28,16 +28,23 @@ class EmailField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return TextFormField(
-      controller: controller,
-      keyboardType: TextInputType.emailAddress,
-      textDirection: TextDirection.ltr,
-      autocorrect: false,
-      autofillHints: const [AutofillHints.email],
-      textInputAction: action,
-      onFieldSubmitted: (_) => onSubmitted?.call(),
-      decoration: InputDecoration(labelText: l10n.email, prefixIcon: const Icon(Icons.mail_outline)),
-      validator: (v) => isEmail(v!) ? null : l10n.emailInvalid,
+    return LabeledField(
+      label: l10n.email,
+      child: TextFormField(
+        controller: controller,
+        keyboardType: TextInputType.emailAddress,
+        textDirection: TextDirection.ltr,
+        autocorrect: false,
+        autofillHints: const [AutofillHints.email],
+        textInputAction: action,
+        onFieldSubmitted: (_) => onSubmitted?.call(),
+        decoration: const InputDecoration(
+          hintText: 'name@example.com',
+          hintTextDirection: TextDirection.ltr,
+          prefixIcon: Icon(Icons.mail_outline),
+        ),
+        validator: (v) => isEmail(v!) ? null : l10n.emailInvalid,
+      ),
     );
   }
 }
@@ -62,24 +69,26 @@ class _PasswordFieldState extends State<PasswordField> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return TextFormField(
-      controller: widget.controller,
-      obscureText: _hidden,
-      autocorrect: false,
-      enableSuggestions: false,
-      autofillHints: [widget.isNew ? AutofillHints.newPassword : AutofillHints.password],
-      textInputAction: widget.onSubmitted == null ? TextInputAction.next : TextInputAction.done,
-      onFieldSubmitted: (_) => widget.onSubmitted?.call(),
-      decoration: InputDecoration(
-        labelText: widget.label,
-        prefixIcon: const Icon(Icons.lock_outline),
-        suffixIcon: IconButton(
-          tooltip: _hidden ? l10n.showPassword : l10n.hidePassword,
-          onPressed: () => setState(() => _hidden = !_hidden),
-          icon: Icon(_hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+    return LabeledField(
+      label: widget.label,
+      child: TextFormField(
+        controller: widget.controller,
+        obscureText: _hidden,
+        autocorrect: false,
+        enableSuggestions: false,
+        autofillHints: [widget.isNew ? AutofillHints.newPassword : AutofillHints.password],
+        textInputAction: widget.onSubmitted == null ? TextInputAction.next : TextInputAction.done,
+        onFieldSubmitted: (_) => widget.onSubmitted?.call(),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.lock_outline),
+          suffixIcon: IconButton(
+            tooltip: _hidden ? l10n.showPassword : l10n.hidePassword,
+            onPressed: () => setState(() => _hidden = !_hidden),
+            icon: Icon(_hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+          ),
         ),
+        validator: (v) => widget.isNew ? (isStrongPassword(v!) ? null : l10n.passwordWeak) : (v!.isEmpty ? l10n.passwordRequired : null),
       ),
-      validator: (v) => widget.isNew ? (isStrongPassword(v!) ? null : l10n.passwordWeak) : (v!.isEmpty ? l10n.passwordRequired : null),
     );
   }
 }

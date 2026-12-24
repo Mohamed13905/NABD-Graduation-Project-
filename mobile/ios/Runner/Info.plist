@@ -56,6 +56,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos to send to your doctor, and guide your prescribed exercises. Exercise video stays on this phone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record voice notes to send to your doctor or to NABD AI.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose photos of symptoms or medical documents to send to your doctor.</string>
 	<key>UILaunchStoryboardName</key>

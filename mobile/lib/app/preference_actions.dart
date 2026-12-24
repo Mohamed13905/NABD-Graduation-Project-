@@ -7,7 +7,7 @@ import '../core/session/session_manager.dart';
 import 'settings_cubit.dart';
 
 /// Signing out clears the phone, so it asks first when something was not sent.
-Future<void> _signOut(BuildContext context) async {
+Future<void> signOut(BuildContext context) async {
   final session = context.read<SessionManager>();
   if (context.read<Outbox>().messages.isNotEmpty) {
     final isSure = await showDialog<bool>(
@@ -86,7 +86,7 @@ class AccountMenu extends StatelessWidget {
           settings.toggleTheme,
         ),
         item(Icons.translate, l10n.switchLanguage, settings.toggleLanguage),
-        item(Icons.logout, l10n.signOut, () => _signOut(context)),
+        item(Icons.logout, l10n.signOut, () => signOut(context)),
       ],
     );
   }

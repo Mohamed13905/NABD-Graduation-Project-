@@ -4,13 +4,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/contracts/booking_dtos.dart';
 import '../../../core/contracts/enums.dart';
+import '../../../app/home_nav_bar.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/time/clinic_time.dart';
 import '../../../core/widgets/forms.dart';
 import '../../../core/widgets/load_view.dart';
 import '../../../core/widgets/submit_cubit.dart';
 import '../../physio/data/physio_repository.dart';
 import '../../physio/presentation/physio_entry.dart';
+import '../../clinic/clinic_cubit.dart';
+import '../../queue/presentation/my_queue.dart';
 import '../data/booking_repository.dart';
 import 'slot_picker.dart';
 import 'visit_card.dart';
@@ -26,6 +30,7 @@ class AppointmentsPage extends StatelessWidget {
     final physio = context.read<PhysioRepository>();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.appointmentsTitle)),
+      bottomNavigationBar: const HomeNavBar(HomeTab.visits),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.go('/patient/book'),
         icon: const Icon(Icons.add),
@@ -43,8 +48,11 @@ class AppointmentsPage extends StatelessWidget {
           refresh: booking.changes,
           builder: (context, all, reload) {
             final now = DateTime.now();
+            final clock = ClinicTime(context.watch<ClinicCubit>().state?.timeZoneId ?? '');
+            // Someone who comes late can still check in, so a visit of today stays here until the doctor finishes it.
+            bool isToday(AppointmentDto a) => clock.dayKey(a.startsAt) == clock.dayKey(now);
             final held = [...all.where((a) => a.status == AppointmentStatus.held)];
-            final next = [...all.where((a) => a.status == AppointmentStatus.confirmed && a.startsAt.isAfter(now))];
+            final next = [...all.where((a) => a.status == AppointmentStatus.confirmed && (a.startsAt.isAfter(now) || isToday(a)))];
             final past = [...all.where((a) => !held.contains(a) && !next.contains(a))].reversed;
             return RefreshIndicator(
               onRefresh: reload,
@@ -52,6 +60,7 @@ class AppointmentsPage extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
+                  const MyTicketCard(),
                   const PhysioEntry(),
                   if (all.isEmpty) Text(l10n.noAppointments, style: TextStyle(color: context.nabd.muted)),
                   for (final a in held)
@@ -70,16 +79,19 @@ class AppointmentsPage extends StatelessWidget {
                       a,
                       children: [
                         const SizedBox(height: 12),
-                        OutlinedButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => BlocProvider(create: (_) => SubmitCubit(), child: _MovePage(a)),
+                        if (isToday(a)) ...[CheckInButton(a), const SizedBox(height: 8)],
+                        if (a.startsAt.isAfter(now)) ...[
+                          OutlinedButton(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => BlocProvider(create: (_) => SubmitCubit(), child: _MovePage(a)),
+                              ),
                             ),
+                            child: Text(l10n.reschedule),
                           ),
-                          child: Text(l10n.reschedule),
-                        ),
-                        const SizedBox(height: 4),
-                        _CancelButton(a),
+                          const SizedBox(height: 4),
+                          _CancelButton(a),
+                        ],
                       ],
                     ),
                   if (past.isNotEmpty) _Heading(l10n.past),

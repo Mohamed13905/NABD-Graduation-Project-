@@ -38,6 +38,13 @@ extension NabdTheme on BuildContext {
   NabdColors get nabd => Theme.of(this).extension<NabdColors>()!;
   TextTheme get text => Theme.of(this).textTheme;
   ColorScheme get colors => Theme.of(this).colorScheme;
+
+  /// The brand colour flowing into a stronger shade. Text on it uses `onPrimary`, so it moves away from that colour.
+  LinearGradient get brandGradient => LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [colors.primary, Color.lerp(colors.primary, colors.onPrimary.computeLuminance() > 0.5 ? Colors.black : Colors.white, 0.35)!],
+  );
 }
 
 /// The app's look for one clinic, brightness and language.
@@ -81,8 +88,9 @@ ThemeData buildTheme({required Brand brand, required Brightness brightness, requ
 
   final base = ThemeData(brightness: brightness, colorScheme: scheme);
   final fonts = _fonts(base.textTheme, languageCode).apply(bodyColor: text, displayColor: text);
-  final radius = BorderRadius.circular(14);
+  final radius = BorderRadius.circular(16);
   final shape = RoundedRectangleBorder(borderRadius: radius);
+  const pill = StadiumBorder();
   OutlineInputBorder outline(Color color, [double width = 1]) => OutlineInputBorder(
     borderRadius: radius,
     borderSide: BorderSide(color: color, width: width),
@@ -105,7 +113,7 @@ ThemeData buildTheme({required Brand brand, required Brightness brightness, requ
     hintStyle: fonts.bodyLarge!.copyWith(color: muted),
     errorMaxLines: 3,
   );
-  const buttonSize = Size(64, 48);
+  const buttonSize = Size(64, 52);
 
   return base.copyWith(
     scaffoldBackgroundColor: page,
@@ -123,15 +131,19 @@ ThemeData buildTheme({required Brand brand, required Brightness brightness, requ
         muted: muted,
       ),
     ],
-    tabBarTheme: TabBarThemeData(labelColor: accent, indicatorColor: accent),
+    tabBarTheme: TabBarThemeData(
+      // Tabs sit in the coloured top bar.
+      labelColor: scheme.onPrimary,
+      unselectedLabelColor: scheme.onPrimary.withValues(alpha: 0.8),
+      indicatorColor: scheme.onPrimary,
+    ),
     appBarTheme: AppBarTheme(
-      backgroundColor: surface,
-      foregroundColor: text,
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: false,
-      titleTextStyle: fonts.titleLarge,
-      shape: Border(bottom: BorderSide(color: border)),
+      centerTitle: true,
+      titleTextStyle: fonts.titleLarge!.copyWith(color: scheme.onPrimary),
     ),
     cardTheme: CardThemeData(
       color: surface,
@@ -176,12 +188,12 @@ ThemeData buildTheme({required Brand brand, required Brightness brightness, requ
     ),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: raised, surfaceTintColor: Colors.transparent),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: buttonSize, shape: shape, textStyle: fonts.labelLarge),
+      style: FilledButton.styleFrom(minimumSize: buttonSize, shape: pill, textStyle: fonts.labelLarge),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: buttonSize,
-        shape: shape,
+        shape: pill,
         foregroundColor: accent,
         side: BorderSide(color: border),
         textStyle: fonts.labelLarge,

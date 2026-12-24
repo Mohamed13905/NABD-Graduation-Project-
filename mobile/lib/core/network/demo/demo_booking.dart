@@ -1,18 +1,45 @@
+import 'package:intl/intl.dart';
+
+import '../../live/live_service.dart';
 import '../../time/clinic_time.dart';
 import 'demo_care.dart';
+import 'demo_messages.dart';
+import 'demo_notifications.dart';
 
 /// Demo visits and payments, with the server's rules that matter on screen.
 class DemoBooking {
-  DemoBooking(this._conversations);
+  DemoBooking(this._conversations, this._notifications, this._live);
 
   final List<Map<String, Object?>> _conversations;
+  final DemoNotifications _notifications;
+  final DemoLive _live;
   final _appointments = <Map<String, Object?>>[];
   final _payments = <Map<String, Object?>>[];
   final _clock = ClinicTime('Africa/Cairo');
   int _next = 7000;
 
-  /// The demo patient starts without one, as a new account does.
-  String? _phone;
+  /// By patient id. They start without a phone number, as new accounts do.
+  final _profiles = <Object?, Map<String, Object?>>{};
+
+  Map<String, Object?> profileOf(Object? patientId) => _profiles[patientId] ??= {
+    'dateOfBirth': '1990-01-01',
+    'gender': 'female',
+    'phone': null,
+    'area': null,
+    'bloodType': null,
+    'allergies': <String>[],
+    'chronic': <String>[],
+    'otherHistory': <String>[],
+    'insurance': patientId == '00000000-0000-0000-0000-000000000201'
+        ? {
+            'providerEn': 'Demo Insurance',
+            'providerAr': 'تأمين تجريبي',
+            'policyNumber': 'DEMO-1001',
+            'coveragePercent': 80,
+            'validUntil': '${DateTime.now().year + 1}-06-30',
+          }
+        : null,
+  };
 
   static const _branches = [
     {
@@ -38,6 +65,39 @@ class DemoBooking {
   /// Visits that let a patient and a doctor write to each other.
   Iterable<Map<String, Object?>> get booked => _appointments.where((a) => a['status'] == 'confirmed');
 
+  /// A confirmed visit of the demo patient with Dr. Sara in half an hour, but never tomorrow.
+  void addVisitToday() {
+    final now = DateTime.now().toUtc();
+    final soon = now.add(const Duration(minutes: 30));
+    final start = _clock.dayKey(soon) == _clock.dayKey(now) ? soon : now;
+    final doctor = DemoCare.demoDoctors('internal_medicine').first;
+    _hold(
+      {
+        'doctorId': doctor['id'],
+        'specialtyKey': 'internal_medicine',
+        'branchId': 'b1',
+        'startsAt': DateTime.utc(start.year, start.month, start.day, start.hour, start.minute).toIso8601String(),
+      },
+      const {'patientId': '00000000-0000-0000-0000-000000000201', 'nameEn': 'Sara Atef', 'nameAr': 'ساره عاطف'},
+    );
+    _setStatus(_appointments.last, 'confirmed');
+  }
+
+  /// The doctor finished the visit.
+  void complete(Object? id) {
+    final visit = booked.where((a) => a['id'] == id).firstOrNull;
+    if (visit == null) return;
+    visit['status'] = 'completed';
+    _live.send(LiveHub.notifications, 'AppointmentUpdated', {'appointmentId': id, 'status': 'completed'});
+  }
+
+  void _notify(Map<String, Object?> visit, String en, String ar) {
+    final when = DateFormat('yyyy-MM-dd HH:mm', 'en').format(_clock.toClinic(DateTime.parse('${visit['startsAt']}')));
+    for (final to in [visit['patientId'], visit['doctorId']]) {
+      _notifications.add('$to', 'appointment_updated', '$en $when.', '$ar $when.', appointmentId: visit['id']);
+    }
+  }
+
   static DemoAnswer _problem(int status, String code) => (status, {'status': status, 'code': code});
 
   String _id() => '00000000-0000-0000-0002-${'${_next++}'.padLeft(12, '0')}';
@@ -55,20 +115,15 @@ class DemoBooking {
     Map<String, Object?>? own(String id) => mine.where((a) => a['id'] == id).firstOrNull;
     switch ((method, path)) {
       case ('GET', ['profile']) || ('PUT', ['profile']):
-        if (method == 'PUT') _phone = body['phone'] as String?;
-        return (
-          200,
-          {
-            'nameEn': user['nameEn'],
-            'nameAr': user['nameAr'],
-            'dateOfBirth': '1990-01-01',
-            'phone': _phone,
-            'area': null,
-            'bloodType': null,
-            'allergies': <String>[],
-            'chronic': <String>[],
-          },
-        );
+        final profile = profileOf(user['patientId']);
+        if (method == 'PUT') {
+          user.addAll({'nameEn': body['nameEn'], 'nameAr': body['nameAr']});
+          // Insurance is not the patient's to change.
+          for (final key in ['dateOfBirth', 'phone', 'area', 'bloodType', 'allergies', 'chronic']) {
+            profile[key] = body[key];
+          }
+        }
+        return (200, {'id': user['patientId'], 'nameEn': user['nameEn'], 'nameAr': user['nameAr'], ...profile});
       case ('POST', ['appointments', 'hold']):
         return _hold(body, user);
       case ('GET', ['appointments', 'mine']):
@@ -77,13 +132,13 @@ class DemoBooking {
         return (200, own(id));
       case ('POST', ['appointments', final id, 'cancel']) when own(id) != null:
         _setStatus(own(id)!, 'cancelled');
+        _notify(own(id)!, 'The appointment was cancelled:', 'تم إلغاء الموعد:');
         return (200, own(id));
       case ('POST', ['appointments', final id, 'reschedule']) when own(id) != null:
         final starts = DateTime.parse('${body['startsAt']}');
-        return (
-          200,
-          own(id)!..addAll({'startsAt': '${body['startsAt']}', 'endsAt': starts.add(const Duration(minutes: 30)).toIso8601String()}),
-        );
+        own(id)!.addAll({'startsAt': '${body['startsAt']}', 'endsAt': starts.add(const Duration(minutes: 30)).toIso8601String()});
+        _notify(own(id)!, 'The appointment was moved to', 'تم نقل الموعد إلى');
+        return (200, own(id));
       case ('GET', ['payments', 'methods']):
         return (200, ['card', 'wallet']);
       case ('POST', ['payments', 'checkout']) when own('${body['appointmentId']}') != null:
@@ -97,7 +152,11 @@ class DemoBooking {
         final payment = _payments.firstWhere((p) => p['id'] == id);
         final isPaid = body['success'] == true;
         payment.addAll({'status': isPaid ? 'paid' : 'failed', 'paidAt': isPaid ? DateTime.now().toUtc().toIso8601String() : null});
-        if (isPaid) _setStatus(own('${payment['appointmentId']}')!, 'confirmed');
+        if (isPaid) {
+          final visit = own('${payment['appointmentId']}')!;
+          _setStatus(visit, 'confirmed');
+          _notify(visit, 'The appointment is confirmed:', 'تم تأكيد الموعد:');
+        }
         return (204, null);
       default:
         return null;
@@ -184,7 +243,7 @@ class DemoBooking {
 
   DemoAnswer _checkout(Map<String, Object?> appointment, String method) {
     if (appointment['status'] != 'held') return _problem(409, 'appointment.hold_expired');
-    if (_phone == null) return _problem(409, 'patient.phone_required');
+    if (_profiles[appointment['patientId']]?['phone'] == null) return _problem(409, 'patient.phone_required');
     final payment = <String, Object?>{
       'id': _id(),
       'appointmentId': appointment['id'],

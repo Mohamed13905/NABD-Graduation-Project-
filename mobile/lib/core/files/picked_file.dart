@@ -6,7 +6,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../error/api_failure.dart';
 
-enum FileSourceKind { camera, gallery, pdf }
+/// [cover] is a photo from the gallery, made small enough for the top of an article.
+enum FileSourceKind { camera, gallery, pdf, cover }
 
 /// A file the user chose, already checked by the server's rules.
 class PickedFile {
@@ -18,9 +19,28 @@ class PickedFile {
     return PickedFile._(name, bytes, type);
   }
 
+  /// A voice note from the microphone. Its length goes into the name, so it is known before anyone downloads the file.
+  factory PickedFile.voice(Uint8List bytes, Duration length) {
+    // Android and iPhone write MP4. Browsers may write WebM or Ogg.
+    final (type, extension) = switch (bytes) {
+      [0x1A, 0x45, 0xDF, 0xA3, ...] => ('audio/webm', 'webm'),
+      [0x4F, 0x67, 0x67, 0x53, ...] => ('audio/ogg', 'ogg'),
+      [_, _, _, _, 0x66, 0x74, 0x79, 0x70, ...] => ('audio/mp4', 'm4a'),
+      _ => throw const ApiFailure(FailureKind.validation, code: 'file.type'),
+    };
+    if (bytes.length > maxBytes) throw const ApiFailure(FailureKind.validation, code: 'file.size');
+    return PickedFile._('voice-note-${length.inSeconds}s.$extension', bytes, type);
+  }
+
   const PickedFile._(this.name, this.bytes, this.contentType);
 
   static const maxBytes = 10 * 1024 * 1024;
+
+  /// The length of a voice note named by [PickedFile.voice], or null.
+  static Duration? voiceLength(String name) => switch (RegExp(r'^voice-note-(\d{1,4})s\.').firstMatch(name)?.group(1)) {
+    final seconds? => Duration(seconds: int.parse(seconds)),
+    null => null,
+  };
 
   final String name;
   final Uint8List bytes;
@@ -55,9 +75,9 @@ class FileChooser {
       // Made smaller, because phone photos are often over the limit. This also turns HEIC into JPG.
       final image = await ImagePicker().pickImage(
         source: source == FileSourceKind.camera ? ImageSource.camera : ImageSource.gallery,
-        maxWidth: 2400,
-        maxHeight: 2400,
-        imageQuality: 85,
+        maxWidth: source == FileSourceKind.cover ? 1200 : 2400,
+        maxHeight: source == FileSourceKind.cover ? 1200 : 2400,
+        imageQuality: source == FileSourceKind.cover ? 80 : 85,
       );
       return image == null ? null : PickedFile(image.name, await image.readAsBytes());
     } on PlatformException {

@@ -15,16 +15,23 @@ import '../core/outbox/outbox.dart';
 import '../core/session/session_manager.dart';
 import '../core/storage/local_store.dart';
 import '../core/theme/app_theme.dart';
+import '../core/voice/voice_service.dart';
 import '../features/analytics/data/analytics_repository.dart';
+import '../features/articles/data/article_repository.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/booking/data/booking_repository.dart';
 import '../features/clinic/clinic_cubit.dart';
 import '../features/clinic/data/catalogue_repository.dart';
+import '../features/labs/data/analysis_service.dart';
 import '../features/messages/data/message_repository.dart';
+import '../features/notifications/data/notification_repository.dart';
+import '../features/patients/data/patient_repository.dart';
 import '../features/physio/data/physio_repository.dart';
 import '../features/physio/tracking/camera_pose_source.dart';
 import '../features/physio/tracking/pose_source.dart';
 import '../features/physio/tracking/sample_pose_source.dart';
+import '../features/queue/data/queue_repository.dart';
+import '../features/records/data/records_repository.dart';
 import '../features/review/data/review_repository.dart';
 import '../features/review/presentation/doctor_emergency.dart';
 import '../features/triage/data/triage_repository.dart';
@@ -39,7 +46,7 @@ class AppServices {
   /// Tests pass [demoBackend] to cut its connection.
   factory AppServices.create(AppConfig config, LocalStore store, {DemoBackend? demoBackend}) {
     final session = SessionManager(store);
-    final demo = config.usesDemoData ? demoBackend ?? DemoBackend() : null;
+    final demo = config.usesDemoData ? demoBackend ?? DemoBackend(hasVisitToday: true) : null;
     return AppServices._(
       config,
       store,
@@ -57,7 +64,15 @@ class AppServices {
 }
 
 class NabdApp extends StatefulWidget {
-  const NabdApp({super.key, required this.services, this.files = const FileChooser(), this.opener = const FileOpener(), this.poses});
+  const NabdApp({
+    super.key,
+    required this.services,
+    this.files = const FileChooser(),
+    this.opener = const FileOpener(),
+    this.poses,
+    this.voice = const VoiceService(),
+    this.analysis = const AnalysisService(),
+  });
 
   final AppServices services;
   final FileChooser files;
@@ -65,6 +80,12 @@ class NabdApp extends StatefulWidget {
 
   /// Where body poses come from. By default the camera, or a sample motion for demo data on a computer.
   final PoseSources? poses;
+
+  /// Give it a transcriber once speech-to-text exists.
+  final VoiceService voice;
+
+  /// Give it a provider once the endpoints that read scans and lab reports exist.
+  final AnalysisService analysis;
 
   @override
   State<NabdApp> createState() => _NabdAppState();
@@ -82,6 +103,11 @@ class _NabdAppState extends State<NabdApp> {
   late final _triage = TriageRepository(_services.api, _services.session);
   late final _messages = MessageRepository(_services.api, _services.session, _services.live.events);
   late final _analytics = AnalyticsRepository(_services.api);
+  late final _notifications = NotificationRepository(_services.api);
+  late final _queue = QueueRepository(_services.api);
+  late final _records = RecordsRepository(_services.api, _services.session);
+  late final _patients = PatientRepository(_services.api);
+  late final _articles = ArticleRepository(_services.api);
   late final _outbox = Outbox(
     _services.store,
     _services.session,
@@ -97,7 +123,7 @@ class _NabdAppState extends State<NabdApp> {
       _outbox.flush();
     },
   );
-  late final _router = createRouter(_services.session, _clinic);
+  late final _router = createRouter(_services.session, _clinic, _services.store);
 
   @override
   void initState() {
@@ -131,9 +157,15 @@ class _NabdAppState extends State<NabdApp> {
         _reviews.refresh(emergencyId: event.name == 'EmergencyRaised' ? event.data['conversationId'] as String? : null);
       case LiveHub.conversations:
         _triage.refresh();
+      case LiveHub.queue:
+        _queue.refresh();
       case LiveHub.notifications:
-        // A new exercise or a therapist's review arrives as a notification.
-        if (event.name == 'NotificationCreated' || event.isConnected) _physio.refresh();
+        if (event.name == 'NotificationCreated' || event.isConnected) {
+          _notifications.refresh();
+          // A new exercise, prescription or doctor's comment arrives as a notification.
+          _physio.refresh();
+          _records.refresh();
+        }
         if (event.name != 'NotificationCreated') _booking.refresh();
       case LiveHub.chat:
     }
@@ -150,6 +182,11 @@ class _NabdAppState extends State<NabdApp> {
     _triage.dispose();
     _reviews.dispose();
     _booking.dispose();
+    _notifications.dispose();
+    _queue.dispose();
+    _records.dispose();
+    _patients.dispose();
+    _articles.dispose();
     _physio.dispose();
     _clinic.close();
     _settings.close();
@@ -166,6 +203,8 @@ class _NabdAppState extends State<NabdApp> {
         RepositoryProvider.value(value: _auth),
         RepositoryProvider.value(value: widget.files),
         RepositoryProvider.value(value: widget.opener),
+        RepositoryProvider.value(value: widget.voice),
+        RepositoryProvider.value(value: widget.analysis),
         RepositoryProvider.value(value: _services.store),
         RepositoryProvider.value(value: _catalogue),
         RepositoryProvider.value(value: _triage),
@@ -180,6 +219,11 @@ class _NabdAppState extends State<NabdApp> {
         RepositoryProvider.value(value: _messages),
         RepositoryProvider.value(value: _analytics),
         RepositoryProvider.value(value: _outbox),
+        RepositoryProvider.value(value: _notifications),
+        RepositoryProvider.value(value: _queue),
+        RepositoryProvider.value(value: _records),
+        RepositoryProvider.value(value: _articles),
+        RepositoryProvider.value(value: _patients),
       ],
       child: MultiBlocProvider(
         providers: [

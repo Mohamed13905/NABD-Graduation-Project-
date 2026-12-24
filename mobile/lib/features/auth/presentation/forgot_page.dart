@@ -73,6 +73,7 @@ class _ForgotFormState extends State<_ForgotForm> {
         if (!didPop) _changeEmail();
       },
       child: AuthShell(
+        icon: Icons.lock_reset,
         title: l10n.resetPassword,
         lead: pending == null ? l10n.resetLead : l10n.resetSentTo(pending.email),
         child: Form(

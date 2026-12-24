@@ -39,7 +39,7 @@ void main() {
   late Future<ResponseBody> Function(RequestOptions r) onSend;
   var draftsCleared = 0;
 
-  Future<void> pause() => Future<void>.delayed(const Duration(milliseconds: 20));
+  Future<void> pause() => Future<void>.delayed(const Duration(milliseconds: 100));
   Iterable<RequestOptions> sent(String path) => server.requests.where((r) => r.method == 'POST' && r.path == path);
   void receipt(String name, List<String> ids, String field) => live.add(
     LiveEvent(LiveHub.chat, name, {

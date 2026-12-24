@@ -69,7 +69,7 @@ void main() {
     chats().single.send('MessageCreated', {});
     await pause(40);
     expect(events, hasLength(2), reason: 'the next user must not hear the last one’s events');
-    expect(opened, hasLength(3));
+    expect(opened, hasLength(LiveHub.values.length));
   });
 
   test('a renewed token keeps the connection, and a closed one opens again', () async {
@@ -100,14 +100,14 @@ void main() {
     live.isForeground = false;
     expect(opened.every((c) => c.isStopped), isTrue);
     await pause(40);
-    expect(opened, hasLength(3));
+    expect(opened, hasLength(LiveHub.values.length));
     live.isForeground = true;
     await pause();
-    expect(opened, hasLength(6));
+    expect(opened, hasLength(LiveHub.values.length * 2));
 
     await session.signOut();
     await signIn({...userJson, 'role': 'admin', 'patientId': null});
     await pause();
-    expect(opened, hasLength(6));
+    expect(opened, hasLength(LiveHub.values.length * 2));
   });
 }

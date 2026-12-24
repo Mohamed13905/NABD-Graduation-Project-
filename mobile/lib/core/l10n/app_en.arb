@@ -31,7 +31,6 @@
   "findClinic": "Find clinic",
   "changeClinic": "Change clinic",
   "welcomeBack": "Welcome back!",
-  "loginLead": "Sign in to continue",
   "signIn": "Sign in",
   "email": "Email address",
   "emailInvalid": "Enter a valid email address",
@@ -115,23 +114,13 @@
       }
     }
   },
-  "demoAccounts": "Demo data: patient@nabd.test, sara@nabd.test or mariam@nabd.test, with the password {password}",
-  "@demoAccounts": {
-    "placeholders": {
-      "password": {
-        "type": "String"
-      }
-    }
-  },
   "triageTitle": "NABD AI",
   "triageCard": "Describe your symptoms. A doctor reviews every conversation.",
   "newConversation": "New conversation",
   "previousChats": "Previous chats",
   "noConversations": "No conversations yet",
-  "chooseTriageSpecialty": "Choose a specialty to start",
   "specialtyFixed": "The specialty stays the same for the whole conversation.",
   "triageConsent": "I agree that an AI service processes my messages, and that a doctor reviews them.",
-  "noAiSpecialties": "No specialty offers AI chat now.",
   "emergencyBar": "Emergency? Call 123 now. This assistant does not diagnose.",
   "emergencyTitle": "Warning signs found",
   "emergencyBody": "Call 123 or go to the nearest emergency room now. Do not wait for the doctor’s reply. Our medical team has been alerted.",
@@ -592,5 +581,453 @@
         "type": "int"
       }
     }
-  }
+  },
+  "skip": "Skip",
+  "next": "Next",
+  "back": "Back",
+  "getStarted": "Get started",
+  "welcomeDoctorTitle": "Choose your perfect doctor",
+  "welcomeDoctorBody": "Find the right specialist for your needs.",
+  "welcomeBookTitle": "Schedule your appointments",
+  "welcomeBookBody": "With NABD, booking is simple. Your wellness starts here.",
+  "welcomeCareTitle": "Get answers a doctor has checked",
+  "welcomeCareBody": "Describe your symptoms to NABD AI. A doctor reviews every conversation.",
+  "patientLoginLead": "Sign in to book doctors and care for your health.",
+  "doctorWelcome": "Welcome, Doctor",
+  "doctorLoginLead": "Sign in to review cases and follow your patients.",
+  "doctorAccounts": "Doctor accounts are created by the clinic.",
+  "setFirstPassword": "First time? Set your password",
+  "fillDemo": "Fill in the demo account",
+  "patientHomeLead": "How are you feeling today?",
+  "doctorHomeLead": "Here is what needs you today.",
+  "searchDoctors": "Search for a doctor or specialty",
+  "yourSchedule": "Your schedule",
+  "seeMore": "See more",
+  "noUpcoming": "No upcoming visits.",
+  "categories": "Specialties",
+  "ourDoctors": "Our doctors",
+  "book": "Book",
+  "noDoctorsFound": "No doctors match your search.",
+  "navHome": "Home",
+  "navVisits": "Visits",
+  "navChats": "Chats",
+  "navReviews": "Reviews",
+  "navAccount": "Account",
+  "darkMode": "Dark mode",
+  "myClinic": "Clinic",
+  "yearsOfExperience": "{count, plural, =1{1 year of experience} other{{count} years of experience}}",
+  "@yearsOfExperience": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsTitle": "Notifications",
+  "noNotifications": "No notifications yet.",
+  "unread": "Unread",
+  "queueTitle": "Live queue",
+  "navQueue": "Queue",
+  "queueNone": "You are not in a queue today.",
+  "queueHow": "Check in from My appointments when you arrive, from one hour before your visit.",
+  "queueLive": "This page updates by itself.",
+  "nowServing": "Now serving",
+  "yourTicket": "Your ticket",
+  "queueYourTurn": "It is your turn. Please enter the clinic.",
+  "queueSkipped": "You were not there when called. Please ask at the reception.",
+  "queueDone": "Your visit is complete.",
+  "checkIn": "Check in",
+  "callNext": "Call the next patient",
+  "finishVisit": "Finish the visit",
+  "notHere": "Patient is not here",
+  "callAgain": "Call",
+  "queueNobody": "Nobody is with you now",
+  "queueEmpty": "No patients are waiting.",
+  "queueStatusWaiting": "Waiting",
+  "queueStatusNow": "With the doctor",
+  "queueStatusDone": "Done",
+  "queueStatusSkipped": "Not there",
+  "errorQueueEarly": "You can check in from one hour before your appointment.",
+  "errorQueueDay": "Only a confirmed visit today can join the queue.",
+  "errorQueueBusy": "Finish the current visit first.",
+  "errorQueueMoved": "This place in the queue has already changed.",
+  "queueAhead": "{count, plural, =0{You are next} =1{1 patient ahead of you} other{{count} patients ahead of you}}",
+  "@queueAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaiting": "{count, plural, =0{Nobody is waiting} =1{1 patient is waiting} other{{count} patients are waiting}}",
+  "@queueWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsUnread": "{count, plural, =1{1 unread notification} other{{count} unread notifications}}",
+  "@notificationsUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueCardTitle": "You are in the queue: number {number}",
+  "@queueCardTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "queueEntry": "{number}. {name}",
+  "@queueEntry": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queueToday": "Your patients at the clinic today",
+  "recordsTitle": "Medical history",
+  "recordsCard": "Your prescriptions, test results and files",
+  "prescriptionsTab": "Prescriptions",
+  "filesTab": "Labs and files",
+  "noFiles": "No files yet.",
+  "labTest": "Lab test",
+  "radiology": "Radiology",
+  "otherDocument": "Other document",
+  "diagnosis": "Diagnosis",
+  "dosage": "Dosage",
+  "frequency": "Frequency",
+  "duration": "Duration",
+  "instructions": "Instructions",
+  "requestedTests": "Requested tests",
+  "doctorNotes": "Doctor’s notes",
+  "doctorComment": "Doctor’s comment",
+  "fileIsPrivate": "Only you can see this file.",
+  "fileWaits": "Waiting for a doctor: {specialty}",
+  "@fileWaits": {
+    "placeholders": {
+      "specialty": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadTitle": "Upload a file",
+  "uploadChoose": "Choose a photo or PDF",
+  "uploadLimits": "Lab results, X-rays, scans or reports, up to 10 MB",
+  "uploadSend": "Upload",
+  "uploadDone": "Your file was uploaded.",
+  "fileKind": "Type of file",
+  "whoSees": "Who can see it",
+  "onlyMe": "Only me",
+  "doctorsOf": "Doctors: {specialty}",
+  "@doctorsOf": {
+    "placeholders": {
+      "specialty": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyMeHint": "No doctor sees this file.",
+  "sharedHint": "Every doctor of this specialty can open this file and your medical record, and one can write a comment.",
+  "noteOptional": "Note (optional)",
+  "profileTitle": "My profile",
+  "profileSaved": "Profile saved",
+  "save": "Save",
+  "area": "Area",
+  "bloodType": "Blood type",
+  "notSet": "Not set",
+  "allergies": "Allergies",
+  "chronicConditions": "Chronic conditions",
+  "separateWithCommas": "Separate with commas",
+  "entriesTooLong": "Use at most 50 short entries.",
+  "insuranceTitle": "Medical insurance",
+  "insuranceNone": "No insurance on file. Contact the clinic to add it.",
+  "insuranceChange": "Only the clinic can change these details.",
+  "insuranceValid": "Valid",
+  "insuranceExpired": "Expired",
+  "policyNumber": "Policy number",
+  "coverage": "Coverage",
+  "validUntil": "Valid until",
+  "noPrescribed": "No prescriptions yet. They appear here once your doctor sends them.",
+  "articlesTitle": "Health articles",
+  "noArticles": "No articles yet.",
+  "preventiveCare": "Preventive care",
+  "articleNote": "For general information only. It does not replace a visit to your doctor.",
+  "branchesTitle": "Our branches",
+  "branchesCard": "Addresses, hours and phone numbers",
+  "noBranches": "No branches yet.",
+  "branchUnavailable": "Not available now",
+  "doctorHours": "When doctors are here",
+  "callBranch": "Call",
+  "directions": "Directions",
+  "whatsAppHello": "Hello, I would like to ask about an appointment.",
+  "linkFailed": "Could not open the link.",
+  "patientsTitle": "My patients",
+  "patientsCard": "Records, prescriptions and shared files",
+  "noPatientFound": "No patient with this name.",
+  "patientRecord": "Patient record",
+  "openRecord": "Open the record",
+  "writePrescription": "Write a prescription",
+  "noConditions": "No recorded allergies or chronic conditions",
+  "noPatientPrescriptions": "No prescriptions in your specialty yet.",
+  "noPatientFiles": "No files shared with your specialty.",
+  "commentForPatient": "Comment for the patient",
+  "sendComment": "Send comment",
+  "medicationName": "Medicine name",
+  "addMedication": "Add another medicine",
+  "removeMedication": "Remove this medicine",
+  "durationOptional": "Duration (optional)",
+  "instructionsOptional": "Instructions (optional)",
+  "notesOptional": "Notes for the patient (optional)",
+  "testName": "Test name",
+  "addTest": "Add test",
+  "removeTest": "Remove test",
+  "fieldNeeded": "Fill in this field.",
+  "prescriptionEmpty": "Add a medicine or a test.",
+  "prescriptionFinal": "The patient sees it at once, and it cannot be changed in the app.",
+  "prescriptionUnsure": "It may have been sent. Check the patient’s record before you send it again.",
+  "sendPrescription": "Send to the patient",
+  "discardQuestion": "Leave without saving what you wrote?",
+  "discard": "Leave",
+  "keepWriting": "Keep writing",
+  "myArticles": "My articles",
+  "myArticlesCard": "Write health articles for patients",
+  "noArticlesYours": "You have not published any articles yet.",
+  "writeArticle": "Write an article",
+  "editArticle": "Edit article",
+  "deleteArticle": "Delete article",
+  "deleteArticleQuestion": "Delete this article?",
+  "deleteArticleBody": "Patients will no longer see it. This cannot be undone.",
+  "articleLanguages": "Write in Arabic, English or both. Everyone who visits the clinic can read it.",
+  "articleTopic": "Topic",
+  "titleArabic": "Title in Arabic",
+  "bodyArabic": "Text in Arabic",
+  "titleEnglish": "Title in English",
+  "bodyEnglish": "Text in English",
+  "chooseCover": "Choose a cover image",
+  "publish": "Publish",
+  "articlePublished": "Your article is published.",
+  "errorCoverSize": "The cover image must be at most 1 MB.",
+  "patientNote": "Patient’s note: {note}",
+  "@patientNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionSent": "Prescription sent to {name}.",
+  "@prescriptionSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sendPrescriptionQuestion": "Send this prescription to {name}?",
+  "@sendPrescriptionQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "medicationNumber": "Medicine {number}",
+  "@medicationNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "morePatients": "Showing {shown} of {total}. Search by name to find the others.",
+  "@morePatients": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ageYears": "{count, plural, =1{1 year old} other{{count} years old}}",
+  "@ageYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "careDermatology": "Dermatology",
+  "careOrthopedics": "Orthopedics",
+  "carePhysio": "Physiotherapy",
+  "careEnt": "ENT",
+  "careInternal": "Internal Medicine",
+  "careLabs": "Lab Tests & Radiology",
+  "askDermatology": "Skin and hair",
+  "askOrthopedics": "Bones and joints",
+  "askInternal": "General health",
+  "askEnt": "Sinuses and hearing",
+  "checkLabs": "Check Your Labs",
+  "yourExercises": "Your Exercises",
+  "askTitle": "Ask About Your Condition",
+  "askLead": "Choose a specialty. You can type or send a voice note.",
+  "consentFirst": "Tick this box first, then choose your specialty.",
+  "unavailableNow": "Unavailable now",
+  "workspaceLead": "A camera workspace, not a chat.",
+  "workspaceTile": "Live camera, timer and rep counter",
+  "scanLabTitle": "Scan & Lab Analysis",
+  "scanLabLead": "Two separate tools: one for scans, one for lab results.",
+  "radiologyTitle": "Radiology & Imaging Scans",
+  "radiologyTile": "X-ray, CT, MRI or ultrasound",
+  "labResultsTitle": "Lab Tests & Results",
+  "labResultsTile": "Upload a report or type your values",
+  "voiceRecord": "Record a voice note",
+  "voiceRecording": "Recording a voice note",
+  "voiceDiscard": "Discard recording",
+  "voiceSend": "Stop and send",
+  "voiceReady": "Ready to send",
+  "voicePlay": "Play voice note",
+  "voicePause": "Pause voice note",
+  "voicePosition": "Position in the voice note",
+  "errorMicDenied": "NABD cannot use the microphone. Allow it here, or in the phone’s settings if you blocked it.",
+  "errorMic": "The microphone cannot be used now. Another app may be using it.",
+  "errorVoiceShort": "That recording was too short. Record for at least one second.",
+  "errorVoicePlay": "This voice note cannot be played on this phone.",
+  "openSettings": "Open settings",
+  "closeLabel": "Close",
+  "cameraLive": "Live camera",
+  "cameraIntro": "Turn on the camera to see yourself while you exercise.",
+  "cameraStart": "Start camera",
+  "cameraStop": "Stop camera",
+  "cameraPrivate": "The picture stays on this phone. Nothing is recorded or sent.",
+  "workspaceCameraDenied": "NABD cannot use the camera. Allow it here, or in the phone’s settings if you blocked it. You can still exercise with the timer and counter.",
+  "workspaceCameraError": "The camera cannot be used now. You can still exercise with the timer and counter.",
+  "countYourself": "Automatic counting is not connected here yet, so count your own reps.",
+  "chooseExercises": "Choose Your Exercises",
+  "chooseExerciseFirst": "Choose an exercise below to load it here.",
+  "exerciseSafety": "General exercises, not a treatment plan. Stop if you feel pain or dizziness, and ask your doctor first after an injury or surgery.",
+  "areaKnee": "Knee",
+  "areaShoulder": "Shoulder",
+  "areaLowerBack": "Lower back",
+  "areaNeck": "Neck",
+  "areaPosture": "Posture",
+  "exerciseAmount": "{sets} sets × {reps} reps",
+  "@exerciseAmount": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseHold": "Hold {seconds} s",
+  "@exerciseHold": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseMinutes": "About {minutes} min",
+  "@exerciseMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "countRep": "Count a rep",
+  "startTimer": "Start timer",
+  "resetSession": "Start again",
+  "repsLabel": "Reps",
+  "timeLabel": "Time",
+  "exerciseDone": "Well done. You finished this exercise.",
+  "selectedLabel": "Selected",
+  "scanType": "Type of scan",
+  "scanXray": "X-ray",
+  "scanCt": "CT scan",
+  "scanMri": "MRI",
+  "scanUltrasound": "Ultrasound",
+  "radiologyLead": "Choose the type of scan, add the picture, then send it to a doctor.",
+  "addScan": "Take a photo or choose a file",
+  "changeFile": "Change file",
+  "analyzeAi": "Analyze with AI",
+  "aiFindings": "AI findings",
+  "findingsLabel": "Findings",
+  "plainSummary": "Summary",
+  "nextStep": "Next step",
+  "flagNormal": "Normal",
+  "flagAttention": "Needs attention",
+  "flagUnclear": "Unclear",
+  "flagLow": "Low",
+  "flagHigh": "High",
+  "flagNoRange": "No range",
+  "scanNotConnected": "AI reading is not connected yet, so nothing was analysed. Send the file to a doctor instead.",
+  "showSample": "Show a sample report",
+  "hideSample": "Hide the sample",
+  "sampleOnly": "SAMPLE ONLY. This is not your result, and it was not made from any scan.",
+  "reviewSpecialty": "Which specialty should review it?",
+  "sendToDoctor": "Send to doctor",
+  "sentToDoctor": "Sent to the doctor for review. The doctor’s comment will appear in your medical history.",
+  "labResultsLead": "Upload your report for a doctor, or type the values to compare them with their ranges.",
+  "uploadReport": "Upload a report",
+  "typeValues": "Type the values",
+  "readReport": "Read the report",
+  "labNotConnected": "Reading reports automatically is not connected yet. Type the values yourself, or send the file to a doctor.",
+  "testLabel": "Test",
+  "yourResult": "Your result",
+  "rangeFrom": "Range from",
+  "rangeTo": "Range to",
+  "rangeLabel": "Range: {range}",
+  "@rangeLabel": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "rangesDiffer": "Ranges differ between labs. Change them to the ones printed on your report.",
+  "addResult": "Add result",
+  "enterNumber": "Enter a number",
+  "yourResults": "Your results",
+  "noResults": "No results yet. Add one to see it compared with its range.",
+  "removeResult": "Remove {name}",
+  "@removeResult": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plainWords": "In plain words",
+  "outsideRange": "Outside the range: {count} of {total} results.",
+  "@outsideRange": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "allInRange": "None of these results is above or below its range.",
+  "aboveRange": "above the range",
+  "belowRange": "below the range",
+  "notDiagnosis": "This only compares numbers with their ranges. It is not a diagnosis, so discuss your results with a doctor.",
+  "valuesNotSaved": "Values you type stay on this page and are not saved.",
+  "badgeRange": "Range check"
 }

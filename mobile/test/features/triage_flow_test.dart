@@ -32,8 +32,10 @@ Future<LocalStore> openTriage(WidgetTester tester, {String language = 'en', bool
 }
 
 Future<void> start(WidgetTester tester, String specialty) async {
+  // Also from the previous chats.
   if (find.byType(FloatingActionButton).evaluate().isNotEmpty) await tap(tester, find.byType(FloatingActionButton));
-  await tap(tester, find.byType(Checkbox));
+  // It stays ticked while the page is open.
+  if (tester.widget<Checkbox>(find.byType(Checkbox)).value == false) await tap(tester, find.byType(Checkbox));
   await tap(tester, find.text(specialty));
 }
 
@@ -48,10 +50,12 @@ void main() {
 
   testWidgets('the specialty opens only after agreeing', (tester) async {
     await openTriage(tester);
+    await tap(tester, find.text('Previous chats'));
     expect(find.text('No conversations yet'), findsOneWidget);
     await tap(tester, find.text('New conversation'));
     await tap(tester, find.text('ENT'));
     expect(find.byType(TextField), findsNothing);
+    expect(find.text('Tick this box first, then choose your specialty.'), findsOneWidget);
     await start(tester, 'ENT');
     expect(find.byType(TextField), findsOneWidget);
   });
@@ -63,8 +67,6 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'My ear hurts');
     await tap(tester, find.byType(BackButton));
-    expect(find.text('No conversations yet'), findsOneWidget);
-
     await start(tester, 'ENT');
     await tap(tester, find.byIcon(Icons.attach_file));
     await tap(tester, find.text('Choose a PDF'));
@@ -83,6 +85,7 @@ void main() {
     expect(find.byType(TextField), findsNothing);
 
     await tap(tester, find.byType(BackButton));
+    await tap(tester, find.text('Previous chats'));
     expect(find.text('Awaiting doctor review'), findsOneWidget);
   });
 
@@ -137,6 +140,7 @@ void main() {
         await tap(tester, find.byType(TextButton).last);
         expect(find.byType(EmergencyPanel), findsOneWidget);
         await tap(tester, find.byType(BackButton));
+        await tap(tester, find.byIcon(Icons.history));
         expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
       });
     }
