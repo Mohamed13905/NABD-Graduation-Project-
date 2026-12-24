@@ -43,12 +43,24 @@ const sp = (key: string, nameEn: string, nameAr: string, icon: string, descripti
   key, nameEn, nameAr, icon, descriptionEn, descriptionAr, module: 'none', isActive: true, isBookable: true, aiEnabled: true, ...flags,
 });
 
+/** Booking only: there are no documents behind these, so the AI chat is off. */
+const NO_AI = { aiEnabled: false };
+
 const specialties: Specialty[] = [
   sp('dermatology', 'Dermatology', 'الجلدية', 'Sparkles', 'Skin, hair and laser care by consultants.', 'العناية بالجلد والشعر والليزر على يد استشاريين.'),
   sp('internal_medicine', 'Internal Medicine', 'الباطنة', 'Stethoscope', 'Comprehensive adult care and preventive checks.', 'رعاية شاملة للبالغين وفحوصات وقائية.'),
   sp('orthopedics', 'Orthopedics', 'العظام', 'Bone', 'Joints, spine and sports injuries.', 'المفاصل والعمود الفقري وإصابات الملاعب.'),
   sp('ent', 'ENT', 'الأنف والأذن والحنجرة', 'Ear', 'Ear, nose and throat care, including sinus conditions.', 'رعاية الأنف والأذن والحنجرة بما فيها الجيوب الأنفية.'),
   sp('physical_therapy', 'Physical Therapy', 'العلاج الطبيعي', 'Dumbbell', 'Recovery and rehabilitation with specialist therapists.', 'تأهيل وتعافٍ على يد أخصائيي العلاج الطبيعي.', { module: 'physical_therapy' }),
+  sp('pediatrics', 'Pediatrics', 'طب الأطفال', 'Baby', 'Care for infants, children and teenagers.', 'رعاية الرضّع والأطفال والمراهقين.', NO_AI),
+  sp('cardiology', 'Cardiology', 'القلب والأوعية الدموية', 'Heart', 'Heart and blood pressure check-ups and follow-up.', 'فحوصات ومتابعة القلب وضغط الدم.', NO_AI),
+  sp('dentistry', 'Dentistry', 'طب الأسنان', 'Smile', 'Teeth and gum care, from check-ups to treatment.', 'العناية بالأسنان واللثة من الفحص إلى العلاج.', NO_AI),
+  sp('ophthalmology', 'Ophthalmology', 'طب العيون', 'Eye', 'Eye exams, vision problems and eye diseases.', 'فحص العين ومشكلات الإبصار وأمراض العيون.', NO_AI),
+  sp('neurology', 'Neurology', 'المخ والأعصاب', 'Brain', 'Headache, epilepsy and nerve conditions.', 'الصداع والصرع وأمراض الأعصاب.', NO_AI),
+  sp('obstetrics_gynecology', 'Obstetrics & Gynecology', 'النساء والتوليد', 'Flower2', 'Women’s health, pregnancy and childbirth care.', 'صحة المرأة ورعاية الحمل والولادة.', NO_AI),
+  sp('urology', 'Urology', 'المسالك البولية', 'Droplets', 'Kidney, bladder and urinary tract conditions.', 'أمراض الكلى والمثانة والمسالك البولية.', NO_AI),
+  sp('psychiatry', 'Psychiatry', 'الطب النفسي', 'HandHeart', 'Confidential care for mood, anxiety and sleep.', 'رعاية بخصوصية تامة للمزاج والقلق والنوم.', NO_AI),
+  sp('general_surgery', 'General Surgery', 'الجراحة العامة', 'Slice', 'Surgical consultations and follow-up after surgery.', 'استشارات جراحية ومتابعة ما بعد العمليات.', NO_AI),
   sp('radiology_labs', 'AI Radiology & Lab Analysis', 'الأشعة والتحاليل الذكية', 'ScanLine', 'Upload an X-ray, MRI or lab image for doctor review.', 'ارفع صورة أشعة أو رنين أو تحليل ليراجعها الطبيب.', { isBookable: false, aiEnabled: false }),
 ];
 
@@ -66,6 +78,15 @@ const doctors: Doctor[] = [
   { id: 'd4', nameEn: 'Dr. Ahmed Mahmoud', nameAr: 'د. أحمد محمود', specialtyKey: 'orthopedics', titleEn: 'Consultant Orthopedic Surgery', titleAr: 'استشاري جراحة العظام', bioEn: 'Cairo University; sports injury and joint replacement fellowship.', bioAr: 'جامعة القاهرة؛ زمالة إصابات الملاعب وتغيير المفاصل.', fee: 450, years: 12, weekdays: [0, 2], isActive: true },
   { id: 'd5', nameEn: 'Dr. Dina Ashraf', nameAr: 'د. دينا أشرف', specialtyKey: 'internal_medicine', titleEn: 'Consultant Internal Medicine', titleAr: 'استشاري الباطنة', bioEn: 'Cairo University; fellowship in gastroenterology.', bioAr: 'جامعة القاهرة؛ زمالة الجهاز الهضمي.', fee: 400, years: 9, weekdays: [6, 0, 1, 2, 3, 4], isActive: true },
   { id: 'd6', nameEn: 'Dr. Mariam Adel', nameAr: 'د. مريم عادل', specialtyKey: 'physical_therapy', titleEn: 'Physical Therapy Specialist', titleAr: 'أخصائي العلاج الطبيعي', bioEn: 'Cairo University; sports rehabilitation specialist.', bioAr: 'جامعة القاهرة؛ أخصائية تأهيل إصابات الملاعب.', fee: 350, years: 8, weekdays: [1, 4], isActive: true },
+  { id: 'd7', nameEn: 'Dr. Nour Samy', nameAr: 'د. نور سامي', specialtyKey: 'pediatrics', titleEn: 'Consultant Pediatrics', titleAr: 'استشاري طب الأطفال', bioEn: 'Cairo University; newborn care fellowship.', bioAr: 'جامعة القاهرة؛ زمالة رعاية حديثي الولادة.', fee: 400, years: 11, weekdays: [0, 3], isActive: true },
+  { id: 'd8', nameEn: 'Dr. Karim Lotfy', nameAr: 'د. كريم لطفي', specialtyKey: 'cardiology', titleEn: 'Consultant Cardiology', titleAr: 'استشاري أمراض القلب', bioEn: 'Ain Shams University; echocardiography fellowship.', bioAr: 'جامعة عين شمس؛ زمالة الموجات الصوتية على القلب.', fee: 600, years: 16, weekdays: [1, 4], isActive: true },
+  { id: 'd9', nameEn: 'Dr. Rana Fouad', nameAr: 'د. رنا فؤاد', specialtyKey: 'dentistry', titleEn: 'Specialist Dentistry', titleAr: 'أخصائي طب الأسنان', bioEn: 'Alexandria University; restorative dentistry.', bioAr: 'جامعة الإسكندرية؛ علاج الأسنان التحفظي.', fee: 300, years: 7, weekdays: [6, 2], isActive: true },
+  { id: 'd10', nameEn: 'Dr. Tarek Zaki', nameAr: 'د. طارق زكي', specialtyKey: 'ophthalmology', titleEn: 'Consultant Ophthalmology', titleAr: 'استشاري طب العيون', bioEn: 'Cairo University; retina fellowship.', bioAr: 'جامعة القاهرة؛ زمالة الشبكية.', fee: 450, years: 13, weekdays: [0, 3], isActive: true },
+  { id: 'd11', nameEn: 'Dr. Salma Hegazy', nameAr: 'د. سلمى حجازي', specialtyKey: 'neurology', titleEn: 'Consultant Neurology', titleAr: 'استشاري المخ والأعصاب', bioEn: 'Mansoura University; headache and epilepsy fellowship.', bioAr: 'جامعة المنصورة؛ زمالة الصداع والصرع.', fee: 550, years: 14, weekdays: [2, 4], isActive: true },
+  { id: 'd12', nameEn: 'Dr. Amira Saleh', nameAr: 'د. أميرة صالح', specialtyKey: 'obstetrics_gynecology', titleEn: 'Consultant Obstetrics & Gynecology', titleAr: 'استشاري النساء والتوليد', bioEn: 'Ain Shams University; high-risk pregnancy fellowship.', bioAr: 'جامعة عين شمس؛ زمالة الحمل عالي الخطورة.', fee: 500, years: 15, weekdays: [6, 1], isActive: true },
+  { id: 'd13', nameEn: 'Dr. Omar Shawky', nameAr: 'د. عمر شوقي', specialtyKey: 'urology', titleEn: 'Consultant Urology', titleAr: 'استشاري المسالك البولية', bioEn: 'Mansoura University; endoscopic urology fellowship.', bioAr: 'جامعة المنصورة؛ زمالة مناظير المسالك.', fee: 450, years: 12, weekdays: [0, 2], isActive: true },
+  { id: 'd14', nameEn: 'Dr. Laila Mourad', nameAr: 'د. ليلى مراد', specialtyKey: 'psychiatry', titleEn: 'Consultant Psychiatry', titleAr: 'استشاري الطب النفسي', bioEn: 'Cairo University; anxiety and mood disorders.', bioAr: 'جامعة القاهرة؛ اضطرابات القلق والمزاج.', fee: 500, years: 10, weekdays: [1, 3], isActive: true },
+  { id: 'd15', nameEn: 'Dr. Hossam Badr', nameAr: 'د. حسام بدر', specialtyKey: 'general_surgery', titleEn: 'Consultant General Surgery', titleAr: 'استشاري الجراحة العامة', bioEn: 'Alexandria University; laparoscopic surgery fellowship.', bioAr: 'جامعة الإسكندرية؛ زمالة جراحات المناظير.', fee: 500, years: 18, weekdays: [2, 4], isActive: true },
 ];
 
 const patient = (id: string, nameEn: string, nameAr: string, dob: string, gender: 'm' | 'f', bloodType: string, allergies: string[], chronic: string[], extra = {}): PatientRecord => ({

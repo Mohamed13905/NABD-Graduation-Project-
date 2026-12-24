@@ -66,7 +66,7 @@ describe('administration in the demo', () => {
     expect([(await catalogueService.clinic()).nameAr, (await catalogueService.clinic()).primaryColor]).toEqual(['الشفاء', '#AA3355']);
     await expect(adminService.saveClinic({ ...clinic, primaryColor: 'red' })).rejects.toThrow('Colours must look like #0B8FAC.');
 
-    await adminService.saveSpecialty({ key: 'cardiology', nameEn: 'Cardiology', nameAr: 'القلب', descriptionEn: 'Heart', descriptionAr: 'القلب', icon: 'Heart', module: 'none', isActive: true, isBookable: true, aiEnabled: false }, true);
-    expect((await catalogueService.specialties()).some((s) => s.key === 'cardiology')).toBe(true);
+    await adminService.saveSpecialty({ key: 'rheumatology', nameEn: 'Rheumatology', nameAr: 'الروماتيزم', descriptionEn: 'Joints', descriptionAr: 'المفاصل', icon: 'Heart', module: 'none', isActive: true, isBookable: true, aiEnabled: false }, true);
+    expect((await catalogueService.specialties()).some((s) => s.key === 'rheumatology')).toBe(true);
   });
 });

@@ -27,6 +27,14 @@ input::placeholder, textarea::placeholder { color: #9CA3AF; }
 .prewrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .spinner-border { color: rgb(var(--nabd-primary)); }
 @keyframes wv { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@keyframes nabd-pulse { 50% { opacity: 0.35; } }
+
+/* Voice notes. */
+.nabd-wave { height: 100%; animation: wv 0.9s ease-in-out infinite; }
+.nabd-pulse { animation: nabd-pulse 1.4s ease-in-out infinite; }
+.audio-seek, .nabd-dark .audio-seek { display: block; width: 100%; height: 1rem; margin: 0; padding: 0; border: 0; background: transparent !important; accent-color: currentColor; cursor: pointer; }
+.audio-seek:disabled { cursor: default; opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .nabd-wave { animation: none; transform: scaleY(0.5); } .nabd-pulse { animation: none; } }
 
 /* Message receipts. Read takes the clinic's colour: the primary one in light mode, the secondary one in dark mode. */
 .receipt { display: inline-flex; color: #8E95A0; transition: color 0.3s ease; }
@@ -80,13 +88,18 @@ select option { background-color: #FFFFFF; color: #444444; }
 .nabd-name { max-width: 6rem; }
 .nabd-demo { overflow-x: auto; scrollbar-width: none; }
 .nabd-demo > * { flex: none; }
+/* A faded edge shows that more links follow. */
+@media (max-width: 1279px) {
+  .nabd-nav { padding-inline-end: 2rem; mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+  [dir='rtl'] .nabd-nav { mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+}
 @media (max-width: 479px) {
   .nabd-hdr { column-gap: 0.375rem; padding-inline: 0.75rem; }
   .nabd-actions { gap: 0.375rem; }
   .nabd-actions > button:last-child { padding-inline: 0.75rem; }
   .nabd-name { max-width: 4.5rem; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .nabd-hdr { flex-wrap: nowrap; }
   .nabd-nav { order: 0; flex: 1 1 auto; justify-content: safe center; column-gap: 0.75rem; font-size: 13px !important; }
   .nabd-hdr > a, .nabd-actions { flex: none; }

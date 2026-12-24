@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronDown, Facebook, Instagram, Linkedin, LogOut, Mail, MapPin, Moon, ShieldPlus, Sun, Twitter, UserRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandIcon, useBrandName } from '../components/BrandMark';
 import { useBranches, useClinic } from '../components/catalogue';
@@ -61,6 +61,10 @@ function UserMenu() {
 
 function PatientNav() {
   const { t, pick } = useLang();
+  const nav = useRef<HTMLElement>(null);
+  const path = useLocation().pathname;
+  // On small screens the links scroll sideways, so bring the current one into view.
+  useEffect(() => { void nav.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [path]);
   const links: [string, string][] = [
     ['/', t('Home')],
     ['/appointments', t('My Appointments')],
@@ -68,9 +72,11 @@ function PatientNav() {
     ['/records', t('Medical History & Rx')],
     ['/messages', t('Doctor Chat')],
     ['/triage', t('AI Chat & Triage')],
+    ['/check-labs', t('Check Your Labs')],
+    ['/exercises', t('Your Exercises')],
   ];
   return (
-    <nav className="nabd-nav tw-flex tw-text-sm" aria-label={t('Main menu')}>
+    <nav ref={nav} className="nabd-nav tw-flex tw-text-sm" aria-label={t('Main menu')}>
       {links.map(([to, label]) => (
         <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `tw-group tw-relative tw-py-1.5 tw-transition-colors tw-duration-300 hover:tw-text-brand ${isActive ? 'tw-text-brand' : 'tw-text-[#444444]'}`}>
           {({ isActive }) => <>{label}<span className={`tw-absolute tw-bottom-0 tw-start-0 tw-h-[2px] tw-rounded-full tw-bg-brand tw-transition-all tw-duration-300 tw-ease-out ${isActive ? 'tw-w-full' : 'tw-w-0 group-hover:tw-w-full'}`} /></>}

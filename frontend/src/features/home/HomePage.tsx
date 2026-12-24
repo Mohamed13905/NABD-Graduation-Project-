@@ -1,4 +1,4 @@
-import { Atom, BookOpen, Heart, HeartPulse, IdCard, Star, Stethoscope, UserRound } from 'lucide-react';
+import { Atom, BookOpen, FlaskConical, Heart, HeartPulse, IdCard, ScanLine, Star, Stethoscope, UserRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import type { Doctor } from '../../api';
@@ -66,6 +66,20 @@ function About() {
   );
 }
 
+/** The only departments on the home page, in this order: key, icon, English name, Arabic name. A sixth box joins labs and radiology. */
+const HOME_SPECIALTIES = [
+  ['dermatology', 'Sparkles', 'Dermatology', 'الجلدية'],
+  ['orthopedics', 'Bone', 'Orthopedics', 'العظام'],
+  ['physical_therapy', 'Activity', 'Physiotherapy', 'العلاج الطبيعي'],
+  ['ent', 'Ear', 'ENT', 'الأنف والأذن والحنجرة'],
+  ['internal_medicine', 'Stethoscope', 'Internal Medicine', 'باطنة عامة'],
+] as const;
+
+const BOX = 'tw-group tw-flex tw-aspect-square tw-flex-col tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-3xl tw-border tw-border-transparent tw-bg-white tw-p-2 tw-text-center tw-shadow-md tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-brand2 hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)] active:tw-scale-[0.98] disabled:tw-pointer-events-none disabled:tw-opacity-60 sm:tw-gap-3 sm:tw-p-6';
+const BOX_ICON = 'tw-flex tw-h-11 tw-w-11 tw-items-center tw-justify-center tw-rounded-2xl tw-bg-brand-soft tw-text-brand tw-transition group-hover:tw-bg-brand group-hover:tw-text-white sm:tw-h-20 sm:tw-w-20 [&_svg]:tw-h-6 [&_svg]:tw-w-6 sm:[&_svg]:tw-h-9 sm:[&_svg]:tw-w-9';
+const BOX_NAME = 'tw-text-sm tw-font-medium tw-leading-snug tw-text-[#444444] sm:tw-text-xl';
+const BOX_ACTION = 'tw-text-xs tw-text-brand sm:tw-text-sm';
+
 /** Departments, with the doctors of the chosen one listed underneath. */
 function Departments({ doctors }: { doctors: ReactNode }) {
   const { t } = useLang();
@@ -102,15 +116,22 @@ export function HomePage() {
         <Load q={specialties}>
           {(list) => (
             <>
-              <div className="tw-grid tw-gap-6 sm:tw-grid-cols-2 lg:tw-grid-cols-3">
-                {list.map((s) => (
-                  <button key={s.key} type="button" disabled={!s.isActive} onClick={() => { if (!s.isBookable) return void navigate('/uploads'); setFilter(s.key); scrollToId('flt'); }} className="tw-group tw-rounded-2xl tw-border tw-border-transparent tw-bg-white tw-p-6 tw-text-center tw-shadow-md tw-transition-all tw-duration-300 hover:-tw-translate-y-1 hover:tw-border-brand2 hover:tw-shadow-[0_8px_25px_rgba(123,193,183,0.35)] disabled:tw-opacity-60">
-                    <div className="tw-mx-auto tw-mb-4 tw-flex tw-h-16 tw-w-16 tw-items-center tw-justify-center tw-rounded-full tw-bg-brand-soft tw-text-brand tw-transition group-hover:tw-bg-brand group-hover:tw-text-white"><SpecialtyIcon name={s.icon} size={28} strokeWidth={1.6} /></div>
-                    <div className="tw-font-medium tw-text-[#444444]">{pick(s.nameEn, s.nameAr)}</div>
-                    <p className="tw-mt-2 tw-text-sm tw-leading-6 tw-text-slate-500">{pick(s.descriptionEn, s.descriptionAr)}</p>
-                    <div className="tw-mt-2 tw-text-sm tw-text-brand">{!s.isActive ? <Unavailable /> : s.isBookable ? t('Book a doctor') : t('Open smart tool')}</div>
-                  </button>
-                ))}
+              <div className="tw-mx-auto tw-grid tw-max-w-4xl tw-grid-cols-2 tw-gap-4 sm:tw-gap-6 md:tw-grid-cols-3">
+                {HOME_SPECIALTIES.map(([key, icon, en, ar]) => {
+                  const isOpen = list.some((s) => s.key === key && s.isActive && s.isBookable);
+                  return (
+                    <button key={key} type="button" disabled={!isOpen} onClick={() => { setFilter(key); scrollToId('flt'); }} className={BOX}>
+                      <span className={BOX_ICON}><SpecialtyIcon name={icon} strokeWidth={1.6} /></span>
+                      <span className={BOX_NAME}>{pick(en, ar)}</span>
+                      <span className={BOX_ACTION}>{isOpen ? t('Book a doctor') : <Unavailable />}</span>
+                    </button>
+                  );
+                })}
+                <button type="button" onClick={() => navigate('/check-labs')} className={BOX}>
+                  <span className="tw-flex tw-gap-2 sm:tw-gap-3"><span className={BOX_ICON}><FlaskConical strokeWidth={1.6} aria-hidden /></span><span className={BOX_ICON}><ScanLine strokeWidth={1.6} aria-hidden /></span></span>
+                  <span className={BOX_NAME}>{pick('Lab Tests & Radiology', 'التحاليل والأشعة')}</span>
+                  <span className={BOX_ACTION}>{t('Open smart tool')}</span>
+                </button>
               </div>
               {chosen && (
                 <div id="flt" className="tw-mt-14">

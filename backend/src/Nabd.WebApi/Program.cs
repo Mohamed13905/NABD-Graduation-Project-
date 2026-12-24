@@ -109,9 +109,14 @@ if (args is ["seed", var adminEmail])
         return 1;
     }
 
-    Console.WriteLine(await FirstClinic.CreateAsync(app.Services, email.Value, default)
-        ? $"Created the clinic \"{FirstClinic.Slug}\". Start the API and use forgot-password with this email to set the admin's password."
-        : $"The clinic \"{FirstClinic.Slug}\" already exists. Added {await FirstClinic.AddMissingExercisesAsync(app.Services, default)} missing default exercises.");
+    if (await FirstClinic.CreateAsync(app.Services, email.Value, default))
+    {
+        Console.WriteLine($"Created the clinic \"{FirstClinic.Slug}\". Start the API and use forgot-password with this email to set the admin's password.");
+        return 0;
+    }
+
+    var added = await FirstClinic.AddMissingAsync(app.Services, default);
+    Console.WriteLine($"The clinic \"{FirstClinic.Slug}\" already exists. Added {added.Exercises} missing default exercises and {added.Specialties} missing specialties.");
     return 0;
 }
 

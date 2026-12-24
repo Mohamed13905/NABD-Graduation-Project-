@@ -2,6 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Plus, Star, Trash2, UserRound } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { AdminDoctor, AdminSpecialty, Branch, DoctorHours, SpecialtyModule } from '../../api';
+import { AiBadge } from '../../components/AiBadge';
+import { hasRagChat } from '../../components/catalogue';
 import { gradient, ratingOf } from '../../components/demoContent';
 import { ICON_NAMES, SpecialtyIcon } from '../../components/icons';
 import { Btn, Card, ErrorNote, Load, Muted, Toggle } from '../../components/ui';
@@ -219,7 +221,7 @@ function Specialties() {
       <Load q={useAdminSpecialties()}>{(list) => <>{list.map((s) => {
         const name = pick(s.nameEn, s.nameAr);
         if (editing === s.key) return <SpecialtyForm key={s.key} specialty={s} onDone={() => setEditing(null)} />;
-        return <div key={s.key} className={row}><span className="tw-flex tw-items-center tw-gap-2"><SpecialtyIcon name={s.icon} size={16} strokeWidth={2} />{name}</span><span className="tw-flex tw-items-center tw-gap-3"><Btn k="ob" cls={SMALL} onClick={() => setEditing(s.key)}>{t('Edit')}</Btn><Switch name={name} on={s.isActive} onChange={() => set.mutate(s)} /></span></div>;
+        return <div key={s.key} className={row}><span className="tw-flex tw-items-center tw-gap-2"><SpecialtyIcon name={s.icon} size={16} strokeWidth={2} />{name}{hasRagChat(s) && <AiBadge kind="rag" />}</span><span className="tw-flex tw-items-center tw-gap-3"><Btn k="ob" cls={SMALL} onClick={() => setEditing(s.key)}>{t('Edit')}</Btn><Switch name={name} on={s.isActive} onChange={() => set.mutate(s)} /></span></div>;
       })}</>}</Load>
     </Card>
   );

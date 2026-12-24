@@ -41,10 +41,29 @@ public sealed class ExpiredSignInCleanup(IServiceScopeFactory scopes, TimeProvid
     }
 }
 
-/// <summary>Creates the first clinic, its specialties, branches and exercises, and a platform admin. Running it again only adds missing exercises.</summary>
+/// <summary>Creates the first clinic, its specialties, branches and exercises, and a platform admin. Running it again only adds missing exercises and specialties.</summary>
 public static class FirstClinic
 {
     public const string Slug = "nabd";
+
+    /// <summary>Specialties for booking only. They have no documents, so AI chat stays off until an admin gives one its own collection.</summary>
+    private static readonly (string Key, string En, string Ar, string Icon, string AboutEn, string AboutAr)[] WithoutAi =
+    [
+        ("pediatrics", "Pediatrics", "طب الأطفال", "Baby", "Care for infants, children and teenagers.", "رعاية الرضّع والأطفال والمراهقين."),
+        ("cardiology", "Cardiology", "القلب والأوعية الدموية", "Heart", "Heart and blood pressure check-ups and follow-up.", "فحوصات ومتابعة القلب وضغط الدم."),
+        ("dentistry", "Dentistry", "طب الأسنان", "Smile", "Teeth and gum care, from check-ups to treatment.", "العناية بالأسنان واللثة من الفحص إلى العلاج."),
+        ("ophthalmology", "Ophthalmology", "طب العيون", "Eye", "Eye exams, vision problems and eye diseases.", "فحص العين ومشكلات الإبصار وأمراض العيون."),
+        ("neurology", "Neurology", "المخ والأعصاب", "Brain", "Headache, epilepsy and nerve conditions.", "الصداع والصرع وأمراض الأعصاب."),
+        ("obstetrics_gynecology", "Obstetrics & Gynecology", "النساء والتوليد", "Flower2", "Women’s health, pregnancy and childbirth care.", "صحة المرأة ورعاية الحمل والولادة."),
+        ("urology", "Urology", "المسالك البولية", "Droplets", "Kidney, bladder and urinary tract conditions.", "أمراض الكلى والمثانة والمسالك البولية."),
+        ("psychiatry", "Psychiatry", "الطب النفسي", "HandHeart", "Confidential care for mood, anxiety and sleep.", "رعاية بخصوصية تامة للمزاج والقلق والنوم."),
+        ("general_surgery", "General Surgery", "الجراحة العامة", "Slice", "Surgical consultations and follow-up after surgery.", "استشارات جراحية ومتابعة ما بعد العمليات."),
+    ];
+
+    private static LocalizedText T(string en, string ar) => LocalizedText.Create(en, ar).Value;
+
+    private static IEnumerable<Specialty> MissingSpecialties(IReadOnlyCollection<string> existingKeys) =>
+        WithoutAi.Where(s => !existingKeys.Contains(s.Key)).Select(s => Specialty.Create(s.Key, T(s.En, s.Ar), T(s.AboutEn, s.AboutAr), s.Icon).Value);
 
     public static async Task<bool> CreateAsync(IServiceProvider root, Email admin, CancellationToken ct)
     {
@@ -55,7 +74,6 @@ public static class FirstClinic
             if (await db.Tenants.AnyAsync(t => t.Slug == Slug, ct)) return false;
         }
 
-        static LocalizedText T(string en, string ar) => LocalizedText.Create(en, ar).Value;
         var clinic = Tenant.Create(Slug, T("NABD Clinic", "عيادة نبض"), admin, PhoneNumber.Create("+20 2 5550 0000").Value).Value;
         return await root.GetRequiredService<TenantRunner>().RunAsync(clinic.Id, async services =>
         {
@@ -81,6 +99,7 @@ public static class FirstClinic
             foreach (var s in withAi)
                 if (s.ConfigureAi(true, $"nabd_{s.Key}", null) is { IsFailure: true } failed) throw new InvalidOperationException(failed.Error.Message);
 
+            db.AddRange(MissingSpecialties([]));
             var labs = Add("radiology_labs", "Radiology & Labs", "الأشعة والتحاليل", "ScanLine", "Upload an X-ray, MRI or lab image for doctor review.", "ارفع صورة أشعة أو رنين أو تحليل ليراجعها الطبيب.");
             labs.Update(labs.Name, labs.Description, labs.Icon, isBookable: false, labs.Module);
 
@@ -96,8 +115,8 @@ public static class FirstClinic
         });
     }
 
-    /// <summary>Adds the default exercises the first clinic does not have yet, for a clinic created before they existed.</summary>
-    public static async Task<int> AddMissingExercisesAsync(IServiceProvider root, CancellationToken ct)
+    /// <summary>Adds the default exercises and specialties the first clinic does not have yet, for a clinic created before they existed.</summary>
+    public static async Task<(int Exercises, int Specialties)> AddMissingAsync(IServiceProvider root, CancellationToken ct)
     {
         Guid id;
         await using (var scope = root.CreateAsyncScope())
@@ -106,9 +125,11 @@ public static class FirstClinic
         {
             var db = services.GetRequiredService<NabdDbContext>();
             var added = ExerciseLibrary.Missing(await db.Exercises.Select(e => e.Key).ToListAsync(ct)).ToList();
+            var specialties = MissingSpecialties(await db.Specialties.Select(s => s.Key).ToListAsync(ct)).ToList();
             db.AddRange(added);
+            db.AddRange(specialties);
             await db.SaveChangesAsync(ct);
-            return added.Count;
+            return (added.Count, specialties.Count);
         });
     }
 }

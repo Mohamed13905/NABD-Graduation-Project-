@@ -1,6 +1,6 @@
-import { Activity, Baby, Bone, Brain, Dumbbell, Ear, Eye, Heart, HeartPulse, Pill, ScanLine, Smile, Sparkles, Stethoscope, type LucideIcon } from 'lucide-react';
+import { Activity, Baby, Bone, Brain, Droplets, Dumbbell, Ear, Eye, Flower2, HandHeart, Heart, HeartPulse, Pill, ScanLine, Slice, Smile, Sparkles, Stethoscope, type LucideIcon } from 'lucide-react';
 
-const ICONS: Record<string, LucideIcon> = { Activity, Baby, Bone, Brain, Dumbbell, Ear, Eye, Heart, HeartPulse, Pill, ScanLine, Smile, Sparkles, Stethoscope };
+const ICONS: Record<string, LucideIcon> = { Activity, Baby, Bone, Brain, Droplets, Dumbbell, Ear, Eye, Flower2, HandHeart, Heart, HeartPulse, Pill, ScanLine, Slice, Smile, Sparkles, Stethoscope };
 
 /** The icons an admin can choose for a specialty. */
 export const ICON_NAMES = Object.keys(ICONS);
