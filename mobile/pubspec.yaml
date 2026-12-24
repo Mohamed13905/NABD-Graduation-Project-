@@ -1,0 +1,49 @@
+name: nabd_mobile
+description: "NABD (نبض) smart clinic app for patients and doctors."
+publish_to: none
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+
+  flutter_bloc: ^9.1.4
+  dio: ^5.11.1
+  hive_flutter: ^1.1.0
+  signalr_netcore: ^1.4.4
+  google_fonts: ^9.0.0
+  camera: ^0.12.2
+  webview_flutter: ^4.14.1
+  flutter_secure_storage: ^11.2.0
+  intl: ^0.20.3
+  equatable: ^3.0.0
+  timezone: ^0.11.2
+  flutter_localizations:
+    sdk: flutter
+  go_router: ^18.2.1
+  url_launcher: ^6.3.3
+  uuid: ^4.7.0
+  image_picker: ^1.2.4
+  file_picker: ^13.6.3
+  open_filex: ^5.0.0
+  path_provider: ^2.1.7
+  google_mlkit_pose_detection: ^1.0.3
+  wakelock_plus: ^1.8.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    # google_fonts finds these by file name and never downloads a font.
+    - assets/google_fonts/

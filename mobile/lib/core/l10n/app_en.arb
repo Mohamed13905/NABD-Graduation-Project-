@@ -1,0 +1,596 @@
+{
+  "@@locale": "en",
+  "appName": "NABD",
+  "switchLanguage": "التحويل إلى العربية",
+  "useLightMode": "Use light mode",
+  "useDarkMode": "Use dark mode",
+  "retry": "Try again",
+  "cancel": "Cancel",
+  "errorOffline": "Could not reach the server. Check your connection and try again.",
+  "errorTimeout": "The server took too long to answer. Try again.",
+  "errorUnauthorized": "Your session has ended. Sign in again.",
+  "errorForbidden": "You do not have access to this.",
+  "errorNotFound": "This was not found.",
+  "errorConflict": "Something changed in the meantime. Reload and try again.",
+  "errorValidation": "Check what you entered and try again.",
+  "errorRateLimited": "Too many requests. Wait a minute and try again.",
+  "errorUnavailable": "The service is not available now. Try again later.",
+  "errorUnexpected": "Something went wrong. Try again.",
+  "startupFailed": "The app could not start.",
+  "menu": "Menu",
+  "signOut": "Sign out",
+  "errorBadLogin": "The email or password is incorrect, or there were too many attempts. Wait 15 minutes or reset your password.",
+  "errorBadCode": "The code is incorrect or has expired.",
+  "errorUnconfirmed": "This email is not confirmed yet. Create the account again with the same email to get a new code.",
+  "errorInactive": "This account is not active. Contact the clinic.",
+  "errorClinicNotFound": "There is no active clinic with this code.",
+  "chooseClinic": "Choose your clinic",
+  "chooseClinicLead": "Enter the code your clinic gave you, or continue with the clinic below.",
+  "clinicCode": "Clinic code",
+  "clinicCodeInvalid": "Use lowercase English letters, digits, dashes or underscores",
+  "findClinic": "Find clinic",
+  "changeClinic": "Change clinic",
+  "welcomeBack": "Welcome back!",
+  "loginLead": "Sign in to continue",
+  "signIn": "Sign in",
+  "email": "Email address",
+  "emailInvalid": "Enter a valid email address",
+  "password": "Password",
+  "passwordRequired": "Enter your password",
+  "passwordWeak": "Use at least 8 characters, with a letter and a number",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "forgotPassword": "Forgot password?",
+  "noAccount": "Don’t have an account?",
+  "haveAccount": "Already have an account?",
+  "createAccount": "Create account",
+  "registerLead": "Register as a patient to continue",
+  "fullName": "Full name",
+  "fullNameRequired": "Full name is required",
+  "gender": "Gender",
+  "male": "Male",
+  "female": "Female",
+  "genderRequired": "Select gender",
+  "dateOfBirth": "Date of birth",
+  "dateOfBirthRequired": "Date of birth is required",
+  "confirmEmail": "Confirm your email",
+  "confirm": "Confirm",
+  "changeEmail": "Change email",
+  "code": "6-digit code",
+  "sendNewCode": "Send a new code",
+  "resetPassword": "Reset your password",
+  "resetLead": "Enter your email and we’ll send you a code.",
+  "sendCode": "Send code",
+  "newPassword": "New password",
+  "changePassword": "Change password",
+  "passwordChanged": "Password changed. Sign in with the new one.",
+  "yourSpecialties": "Your specialties",
+  "staffTitle": "Use the NABD website",
+  "staffBody": "Manage the clinic from the website. Here you can follow its figures.",
+  "codeSentTo": "Enter the code we sent to {email}. It expires in 10 minutes.",
+  "@codeSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "resetSentTo": "If an account exists for {email}, we sent it a code.",
+  "@resetSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "sendNewCodeIn": "Send a new code in {seconds} s",
+  "@sendNewCodeIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "continueWith": "Continue with {clinic}",
+  "@continueWith": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "hello": "Hello, {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "demoCode": "Demo data sends no email. Use {code}.",
+  "@demoCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "demoAccounts": "Demo data: patient@nabd.test, sara@nabd.test or mariam@nabd.test, with the password {password}",
+  "@demoAccounts": {
+    "placeholders": {
+      "password": {
+        "type": "String"
+      }
+    }
+  },
+  "triageTitle": "NABD AI",
+  "triageCard": "Describe your symptoms. A doctor reviews every conversation.",
+  "newConversation": "New conversation",
+  "previousChats": "Previous chats",
+  "noConversations": "No conversations yet",
+  "chooseTriageSpecialty": "Choose a specialty to start",
+  "specialtyFixed": "The specialty stays the same for the whole conversation.",
+  "triageConsent": "I agree that an AI service processes my messages, and that a doctor reviews them.",
+  "noAiSpecialties": "No specialty offers AI chat now.",
+  "emergencyBar": "Emergency? Call 123 now. This assistant does not diagnose.",
+  "emergencyTitle": "Warning signs found",
+  "emergencyBody": "Call 123 or go to the nearest emergency room now. Do not wait for the doctor’s reply. Our medical team has been alerted.",
+  "call123": "Call 123",
+  "callClinic": "Call the clinic",
+  "understood": "I understand",
+  "chatStopped": "This chat has stopped because of a possible emergency.",
+  "askAi": "Describe your symptoms…",
+  "send": "Send",
+  "attach": "Attach a file",
+  "removeFile": "Remove file",
+  "takePhoto": "Take a photo",
+  "choosePhoto": "Choose a photo",
+  "choosePdf": "Choose a PDF",
+  "aiThinking": "NABD AI is writing. This can take up to a minute.",
+  "aiMissed": "Your message was saved, but NABD AI did not answer. Try again, keep writing or end the conversation.",
+  "delete": "Delete",
+  "aiDisclaimer": "AI can make mistakes and never replaces a doctor.",
+  "assessmentReady": "A preliminary assessment is ready for the doctor. End the conversation to send it for review.",
+  "otherSpecialty": "Choose another specialty",
+  "endConversation": "End conversation",
+  "endQuestion": "End this conversation?",
+  "endBody": "You will not be able to send more messages. It will be sent to a doctor for review and stay in your previous chats.",
+  "keepChatting": "Keep chatting",
+  "endedTitle": "This conversation has ended and was sent for medical review.",
+  "endedBody": "A doctor will review it. You will see the result here.",
+  "quickChestPain": "Chest pain",
+  "quickHeadache": "Headache",
+  "quickSince": "Since 3 days",
+  "quickNoAllergies": "No allergies",
+  "statusInProgress": "In progress",
+  "statusPending": "Awaiting doctor review",
+  "statusConfirmed": "Confirmed by doctor",
+  "statusEdited": "Edited by doctor",
+  "statusRequired": "Appointment required",
+  "statusAppointmentPending": "Appointment pending",
+  "statusAppointmentConfirmed": "Appointment confirmed",
+  "doctorReview": "Doctor’s review",
+  "doctorResponse": "Doctor’s response",
+  "confirmedResponse": "Response confirmed by the doctor",
+  "noticeConfirmed": "Your conversation has been reviewed by the doctor. The doctor has confirmed the information and guidance provided by NABD AI.",
+  "noticeEdited": "Your conversation has been reviewed by the doctor. Please find the doctor's updated response below.",
+  "noticeRequired": "After reviewing your conversation, the doctor recommends scheduling an appointment to evaluate your condition.",
+  "noticePending": "Your appointment request was received. It is confirmed once the clinic confirms availability and payment.",
+  "noticeAppointment": "Your appointment is confirmed.",
+  "errorEnded": "This conversation has ended. Start a new one.",
+  "errorAiUnavailable": "AI chat is not available for this specialty.",
+  "errorFileType": "Choose a JPG, PNG or WebP image, or a PDF file.",
+  "errorFileSize": "The file must be at most 10 MB.",
+  "errorPicker": "Could not open the file. Check the app’s permissions.",
+  "dutyOpen": "{specialty} is open now, until {time}. Still call 123 first.",
+  "@dutyOpen": {
+    "placeholders": {
+      "specialty": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dutyClosed": "{specialty} is closed now and opens on {day} at {time}. Do not wait for it.",
+  "@dutyClosed": {
+    "placeholders": {
+      "specialty": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dutyNone": "No working hours are listed for {specialty}. Do not wait for it.",
+  "@dutyNone": {
+    "placeholders": {
+      "specialty": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewsTitle": "AI Review",
+  "reviewsCard": "Conversations waiting for your decision",
+  "filterAll": "All",
+  "reviewsEmpty": "Nothing to review.",
+  "reviewsInProgress": "Chats in progress are private. They appear here once the patient ends them.",
+  "tabSummary": "Summary",
+  "tabTranscript": "Transcript",
+  "urgencyUrgent": "Urgent",
+  "urgencyEmergency": "Emergency",
+  "warningSigns": "Warning signs and risk indicators",
+  "emergencyWaiting": "The patient was told to call 123. If nobody confirms within five minutes, the admins are alerted again.",
+  "acknowledge": "I have seen this",
+  "acknowledged": "A staff member has seen this emergency.",
+  "aiWritten": "Written by AI. Check it against the transcript.",
+  "summaryMissing": "The AI summary is not ready. Pull down to check again, or decide from the transcript.",
+  "aiSummary": "AI summary",
+  "aiAssessment": "AI preliminary assessment",
+  "symptoms": "Symptoms",
+  "medicalHistory": "Medical history",
+  "patientAnswers": "Patient’s answers",
+  "measurements": "Measurements",
+  "recommendations": "AI recommendations",
+  "aiResponse": "Original AI response (for the patient)",
+  "sources": "Sources",
+  "patient": "Patient",
+  "hiddenFromPatient": "Assessment, hidden from the patient",
+  "doctorDecision": "Doctor decision",
+  "decidedConfirm": "Confirmed the AI response",
+  "decidedEdit": "Edited the AI response",
+  "decidedAppointment": "Requested an appointment",
+  "decidedByYou": "By you",
+  "decidedByOther": "By another doctor",
+  "reasonStaffOnly": "Reason for the appointment (staff only)",
+  "editedResponse": "Doctor’s response, sent to the patient",
+  "actionConfirm": "Confirm AI response",
+  "actionEdit": "Edit",
+  "actionAppointment": "Request appointment",
+  "confirmExplain": "The patient receives this text exactly as written.",
+  "originalNotSent": "Original AI response (reference only, not sent)",
+  "yourResponse": "Your response to the patient",
+  "patientNotified": "The patient will be notified:",
+  "sendConfirm": "Confirm and send",
+  "sendEdited": "Send edited response",
+  "sendAppointment": "Send appointment request",
+  "noAiResponse": "There is no AI response to confirm. Write your own, or request an appointment.",
+  "decisionSent": "Your decision was sent to the patient.",
+  "errorReviewStale": "This review has changed. It is now up to date: check it, then try again.",
+  "errorReviewDecided": "This review already has a decision.",
+  "errorReviewAssigned": "This review is assigned to another doctor.",
+  "reviewsWaiting": "{count, plural, =0{Nothing is waiting} =1{1 waiting} other{{count} waiting}}",
+  "@reviewsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appointmentsTitle": "My appointments",
+  "appointmentsCard": "Book a visit, pay, or change a time",
+  "bookTitle": "Book an appointment",
+  "bookLinked": "Your doctor asked to see you. This booking answers that request.",
+  "specialty": "Specialty",
+  "branch": "Branch",
+  "doctor": "Doctor",
+  "day": "Day",
+  "time": "Time",
+  "noDoctors": "No doctor sees patients here now. Try another branch.",
+  "noDays": "This doctor has no free times now.",
+  "noTimes": "No times left on this day. Choose another day.",
+  "clinicTimes": "Times are on the clinic’s clock, which differs from your phone’s.",
+  "reserveTime": "Reserve this time",
+  "total": "Total",
+  "free": "Free",
+  "payTitle": "Payment",
+  "payMethod": "Payment method",
+  "payCard": "Credit or debit card",
+  "payWallet": "Mobile wallet",
+  "payNoMethods": "Online payment is not available now. Contact the clinic to book.",
+  "payRule": "The appointment is confirmed only after the clinic’s system receives the payment.",
+  "confirmBooking": "Confirm booking",
+  "phone": "Phone number",
+  "phoneNeeded": "The payment company needs your phone number. It is saved in your profile.",
+  "phoneInvalid": "Enter a valid phone number.",
+  "saveAndPay": "Save and pay",
+  "otherTime": "Choose another time",
+  "holdOver": "This time is no longer reserved.",
+  "securePayment": "Secure payment",
+  "paymentWaiting": "Waiting for the payment result…",
+  "paymentWaitingBody": "This page updates by itself. You can also leave, and find the result in your appointments.",
+  "openPayment": "Open the payment page",
+  "notPaidOther": "I have not paid. Choose another way",
+  "bookingConfirmed": "Booking confirmed",
+  "paymentFailed": "Payment did not go through",
+  "paymentFailedBody": "Your appointment is not confirmed. You can try again.",
+  "paidTooLate": "Your payment arrived, but the time could not be booked",
+  "paidTooLateBody": "The clinic will review the refund.",
+  "paymentRefunded": "Your payment was refunded",
+  "upcoming": "Upcoming",
+  "past": "Past",
+  "waitingPayment": "Waiting for payment",
+  "noAppointments": "No appointments yet",
+  "completePayment": "Complete payment",
+  "reschedule": "Change time",
+  "moveHere": "Move to this time",
+  "moved": "Your appointment was moved.",
+  "cancelAppointment": "Cancel appointment",
+  "cancelQuestion": "Cancel this appointment?",
+  "cancelBody": "Someone else can take the time. If you paid, the clinic reviews the refund.",
+  "keepIt": "Keep it",
+  "visitCompleted": "Completed",
+  "visitNoShow": "Missed",
+  "visitCancelled": "Cancelled",
+  "visitExpired": "Expired",
+  "demoPayment": "Demo payment page",
+  "demoPaymentBody": "Paymob’s secure page opens here in the real system. No money is charged.",
+  "demoPay": "Simulate successful payment",
+  "demoFail": "Simulate failed payment",
+  "errorSlotTaken": "This time was just taken. Choose another one.",
+  "errorPatientBusy": "You already have an appointment at this time.",
+  "errorInQueue": "You are already in the queue for this visit.",
+  "errorClosed": "This appointment can no longer be changed.",
+  "errorHoldExpired": "Your reservation has expired. Choose a time again.",
+  "errorNotBookable": "This specialty does not take bookings now.",
+  "errorPayment": "The payment service is not available now. Try again.",
+  "errorNoRequest": "Your doctor’s request already has a booking.",
+  "heldUntil": "Reserved for you until {time}",
+  "@heldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pay": "Pay {amount}",
+  "@pay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesTitle": "Messages",
+  "messagesCardPatient": "Write to a doctor you have a visit with",
+  "messagesCardDoctor": "Answer your patients",
+  "noThreadsPatient": "Book an appointment to message a doctor.",
+  "noThreadsDoctor": "No messages yet. Patients with a visit appear here.",
+  "searchName": "Search by name",
+  "noMatches": "No matching conversations",
+  "noMessages": "No messages yet.",
+  "firstMessage": "No messages yet. Write the first one.",
+  "writeMessage": "Write a message…",
+  "you": "You:",
+  "photo": "Photo",
+  "voiceNote": "Voice note",
+  "video": "Video",
+  "yesterday": "Yesterday",
+  "receiptSent": "Sent",
+  "receiptDelivered": "Delivered",
+  "receiptRead": "Read",
+  "sending": "Sending…",
+  "doctorEmergencyTitle": "Emergency in your specialty",
+  "doctorEmergencyBody": "The AI chat found a danger sign and told the patient to call 123. Please review it now.",
+  "openReview": "Open the review",
+  "later": "Later",
+  "errorThread": "You cannot message this person.",
+  "errorNoApp": "No app on this phone can open this file.",
+  "messagesUnread": "{count, plural, =0{No unread messages} one{{count} unread message} other{{count} unread messages}}",
+  "@messagesUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "physioTitle": "Smart Physical Therapy",
+  "physioEntry": "Do your prescribed exercises with the camera guide",
+  "physioExercises": "Prescribed exercises",
+  "physioNoExercises": "Your therapist has not added exercises yet.",
+  "physioHistory": "My sessions",
+  "physioNoSessions": "No sessions yet.",
+  "physioAwaiting": "Awaiting review",
+  "physioReviewed": "Reviewed by your therapist",
+  "physioReviewedShort": "Reviewed",
+  "physioStart": "Start with the camera",
+  "physioNoCamera": "The camera guide is not available for this exercise. Log it by hand below.",
+  "physioPrivacy": "The video stays on this phone. Only the measured angles are sent to your therapist.",
+  "physioSafety": "A guide, not a medical assessment. Stop if you feel pain or dizziness.",
+  "physioFacing": "Lean the phone upright and step back until your body is in the picture. Face the camera.",
+  "physioSideOn": "Lean the phone upright and step back until your body is in the picture. Stand or sit side-on to the camera.",
+  "physioLog": "Log this session",
+  "setsDone": "Sets done",
+  "repsDone": "Reps done, in total",
+  "sets": "Sets",
+  "reps": "Reps in each set",
+  "painQuestion": "Pain during the exercise, from 0 (none) to 10 (worst)",
+  "painStrong": "That is strong pain. Stop this exercise and contact your therapist.",
+  "physioSave": "Save session",
+  "physioSaved": "Session saved for your therapist",
+  "removeCameraResult": "Remove the camera result",
+  "finish": "Finish",
+  "pause": "Pause",
+  "resume": "Continue",
+  "switchCamera": "Switch camera",
+  "sampleMotion": "Sample motion, not your camera",
+  "cueInView": "Step back until your whole body is in the picture",
+  "cueStart": "Get into the starting position",
+  "cueReady": "Ready. Start slowly",
+  "cueFurther": "A little further",
+  "cueReturn": "Good. Now go back slowly",
+  "cueTooFar": "That is too far. Go back slowly",
+  "cueGood": "Good rep",
+  "cueShort": "Go further next time",
+  "cueOver": "Do not go so far next time",
+  "cueSlower": "Move more slowly",
+  "cueSetDone": "Set done. Take a short rest",
+  "cueAllDone": "All sets done. Well done!",
+  "cuePaused": "Paused",
+  "tabSessions": "Sessions",
+  "tabExercises": "Exercises",
+  "commentOptional": "Comment (optional)",
+  "confirmReviewed": "Confirm reviewed",
+  "prescribe": "Prescribe an exercise",
+  "prescribeAction": "Prescribe",
+  "prescribed": "Exercise prescribed",
+  "prescribeRule": "Prescribing the same exercise again replaces it.",
+  "patientLabel": "Patient",
+  "exerciseLabel": "Exercise",
+  "noPatients": "No patients yet.",
+  "noPrescriptions": "No exercises prescribed yet.",
+  "byHand": "Logged by hand",
+  "errorPhysioBooking": "Book a physical therapy appointment first.",
+  "errorPhysioTherapist": "Only physical therapy doctors can do this.",
+  "errorPhysioPatient": "This patient has no physical therapy visit yet.",
+  "errorPhysioInactive": "This exercise is no longer prescribed to you.",
+  "errorPhysioConfirmed": "This session was already reviewed.",
+  "errorCameraDenied": "The camera is not allowed. Allow it in the phone’s settings, or log the session by hand.",
+  "errorCamera": "The camera cannot be used now. You can log the session by hand.",
+  "physioPlan": "{sets} sets × {reps} reps",
+  "@physioPlan": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "physioDone": "{sets} sets, {reps} reps, pain {pain}/10",
+  "@physioDone": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      },
+      "pain": {
+        "type": "int"
+      }
+    }
+  },
+  "physioForm": "Good form in {percent}% of reps",
+  "@physioForm": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "cameraResult": "The camera counted {reps} reps, {good} with good form.",
+  "@cameraResult": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "good": {
+        "type": "int"
+      }
+    }
+  },
+  "setOf": "Set {set} of {sets}",
+  "@setOf": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "numberRange": "Enter a number from {min} to {max}.",
+  "@numberRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "physioWaiting": "{count, plural, =0{No sessions to review} =1{1 session to review} other{{count} sessions to review}}",
+  "@physioWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myFigures": "My figures",
+  "myFiguresCard": "Your visits and AI reviews",
+  "clinicFigures": "Clinic figures",
+  "clinicFiguresCard": "Visits, revenue and the Power BI report",
+  "visitsToday": "Visits today",
+  "visits": "Visits",
+  "attended": "Attended",
+  "noShows": "No-shows",
+  "cancelledVisits": "Cancelled",
+  "revenue": "Revenue",
+  "reviewedByMe": "Reviewed by you",
+  "waitingForReview": "Waiting for review",
+  "now": "Now",
+  "visitsPerDay": "Visits per day",
+  "visitsPerWeek": "Visits per week",
+  "noVisitsInPeriod": "No visits in this period.",
+  "showNumbers": "Show the numbers",
+  "figuresNote": "Days follow the clinic’s calendar. Visits include cancelled ones and those not closed yet.",
+  "reportTitle": "Power BI report",
+  "reportBody": "Open the full report",
+  "reportMissing": "Not set up yet. Add its link on the NABD website.",
+  "refresh": "Refresh",
+  "waitingToSend": "Not sent yet. It will be sent when you are back online.",
+  "waitingEmergency": "If this is an emergency, do not wait. Call 123 now.",
+  "sendNow": "Send now",
+  "signOutUnsentTitle": "Sign out with unsent messages?",
+  "signOutUnsent": "Your waiting messages will be deleted from this phone.",
+  "lastDays": "{count} days",
+  "@lastDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ofExpected": "{percent}% of expected",
+  "@ofExpected": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "weekFrom": "Week from {day}",
+  "@weekFrom": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "visitCount": "{count, plural, =0{No visits} =1{1 visit} other{{count} visits}}",
+  "@visitCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messagesWaiting": "{count, plural, =1{1 message is waiting to be sent.} other{{count} messages are waiting to be sent.}}",
+  "@messagesWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}
