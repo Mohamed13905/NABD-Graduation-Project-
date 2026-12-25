@@ -40,7 +40,6 @@ Future<void> patientWrites(WidgetTester tester, List<String> messages) async {
   await openApp(tester, clinicSlug: 'nabd', before: (s) => s.setLanguage('en'));
   await signInAs(tester, 'patient@nabd.test');
   await tap(tester, find.byIcon(Icons.auto_awesome_outlined));
-  await tap(tester, find.byType(FloatingActionButton));
   await tap(tester, find.byType(Checkbox));
   await tap(tester, find.text('Internal Medicine'));
   for (final message in messages) {
@@ -143,6 +142,7 @@ void main() {
     await signOut(tester);
     await signInAs(tester, 'patient@nabd.test');
     await tap(tester, find.byIcon(Icons.auto_awesome_outlined));
+    await tap(tester, find.text('Previous chats'));
     await tap(tester, find.text('Internal Medicine'));
     expect(find.text('Please have a blood test.'), findsOneWidget);
     expect(find.textContaining('Rest and drink water'), findsNothing);

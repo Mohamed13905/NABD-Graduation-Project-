@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/contracts/care_dtos.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
+import '../../../core/links.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/time/clinic_time.dart';
 import '../../clinic/clinic_cubit.dart';
@@ -16,15 +16,6 @@ import '../data/triage_repository.dart';
 const emergencyNumber = '123';
 
 const _red = Color(0xFFB3373B);
-
-/// Opens the phone's dialer. The number is always on the screen too, for devices without one.
-Future<void> dial(String number) async {
-  try {
-    await launchUrl(Uri(scheme: 'tel', path: number.replaceAll(RegExp(r'[^+\d]'), '')));
-  } on PlatformException {
-    // No dialer.
-  }
-}
 
 /// The red line on every triage screen.
 class EmergencyBar extends StatelessWidget {

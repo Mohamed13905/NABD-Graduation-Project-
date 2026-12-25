@@ -68,16 +68,22 @@ class DemoPhysio {
     'doctorComment': null,
   };
 
-  DemoAnswer? answer(String method, List<String> path, Map<dynamic, dynamic> body, Map<String, dynamic> query, Map<String, Object?> user) {
-    if (!const {'me', 'physio', 'patients'}.contains(path.first)) return null;
-    final isDoctor = user['role'] == 'doctor';
-    final me = user['patientId'];
+  /// Names by id, with everyone who booked physical therapy since.
+  Map<String, (String, String)> patients() {
     for (final a in _booking.booked.where((a) => a['specialtyKey'] == 'physical_therapy')) {
       final id = '${a['patientId']}';
       if (_names.containsKey(id)) continue;
       _names[id] = ('${a['patientNameEn']}', '${a['patientNameAr']}');
       _plans.addAll([_plan(id, 'shoulder_raise', 2, 3), _plan(id, 'squat', 3, 10), _plan(id, 'neck_tilt', 2, 8)]);
     }
+    return _names;
+  }
+
+  DemoAnswer? answer(String method, List<String> path, Map<dynamic, dynamic> body, Map<String, dynamic> query, Map<String, Object?> user) {
+    if (!const {'me', 'physio'}.contains(path.first)) return null;
+    final isDoctor = user['role'] == 'doctor';
+    final me = user['patientId'];
+    patients();
     if (!isDoctor) {
       user['canUsePhysicalTherapy'] = _booking.booked.any((a) => a['patientId'] == me && a['specialtyKey'] == 'physical_therapy');
     }
@@ -85,16 +91,6 @@ class DemoPhysio {
     if (user['canUsePhysicalTherapy'] != true) return _problem(403, isDoctor ? 'physio.not_therapist' : 'physio.no_booking');
     bool mine(Map<String, Object?> x) => isDoctor || x['patientId'] == me;
     switch ((method, path)) {
-      case ('GET', ['patients']) when isDoctor:
-        return (
-          200,
-          {
-            'items': [
-              for (final MapEntry(:key, :value) in _names.entries) {'id': key, 'nameEn': value.$1, 'nameAr': value.$2},
-            ],
-            'total': _names.length,
-          },
-        );
       case ('GET', ['physio', 'exercises']):
         return (
           200,

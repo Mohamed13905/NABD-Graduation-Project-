@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -27,7 +28,8 @@ class FileOpener {
   Future<void> open(AttachmentDto file, Uint8List bytes) async {
     const failure = ApiFailure(FailureKind.unexpected, code: 'file.no_app');
     final extension = _extensions[file.contentType];
-    if (extension == null) throw failure;
+    // A browser preview has no folder to keep the copy in.
+    if (extension == null || kIsWeb) throw failure;
     try {
       await clear();
       final folder = await (await _folder()).create(recursive: true);

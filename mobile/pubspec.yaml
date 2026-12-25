@@ -34,6 +34,9 @@ dependencies:
   path_provider: ^2.1.7
   google_mlkit_pose_detection: ^1.0.3
   wakelock_plus: ^1.8.2
+  record: ^7.2.0
+  audioplayers: ^6.8.1
+  app_settings: ^9.1.0
 
 dev_dependencies:
   flutter_test:

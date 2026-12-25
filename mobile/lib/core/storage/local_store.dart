@@ -39,6 +39,10 @@ class LocalStore {
   String? get language => _settings.get('language');
   Future<void> setLanguage(String value) => _settings.put('language', value);
 
+  /// The introduction is shown once.
+  bool get hasSeenWelcome => _settings.get('welcome') == 'seen';
+  Future<void> setWelcomeSeen() => _settings.put('welcome', 'seen');
+
   String? get clinicSlug => _settings.get('clinic');
 
   /// The chosen clinic as last received, so its name and colours show at once and offline.

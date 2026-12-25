@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/contracts/booking_dtos.dart';
 import '../../../core/contracts/enums.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
+import '../../../core/phone.dart';
 import '../../../core/money.dart';
 import '../../../core/session/session_manager.dart';
 import '../../../core/storage/local_store.dart';
@@ -198,6 +199,3 @@ class _PayState extends State<_Pay> {
     );
   }
 }
-
-/// The server's rule: 7 to 15 digits, with an optional plus.
-bool isPhone(String text) => RegExp(r'^\+?\d{7,15}$').hasMatch(text.replaceAll(RegExp(r'[ ()-]'), ''));

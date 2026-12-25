@@ -54,10 +54,18 @@ These services use it so far:
 - `src/services/articlesService.ts`: health articles. Doctors publish their own, with a cover image; everyone reads them.
 - `src/services/adminService.ts`: the admin area. Clinic branding, specialties, branches, doctors with their working hours, daily statistics and the Power BI link.
 - `src/app/Branding.tsx`: paints the app with the clinic's colours, name and default language and theme. Tailwind's `brand` colours read CSS variables that it sets, and their defaults are the original NABD colours.
-- `src/services/physioService.ts`: Smart Physical Therapy. The therapist prescribes exercises, the patient logs each session by hand (sets, reps and pain), and the therapist confirms it with a comment. Camera tracking is not built yet.
+- `src/services/physioService.ts`: Smart Physical Therapy. The therapist prescribes exercises, the patient logs each session by hand (sets, reps and pain), and the therapist confirms it with a comment. The camera shows the patient their own picture only.
 - `src/services/recordsService.ts`: prescriptions, uploaded lab and radiology files with the doctor's comment, and the doctor's list of patients. A file sent to a specialty lets that specialty's doctors open the patient's record.
 - `src/services/queueService.ts`: checking in (from one hour before a visit today), the patient's place in the line, and the doctor's queue.
 - `src/services/signalrService.ts`: live updates from `/hubs/conversations`, `/hubs/notifications`, `/hubs/queue` and `/hubs/chat`. Each screen stops listening when it closes, and the connections start again when a different user signs in.
+
+Three services are **placeholders**. They have no AI behind them yet, return nothing, and the screens say so. Connect each one once, at startup:
+
+- `src/services/voiceService.ts`: `connectTranscriber` turns a voice note into text that is sent with it. Recording, sending and playing voice notes already work without it.
+- `src/services/poseTrackingService.ts`: `connectPoseTracker` gets the camera picture and a canvas over it on `/exercises`, and reports reps and cues.
+- `src/services/analysisService.ts`: `connectAnalysis` reads scans and lab reports on `/check-labs`. Sending a file to a doctor, and comparing typed values with their range, already work without it.
+
+The exercises in `src/features/exercises/library.ts` and the ranges in `src/features/labs/labReference.ts` are drafts and need a clinician's approval before real use.
 
 With the backend's demo data, sign in as `patient@nabd.test`, `sara@nabd.test`, `mariam@nabd.test` or `admin@nabd.test` with its `Demo:Password` ([setup guide](../docs/SETUP.md)). Doctors and admins are invited by email and set their password with **Forgot password**. Tabs of one browser share the sign-in cookie, so a reloaded tab shows whoever signed in last. To try a patient and a doctor side by side, use a second browser or a private window. With the backend on, the demo role bar and one-click demo sign-in are hidden.
 

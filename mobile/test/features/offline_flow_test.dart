@@ -33,6 +33,7 @@ void main() {
     await wait(tester, 32);
     expect(find.textContaining('waiting to be sent'), findsNothing);
     await tap(tester, find.byIcon(Icons.auto_awesome_outlined));
+    await tap(tester, find.text('Previous chats'));
     await tap(tester, find.text('ENT').first);
     expect(find.text('My ear hurts'), findsOneWidget);
   });

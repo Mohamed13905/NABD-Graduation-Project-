@@ -8,7 +8,8 @@ import '../session/session_manager.dart';
 enum LiveHub {
   conversations(['ConversationStatusChanged', 'ReviewCreated', 'ReviewUpdated', 'EmergencyRaised', 'EmergencyAcknowledged']),
   notifications(['NotificationCreated', 'AppointmentUpdated', 'PaymentUpdated']),
-  chat(['MessageCreated', 'MessageDelivered', 'MessagesRead']);
+  chat(['MessageCreated', 'MessageDelivered', 'MessagesRead']),
+  queue(['QueueUpdated']);
 
   const LiveHub(this.events);
 

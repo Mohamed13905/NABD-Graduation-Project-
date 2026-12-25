@@ -47,6 +47,24 @@ class ErrorNote extends StatelessWidget {
   Widget build(BuildContext context) => Note(failure.message(L10n.of(context)), isError: true);
 }
 
+/// A form field with its label above it.
+class LabeledField extends StatelessWidget {
+  const LabeledField({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(label, style: context.text.titleMedium),
+      const SizedBox(height: 8),
+      child,
+    ],
+  );
+}
+
 /// The main button of a form, with the error of its last try above it. It needs a [SubmitCubit] above.
 class SubmitButton extends StatelessWidget {
   const SubmitButton({super.key, required this.label, required this.onPressed});

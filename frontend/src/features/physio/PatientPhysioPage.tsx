@@ -1,21 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Exercise, ExercisePrescription } from '../../api';
 import { Btn, Card, ErrorNote, Load, Muted, Page, Tag, toast } from '../../components/ui';
-import { tk, useLang } from '../../i18n';
+import { useLang } from '../../i18n';
 import { physioService } from '../../services/physioService';
 import { onNotificationCreated } from '../../services/signalrService';
 import { Engines } from './engines';
-
-type CameraState = 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable';
-const CAMERA: Record<CameraState, string> = {
-  idle: tk('Not requested'),
-  requesting: tk('Waiting for permission…'),
-  granted: tk('Allowed'),
-  denied: tk('Blocked. Allow the camera in browser settings.'),
-  unavailable: tk('No camera available'),
-};
+import { CAMERA_LABEL, useCamera } from './useCamera';
 
 /** Drawn example of an arm raise. It does not use the camera. */
 function SampleMotion({ angle }: { angle: number }) {
@@ -75,31 +67,14 @@ function Session({ items }: { items: ExercisePrescription[] }) {
   const { t, pick } = useLang();
   const exercises = useQuery({ queryKey: ['exercises'], queryFn: physioService.exercises });
   const [selected, setSelected] = useState<string | null>(null);
-  const [camera, setCamera] = useState<CameraState>('idle');
-  const [stream, setStream] = useState<MediaStream | null>(null);
+  // The picture stays on this screen. Nothing is recorded, sent or analysed.
+  const { state: camera, video, start, stop } = useCamera();
   const [sample, setSample] = useState(false);
   const [tick, setTick] = useState(0);
-  const video = useRef<HTMLVideoElement>(null);
-  const run = useRef(0);
-  // The picture stays on this screen. Nothing is recorded, sent or analysed.
-  useEffect(() => { if (video.current) video.current.srcObject = stream; return () => stream?.getTracks().forEach((x) => x.stop()); }, [stream]);
-  useEffect(() => () => { run.current += 1; }, []);
   useEffect(() => { if (!sample) return; const timer = setInterval(() => setTick((n) => n + 1), 250); return () => clearInterval(timer); }, [sample]);
   const nameOf = (key: string) => { const e = exercises.data?.find((x) => x.key === key); return e ? pick(e.nameEn, e.nameAr) : ''; };
   const exerciseOf = (p: ExercisePrescription) => exercises.data?.find((x) => x.key === p.exerciseKey);
-  const start = async () => {
-    const mine = ++run.current;
-    setCamera('requesting');
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: true });
-      if (mine !== run.current) return s.getTracks().forEach((x) => x.stop());
-      setStream(s);
-      setCamera('granted');
-    } catch (e) {
-      if (mine === run.current) setCamera((e as Error).name === 'NotAllowedError' ? 'denied' : 'unavailable');
-    }
-  };
-  const end = () => { run.current += 1; setStream(null); setCamera('idle'); setSample(false); setTick(0); };
+  const end = () => { stop(); setSample(false); setTick(0); };
   const angle = Math.abs(Math.sin(tick / 5)) * 95;
   const cue = angle > 75 ? t('Good form, hold the position') : angle > 45 ? t('Raise your arm to shoulder level') : t('Start by lifting your arm slowly');
   const current = items.find((x) => x.id === selected);
@@ -115,7 +90,7 @@ function Session({ items }: { items: ExercisePrescription[] }) {
       <History exercises={exercises.data ?? []} />
       </div>
       <div className="tw-space-y-3 md:tw-col-span-2">
-        <Card cls="tw-space-y-2 tw-text-sm"><div>{t('Camera: ')}{t(CAMERA[camera])}</div><div aria-live="polite">{t('Guidance: ')}{guide}</div>{current && exerciseOf(current) && <div className="tw-text-slate-500">{pick(exerciseOf(current)?.instructionsEn ?? '', exerciseOf(current)?.instructionsAr ?? '')}</div>}<span className="tw-inline-flex tw-rounded-full tw-bg-[#F2A93B]/25 tw-px-3 tw-py-1 tw-text-xs">{t('Review Flag: awaiting integration')}</span></Card>
+        <Card cls="tw-space-y-2 tw-text-sm"><div>{t('Camera: ')}{t(CAMERA_LABEL[camera])}</div><div aria-live="polite">{t('Guidance: ')}{guide}</div>{current && exerciseOf(current) && <div className="tw-text-slate-500">{pick(exerciseOf(current)?.instructionsEn ?? '', exerciseOf(current)?.instructionsAr ?? '')}</div>}<span className="tw-inline-flex tw-rounded-full tw-bg-[#F2A93B]/25 tw-px-3 tw-py-1 tw-text-xs">{t('Review Flag: awaiting integration')}</span></Card>
         <div className="tw-relative tw-aspect-[4/3] tw-overflow-hidden tw-rounded-2xl tw-bg-[#333333]">
           {camera === 'granted' && <video ref={video} autoPlay muted playsInline className="tw-h-full tw-w-full tw-object-cover" />}
           {sample ? <SampleMotion angle={angle} /> : camera !== 'granted' && <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-text-white/60"><Camera size={40} aria-hidden /></div>}

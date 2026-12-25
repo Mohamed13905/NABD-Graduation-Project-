@@ -31,7 +31,7 @@ beforeEach(async () => { localStorage.clear(); await resetStore(); });
 describe('every page opens', () => {
   it.each<[string, string?]>([
     ['/', undefined], ['/login', undefined], ['/register', undefined], ['/forgot-password', undefined], ['/nowhere', undefined], ['/articles', undefined],
-    ...['/book', '/appointments', '/queue', '/records', '/uploads', '/messages', '/triage', '/physio', '/profile', '/insurance'].map((p): [string, string] => [p, 'patient']),
+    ...['/book', '/appointments', '/queue', '/records', '/uploads', '/messages', '/triage', '/physio', '/exercises', '/check-labs', '/check-labs/radiology', '/check-labs/results', '/profile', '/insurance'].map((p): [string, string] => [p, 'patient']),
     ...['overview', 'review', 'review/c-demo1', 'queue', 'patients', 'prescriptions?patient=p2', 'messages', 'articles'].map((p): [string, string] => [`/doctor/${p}`, 'sara']),
     ['/doctor/exercises', 'mariam'], ['/doctor/physio', 'mariam'],
     ...['appointments', 'payments', 'noshow', 'doctors', 'clinic', 'powerbi', 'analytics', 'emergencies'].map((p): [string, string] => [`/admin/${p}`, 'admin']),
@@ -287,7 +287,7 @@ describe('top bar and physiotherapy access', () => {
     await open('/', 'patient');
     expect((await screen.findAllByText('Dermatology')).length).toBeGreaterThan(0);
     expect(document.querySelector('a[href="/physio"], a[href="/articles"], #blog')).toBeNull();
-    expect(within(screen.getByRole('navigation', { name: 'Main menu' })).getAllByRole('link')).toHaveLength(6);
+    expect(within(screen.getByRole('navigation', { name: 'Main menu' })).getAllByRole('link')).toHaveLength(8);
   });
 
   it.each([[true, 1], [false, 0]])('opens the exercise camera from appointments only with a booking (%s)', async (booked, links) => {

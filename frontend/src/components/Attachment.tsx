@@ -1,22 +1,11 @@
-import { FileText, Play } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import type { Attachment } from '../api';
 import { useFileUrl } from '../services/fileService';
-import { clock } from './duration';
+import { AudioMessageBubble } from './voice/AudioMessageBubble';
 
-function Voice({ a, mine }: { a: Attachment; mine?: boolean }) {
-  if (a.url) return <audio controls src={a.url} className="tw-h-8 tw-max-w-[210px]" />;
-  return (
-    <div className="tw-flex tw-items-center tw-gap-2">
-      <span className={`tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full ${mine ? 'tw-bg-white/25' : 'tw-bg-brand tw-text-white'}`}><Play size={14} aria-hidden /></span>
-      <div className="tw-flex tw-h-5 tw-items-center tw-gap-0.5">{Array.from({ length: 18 }, (_, i) => <span key={i} className="tw-w-0.5 tw-rounded tw-bg-current tw-opacity-70" style={{ height: 6 + ((i * 7) % 12) }} />)}</div>
-      <span className="tw-text-xs" dir="ltr">{clock(a.durationSec ?? 0)}</span>
-    </div>
-  );
-}
-
-export function AttachmentView({ a: given, mine }: { a: Attachment; mine?: boolean }) {
+export function AttachmentView({ a: given, mine, at }: { a: Attachment; mine?: boolean; at?: string }) {
   const a = { ...given, url: useFileUrl(given.url) };
-  if (a.kind === 'voice') return <Voice a={a} mine={mine} />;
+  if (a.kind === 'voice') return <AudioMessageBubble url={a.url} durationSec={a.durationSec} mine={mine} at={at} />;
   if (a.url && a.kind === 'image') return <img src={a.url} alt={a.name} className="tw-max-h-48 tw-rounded-lg" />;
   if (a.url && a.kind === 'video') return <video controls src={a.url} className="tw-max-h-48 tw-rounded-lg" />;
   const name = <><FileText size={16} aria-hidden /><span dir="auto">{a.name}</span></>;
@@ -24,11 +13,11 @@ export function AttachmentView({ a: given, mine }: { a: Attachment; mine?: boole
   return a.url ? <a href={a.url} download={a.name} rel="noreferrer" className="tw-flex tw-items-center tw-gap-2">{name}</a> : <div className="tw-flex tw-items-center tw-gap-2">{name}</div>;
 }
 
-/** One chat bubble, with a file, text or both. */
-export function Bubble({ mine, text, attachment }: { mine?: boolean; text?: string; attachment?: Attachment }) {
+/** One chat bubble, with a file, text or both. `at` puts the time on voice notes, for chats that show no times. */
+export function Bubble({ mine, text, attachment, at }: { mine?: boolean; text?: string; attachment?: Attachment; at?: string }) {
   return (
     <div className={`tw-max-w-[85%] tw-space-y-1 tw-rounded-2xl tw-px-3 tw-py-2 tw-text-sm ${mine ? 'tw-ms-auto tw-bg-brand tw-text-white' : 'tw-bg-brand-soft tw-text-[#444444]'}`}>
-      {attachment && <AttachmentView a={attachment} mine={mine} />}
+      {attachment && <AttachmentView a={attachment} mine={mine} at={at} />}
       {text && <div dir="auto" className="prewrap">{text}</div>}
     </div>
   );

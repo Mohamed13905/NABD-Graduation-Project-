@@ -46,3 +46,6 @@ class ClinicTime {
   /// Whether the phone shows another hour than the clinic, so the screen can say so.
   bool differsFromPhone(DateTime time) => toClinic(time).timeZoneOffset != time.toLocal().timeZoneOffset;
 }
+
+/// A calendar day as it is, like `2026-12-24`, never moved by a time zone.
+String isoDay(DateTime day) => day.toIso8601String().substring(0, 10);

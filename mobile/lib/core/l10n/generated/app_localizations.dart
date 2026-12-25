@@ -280,12 +280,6 @@ abstract class L10n {
   /// **'Welcome back!'**
   String get welcomeBack;
 
-  /// No description provided for @loginLead.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to continue'**
-  String get loginLead;
-
   /// No description provided for @signIn.
   ///
   /// In en, this message translates to:
@@ -532,12 +526,6 @@ abstract class L10n {
   /// **'Demo data sends no email. Use {code}.'**
   String demoCode(String code);
 
-  /// No description provided for @demoAccounts.
-  ///
-  /// In en, this message translates to:
-  /// **'Demo data: patient@nabd.test, sara@nabd.test or mariam@nabd.test, with the password {password}'**
-  String demoAccounts(String password);
-
   /// No description provided for @triageTitle.
   ///
   /// In en, this message translates to:
@@ -568,12 +556,6 @@ abstract class L10n {
   /// **'No conversations yet'**
   String get noConversations;
 
-  /// No description provided for @chooseTriageSpecialty.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a specialty to start'**
-  String get chooseTriageSpecialty;
-
   /// No description provided for @specialtyFixed.
   ///
   /// In en, this message translates to:
@@ -585,12 +567,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'I agree that an AI service processes my messages, and that a doctor reviews them.'**
   String get triageConsent;
-
-  /// No description provided for @noAiSpecialties.
-  ///
-  /// In en, this message translates to:
-  /// **'No specialty offers AI chat now.'**
-  String get noAiSpecialties;
 
   /// No description provided for @emergencyBar.
   ///
@@ -2397,6 +2373,1782 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 message is waiting to be sent.} other{{count} messages are waiting to be sent.}}'**
   String messagesWaiting(int count);
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get getStarted;
+
+  /// No description provided for @welcomeDoctorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your perfect doctor'**
+  String get welcomeDoctorTitle;
+
+  /// No description provided for @welcomeDoctorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the right specialist for your needs.'**
+  String get welcomeDoctorBody;
+
+  /// No description provided for @welcomeBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule your appointments'**
+  String get welcomeBookTitle;
+
+  /// No description provided for @welcomeBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'With NABD, booking is simple. Your wellness starts here.'**
+  String get welcomeBookBody;
+
+  /// No description provided for @welcomeCareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get answers a doctor has checked'**
+  String get welcomeCareTitle;
+
+  /// No description provided for @welcomeCareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe your symptoms to NABD AI. A doctor reviews every conversation.'**
+  String get welcomeCareBody;
+
+  /// No description provided for @patientLoginLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to book doctors and care for your health.'**
+  String get patientLoginLead;
+
+  /// No description provided for @doctorWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, Doctor'**
+  String get doctorWelcome;
+
+  /// No description provided for @doctorLoginLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to review cases and follow your patients.'**
+  String get doctorLoginLead;
+
+  /// No description provided for @doctorAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor accounts are created by the clinic.'**
+  String get doctorAccounts;
+
+  /// No description provided for @setFirstPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'First time? Set your password'**
+  String get setFirstPassword;
+
+  /// No description provided for @fillDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the demo account'**
+  String get fillDemo;
+
+  /// No description provided for @patientHomeLead.
+  ///
+  /// In en, this message translates to:
+  /// **'How are you feeling today?'**
+  String get patientHomeLead;
+
+  /// No description provided for @doctorHomeLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Here is what needs you today.'**
+  String get doctorHomeLead;
+
+  /// No description provided for @searchDoctors.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a doctor or specialty'**
+  String get searchDoctors;
+
+  /// No description provided for @yourSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Your schedule'**
+  String get yourSchedule;
+
+  /// No description provided for @seeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'See more'**
+  String get seeMore;
+
+  /// No description provided for @noUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming visits.'**
+  String get noUpcoming;
+
+  /// No description provided for @categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialties'**
+  String get categories;
+
+  /// No description provided for @ourDoctors.
+  ///
+  /// In en, this message translates to:
+  /// **'Our doctors'**
+  String get ourDoctors;
+
+  /// No description provided for @book.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get book;
+
+  /// No description provided for @noDoctorsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No doctors match your search.'**
+  String get noDoctorsFound;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits'**
+  String get navVisits;
+
+  /// No description provided for @navChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get navChats;
+
+  /// No description provided for @navReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get navReviews;
+
+  /// No description provided for @navAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get navAccount;
+
+  /// No description provided for @darkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mode'**
+  String get darkMode;
+
+  /// No description provided for @myClinic.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic'**
+  String get myClinic;
+
+  /// No description provided for @yearsOfExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 year of experience} other{{count} years of experience}}'**
+  String yearsOfExperience(int count);
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @noNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet.'**
+  String get noNotifications;
+
+  /// No description provided for @unread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get unread;
+
+  /// No description provided for @queueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live queue'**
+  String get queueTitle;
+
+  /// No description provided for @navQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get navQueue;
+
+  /// No description provided for @queueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not in a queue today.'**
+  String get queueNone;
+
+  /// No description provided for @queueHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in from My appointments when you arrive, from one hour before your visit.'**
+  String get queueHow;
+
+  /// No description provided for @queueLive.
+  ///
+  /// In en, this message translates to:
+  /// **'This page updates by itself.'**
+  String get queueLive;
+
+  /// No description provided for @nowServing.
+  ///
+  /// In en, this message translates to:
+  /// **'Now serving'**
+  String get nowServing;
+
+  /// No description provided for @yourTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ticket'**
+  String get yourTicket;
+
+  /// No description provided for @queueYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'It is your turn. Please enter the clinic.'**
+  String get queueYourTurn;
+
+  /// No description provided for @queueSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'You were not there when called. Please ask at the reception.'**
+  String get queueSkipped;
+
+  /// No description provided for @queueDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your visit is complete.'**
+  String get queueDone;
+
+  /// No description provided for @checkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in'**
+  String get checkIn;
+
+  /// No description provided for @callNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Call the next patient'**
+  String get callNext;
+
+  /// No description provided for @finishVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the visit'**
+  String get finishVisit;
+
+  /// No description provided for @notHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient is not here'**
+  String get notHere;
+
+  /// No description provided for @callAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callAgain;
+
+  /// No description provided for @queueNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is with you now'**
+  String get queueNobody;
+
+  /// No description provided for @queueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients are waiting.'**
+  String get queueEmpty;
+
+  /// No description provided for @queueStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get queueStatusWaiting;
+
+  /// No description provided for @queueStatusNow.
+  ///
+  /// In en, this message translates to:
+  /// **'With the doctor'**
+  String get queueStatusNow;
+
+  /// No description provided for @queueStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get queueStatusDone;
+
+  /// No description provided for @queueStatusSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not there'**
+  String get queueStatusSkipped;
+
+  /// No description provided for @errorQueueEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'You can check in from one hour before your appointment.'**
+  String get errorQueueEarly;
+
+  /// No description provided for @errorQueueDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a confirmed visit today can join the queue.'**
+  String get errorQueueDay;
+
+  /// No description provided for @errorQueueBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the current visit first.'**
+  String get errorQueueBusy;
+
+  /// No description provided for @errorQueueMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This place in the queue has already changed.'**
+  String get errorQueueMoved;
+
+  /// No description provided for @queueAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{You are next} =1{1 patient ahead of you} other{{count} patients ahead of you}}'**
+  String queueAhead(int count);
+
+  /// No description provided for @queueWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nobody is waiting} =1{1 patient is waiting} other{{count} patients are waiting}}'**
+  String queueWaiting(int count);
+
+  /// No description provided for @notificationsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread notification} other{{count} unread notifications}}'**
+  String notificationsUnread(int count);
+
+  /// No description provided for @queueCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in the queue: number {number}'**
+  String queueCardTitle(int number);
+
+  /// No description provided for @queueEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}. {name}'**
+  String queueEntry(int number, String name);
+
+  /// No description provided for @queueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Your patients at the clinic today'**
+  String get queueToday;
+
+  /// No description provided for @recordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical history'**
+  String get recordsTitle;
+
+  /// No description provided for @recordsCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Your prescriptions, test results and files'**
+  String get recordsCard;
+
+  /// No description provided for @prescriptionsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Prescriptions'**
+  String get prescriptionsTab;
+
+  /// No description provided for @filesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Labs and files'**
+  String get filesTab;
+
+  /// No description provided for @noFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'No files yet.'**
+  String get noFiles;
+
+  /// No description provided for @labTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab test'**
+  String get labTest;
+
+  /// No description provided for @radiology.
+  ///
+  /// In en, this message translates to:
+  /// **'Radiology'**
+  String get radiology;
+
+  /// No description provided for @otherDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Other document'**
+  String get otherDocument;
+
+  /// No description provided for @diagnosis.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnosis'**
+  String get diagnosis;
+
+  /// No description provided for @dosage.
+  ///
+  /// In en, this message translates to:
+  /// **'Dosage'**
+  String get dosage;
+
+  /// No description provided for @frequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get frequency;
+
+  /// No description provided for @duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get duration;
+
+  /// No description provided for @instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions'**
+  String get instructions;
+
+  /// No description provided for @requestedTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested tests'**
+  String get requestedTests;
+
+  /// No description provided for @doctorNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor’s notes'**
+  String get doctorNotes;
+
+  /// No description provided for @doctorComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor’s comment'**
+  String get doctorComment;
+
+  /// No description provided for @fileIsPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see this file.'**
+  String get fileIsPrivate;
+
+  /// No description provided for @fileWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a doctor: {specialty}'**
+  String fileWaits(String specialty);
+
+  /// No description provided for @uploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a file'**
+  String get uploadTitle;
+
+  /// No description provided for @uploadChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo or PDF'**
+  String get uploadChoose;
+
+  /// No description provided for @uploadLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab results, X-rays, scans or reports, up to 10 MB'**
+  String get uploadLimits;
+
+  /// No description provided for @uploadSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get uploadSend;
+
+  /// No description provided for @uploadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your file was uploaded.'**
+  String get uploadDone;
+
+  /// No description provided for @fileKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type of file'**
+  String get fileKind;
+
+  /// No description provided for @whoSees.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see it'**
+  String get whoSees;
+
+  /// No description provided for @onlyMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Only me'**
+  String get onlyMe;
+
+  /// No description provided for @doctorsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctors: {specialty}'**
+  String doctorsOf(String specialty);
+
+  /// No description provided for @onlyMeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No doctor sees this file.'**
+  String get onlyMeHint;
+
+  /// No description provided for @sharedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every doctor of this specialty can open this file and your medical record, and one can write a comment.'**
+  String get sharedHint;
+
+  /// No description provided for @noteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get noteOptional;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved'**
+  String get profileSaved;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @area.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get area;
+
+  /// No description provided for @bloodType.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood type'**
+  String get bloodType;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @allergies.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies'**
+  String get allergies;
+
+  /// No description provided for @chronicConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Chronic conditions'**
+  String get chronicConditions;
+
+  /// No description provided for @separateWithCommas.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate with commas'**
+  String get separateWithCommas;
+
+  /// No description provided for @entriesTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 50 short entries.'**
+  String get entriesTooLong;
+
+  /// No description provided for @insuranceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical insurance'**
+  String get insuranceTitle;
+
+  /// No description provided for @insuranceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No insurance on file. Contact the clinic to add it.'**
+  String get insuranceNone;
+
+  /// No description provided for @insuranceChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the clinic can change these details.'**
+  String get insuranceChange;
+
+  /// No description provided for @insuranceValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get insuranceValid;
+
+  /// No description provided for @insuranceExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get insuranceExpired;
+
+  /// No description provided for @policyNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy number'**
+  String get policyNumber;
+
+  /// No description provided for @coverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage'**
+  String get coverage;
+
+  /// No description provided for @validUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get validUntil;
+
+  /// No description provided for @noPrescribed.
+  ///
+  /// In en, this message translates to:
+  /// **'No prescriptions yet. They appear here once your doctor sends them.'**
+  String get noPrescribed;
+
+  /// No description provided for @articlesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Health articles'**
+  String get articlesTitle;
+
+  /// No description provided for @noArticles.
+  ///
+  /// In en, this message translates to:
+  /// **'No articles yet.'**
+  String get noArticles;
+
+  /// No description provided for @preventiveCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Preventive care'**
+  String get preventiveCare;
+
+  /// No description provided for @articleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For general information only. It does not replace a visit to your doctor.'**
+  String get articleNote;
+
+  /// No description provided for @branchesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Our branches'**
+  String get branchesTitle;
+
+  /// No description provided for @branchesCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses, hours and phone numbers'**
+  String get branchesCard;
+
+  /// No description provided for @noBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'No branches yet.'**
+  String get noBranches;
+
+  /// No description provided for @branchUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available now'**
+  String get branchUnavailable;
+
+  /// No description provided for @doctorHours.
+  ///
+  /// In en, this message translates to:
+  /// **'When doctors are here'**
+  String get doctorHours;
+
+  /// No description provided for @callBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callBranch;
+
+  /// No description provided for @directions.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get directions;
+
+  /// No description provided for @whatsAppHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, I would like to ask about an appointment.'**
+  String get whatsAppHello;
+
+  /// No description provided for @linkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
+  String get linkFailed;
+
+  /// No description provided for @patientsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My patients'**
+  String get patientsTitle;
+
+  /// No description provided for @patientsCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Records, prescriptions and shared files'**
+  String get patientsCard;
+
+  /// No description provided for @noPatientFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No patient with this name.'**
+  String get noPatientFound;
+
+  /// No description provided for @patientRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient record'**
+  String get patientRecord;
+
+  /// No description provided for @openRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the record'**
+  String get openRecord;
+
+  /// No description provided for @writePrescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a prescription'**
+  String get writePrescription;
+
+  /// No description provided for @noConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded allergies or chronic conditions'**
+  String get noConditions;
+
+  /// No description provided for @noPatientPrescriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No prescriptions in your specialty yet.'**
+  String get noPatientPrescriptions;
+
+  /// No description provided for @noPatientFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'No files shared with your specialty.'**
+  String get noPatientFiles;
+
+  /// No description provided for @commentForPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment for the patient'**
+  String get commentForPatient;
+
+  /// No description provided for @sendComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Send comment'**
+  String get sendComment;
+
+  /// No description provided for @medicationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine name'**
+  String get medicationName;
+
+  /// No description provided for @addMedication.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another medicine'**
+  String get addMedication;
+
+  /// No description provided for @removeMedication.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this medicine'**
+  String get removeMedication;
+
+  /// No description provided for @durationOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (optional)'**
+  String get durationOptional;
+
+  /// No description provided for @instructionsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions (optional)'**
+  String get instructionsOptional;
+
+  /// No description provided for @notesOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes for the patient (optional)'**
+  String get notesOptional;
+
+  /// No description provided for @testName.
+  ///
+  /// In en, this message translates to:
+  /// **'Test name'**
+  String get testName;
+
+  /// No description provided for @addTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Add test'**
+  String get addTest;
+
+  /// No description provided for @removeTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove test'**
+  String get removeTest;
+
+  /// No description provided for @fieldNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in this field.'**
+  String get fieldNeeded;
+
+  /// No description provided for @prescriptionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a medicine or a test.'**
+  String get prescriptionEmpty;
+
+  /// No description provided for @prescriptionFinal.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient sees it at once, and it cannot be changed in the app.'**
+  String get prescriptionFinal;
+
+  /// No description provided for @prescriptionUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been sent. Check the patient’s record before you send it again.'**
+  String get prescriptionUnsure;
+
+  /// No description provided for @sendPrescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to the patient'**
+  String get sendPrescription;
+
+  /// No description provided for @discardQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving what you wrote?'**
+  String get discardQuestion;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get discard;
+
+  /// No description provided for @keepWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep writing'**
+  String get keepWriting;
+
+  /// No description provided for @myArticles.
+  ///
+  /// In en, this message translates to:
+  /// **'My articles'**
+  String get myArticles;
+
+  /// No description provided for @myArticlesCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Write health articles for patients'**
+  String get myArticlesCard;
+
+  /// No description provided for @noArticlesYours.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not published any articles yet.'**
+  String get noArticlesYours;
+
+  /// No description provided for @writeArticle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write an article'**
+  String get writeArticle;
+
+  /// No description provided for @editArticle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit article'**
+  String get editArticle;
+
+  /// No description provided for @deleteArticle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete article'**
+  String get deleteArticle;
+
+  /// No description provided for @deleteArticleQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this article?'**
+  String get deleteArticleQuestion;
+
+  /// No description provided for @deleteArticleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients will no longer see it. This cannot be undone.'**
+  String get deleteArticleBody;
+
+  /// No description provided for @articleLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Write in Arabic, English or both. Everyone who visits the clinic can read it.'**
+  String get articleLanguages;
+
+  /// No description provided for @articleTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic'**
+  String get articleTopic;
+
+  /// No description provided for @titleArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Title in Arabic'**
+  String get titleArabic;
+
+  /// No description provided for @bodyArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Text in Arabic'**
+  String get bodyArabic;
+
+  /// No description provided for @titleEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Title in English'**
+  String get titleEnglish;
+
+  /// No description provided for @bodyEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Text in English'**
+  String get bodyEnglish;
+
+  /// No description provided for @chooseCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a cover image'**
+  String get chooseCover;
+
+  /// No description provided for @publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get publish;
+
+  /// No description provided for @articlePublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Your article is published.'**
+  String get articlePublished;
+
+  /// No description provided for @errorCoverSize.
+  ///
+  /// In en, this message translates to:
+  /// **'The cover image must be at most 1 MB.'**
+  String get errorCoverSize;
+
+  /// No description provided for @patientNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient’s note: {note}'**
+  String patientNote(String note);
+
+  /// No description provided for @prescriptionSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Prescription sent to {name}.'**
+  String prescriptionSent(String name);
+
+  /// No description provided for @sendPrescriptionQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this prescription to {name}?'**
+  String sendPrescriptionQuestion(String name);
+
+  /// No description provided for @medicationNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine {number}'**
+  String medicationNumber(int number);
+
+  /// No description provided for @morePatients.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}. Search by name to find the others.'**
+  String morePatients(int shown, int total);
+
+  /// No description provided for @ageYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 year old} other{{count} years old}}'**
+  String ageYears(int count);
+
+  /// No description provided for @careDermatology.
+  ///
+  /// In en, this message translates to:
+  /// **'Dermatology'**
+  String get careDermatology;
+
+  /// No description provided for @careOrthopedics.
+  ///
+  /// In en, this message translates to:
+  /// **'Orthopedics'**
+  String get careOrthopedics;
+
+  /// No description provided for @carePhysio.
+  ///
+  /// In en, this message translates to:
+  /// **'Physiotherapy'**
+  String get carePhysio;
+
+  /// No description provided for @careEnt.
+  ///
+  /// In en, this message translates to:
+  /// **'ENT'**
+  String get careEnt;
+
+  /// No description provided for @careInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal Medicine'**
+  String get careInternal;
+
+  /// No description provided for @careLabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab Tests & Radiology'**
+  String get careLabs;
+
+  /// No description provided for @askDermatology.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin and hair'**
+  String get askDermatology;
+
+  /// No description provided for @askOrthopedics.
+  ///
+  /// In en, this message translates to:
+  /// **'Bones and joints'**
+  String get askOrthopedics;
+
+  /// No description provided for @askInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'General health'**
+  String get askInternal;
+
+  /// No description provided for @askEnt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sinuses and hearing'**
+  String get askEnt;
+
+  /// No description provided for @checkLabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Your Labs'**
+  String get checkLabs;
+
+  /// No description provided for @yourExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Exercises'**
+  String get yourExercises;
+
+  /// No description provided for @askTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask About Your Condition'**
+  String get askTitle;
+
+  /// No description provided for @askLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a specialty. You can type or send a voice note.'**
+  String get askLead;
+
+  /// No description provided for @consentFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick this box first, then choose your specialty.'**
+  String get consentFirst;
+
+  /// No description provided for @unavailableNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable now'**
+  String get unavailableNow;
+
+  /// No description provided for @workspaceLead.
+  ///
+  /// In en, this message translates to:
+  /// **'A camera workspace, not a chat.'**
+  String get workspaceLead;
+
+  /// No description provided for @workspaceTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Live camera, timer and rep counter'**
+  String get workspaceTile;
+
+  /// No description provided for @scanLabTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan & Lab Analysis'**
+  String get scanLabTitle;
+
+  /// No description provided for @scanLabLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Two separate tools: one for scans, one for lab results.'**
+  String get scanLabLead;
+
+  /// No description provided for @radiologyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radiology & Imaging Scans'**
+  String get radiologyTitle;
+
+  /// No description provided for @radiologyTile.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray, CT, MRI or ultrasound'**
+  String get radiologyTile;
+
+  /// No description provided for @labResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab Tests & Results'**
+  String get labResultsTitle;
+
+  /// No description provided for @labResultsTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a report or type your values'**
+  String get labResultsTile;
+
+  /// No description provided for @voiceRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice note'**
+  String get voiceRecord;
+
+  /// No description provided for @voiceRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording a voice note'**
+  String get voiceRecording;
+
+  /// No description provided for @voiceDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard recording'**
+  String get voiceDiscard;
+
+  /// No description provided for @voiceSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and send'**
+  String get voiceSend;
+
+  /// No description provided for @voiceReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to send'**
+  String get voiceReady;
+
+  /// No description provided for @voicePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play voice note'**
+  String get voicePlay;
+
+  /// No description provided for @voicePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause voice note'**
+  String get voicePause;
+
+  /// No description provided for @voicePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position in the voice note'**
+  String get voicePosition;
+
+  /// No description provided for @errorMicDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'NABD cannot use the microphone. Allow it here, or in the phone’s settings if you blocked it.'**
+  String get errorMicDenied;
+
+  /// No description provided for @errorMic.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone cannot be used now. Another app may be using it.'**
+  String get errorMic;
+
+  /// No description provided for @errorVoiceShort.
+  ///
+  /// In en, this message translates to:
+  /// **'That recording was too short. Record for at least one second.'**
+  String get errorVoiceShort;
+
+  /// No description provided for @errorVoicePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'This voice note cannot be played on this phone.'**
+  String get errorVoicePlay;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// No description provided for @closeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeLabel;
+
+  /// No description provided for @cameraLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live camera'**
+  String get cameraLive;
+
+  /// No description provided for @cameraIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the camera to see yourself while you exercise.'**
+  String get cameraIntro;
+
+  /// No description provided for @cameraStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start camera'**
+  String get cameraStart;
+
+  /// No description provided for @cameraStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop camera'**
+  String get cameraStop;
+
+  /// No description provided for @cameraPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture stays on this phone. Nothing is recorded or sent.'**
+  String get cameraPrivate;
+
+  /// No description provided for @workspaceCameraDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'NABD cannot use the camera. Allow it here, or in the phone’s settings if you blocked it. You can still exercise with the timer and counter.'**
+  String get workspaceCameraDenied;
+
+  /// No description provided for @workspaceCameraError.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera cannot be used now. You can still exercise with the timer and counter.'**
+  String get workspaceCameraError;
+
+  /// No description provided for @countYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic counting is not connected here yet, so count your own reps.'**
+  String get countYourself;
+
+  /// No description provided for @chooseExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Your Exercises'**
+  String get chooseExercises;
+
+  /// No description provided for @chooseExerciseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an exercise below to load it here.'**
+  String get chooseExerciseFirst;
+
+  /// No description provided for @exerciseSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'General exercises, not a treatment plan. Stop if you feel pain or dizziness, and ask your doctor first after an injury or surgery.'**
+  String get exerciseSafety;
+
+  /// No description provided for @areaKnee.
+  ///
+  /// In en, this message translates to:
+  /// **'Knee'**
+  String get areaKnee;
+
+  /// No description provided for @areaShoulder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder'**
+  String get areaShoulder;
+
+  /// No description provided for @areaLowerBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower back'**
+  String get areaLowerBack;
+
+  /// No description provided for @areaNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get areaNeck;
+
+  /// No description provided for @areaPosture.
+  ///
+  /// In en, this message translates to:
+  /// **'Posture'**
+  String get areaPosture;
+
+  /// No description provided for @exerciseAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets} sets × {reps} reps'**
+  String exerciseAmount(int sets, int reps);
+
+  /// No description provided for @exerciseHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold {seconds} s'**
+  String exerciseHold(int seconds);
+
+  /// No description provided for @exerciseMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'About {minutes} min'**
+  String exerciseMinutes(int minutes);
+
+  /// No description provided for @countRep.
+  ///
+  /// In en, this message translates to:
+  /// **'Count a rep'**
+  String get countRep;
+
+  /// No description provided for @startTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start timer'**
+  String get startTimer;
+
+  /// No description provided for @resetSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get resetSession;
+
+  /// No description provided for @repsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get repsLabel;
+
+  /// No description provided for @timeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get timeLabel;
+
+  /// No description provided for @exerciseDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done. You finished this exercise.'**
+  String get exerciseDone;
+
+  /// No description provided for @selectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get selectedLabel;
+
+  /// No description provided for @scanType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type of scan'**
+  String get scanType;
+
+  /// No description provided for @scanXray.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray'**
+  String get scanXray;
+
+  /// No description provided for @scanCt.
+  ///
+  /// In en, this message translates to:
+  /// **'CT scan'**
+  String get scanCt;
+
+  /// No description provided for @scanMri.
+  ///
+  /// In en, this message translates to:
+  /// **'MRI'**
+  String get scanMri;
+
+  /// No description provided for @scanUltrasound.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultrasound'**
+  String get scanUltrasound;
+
+  /// No description provided for @radiologyLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the type of scan, add the picture, then send it to a doctor.'**
+  String get radiologyLead;
+
+  /// No description provided for @addScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo or choose a file'**
+  String get addScan;
+
+  /// No description provided for @changeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Change file'**
+  String get changeFile;
+
+  /// No description provided for @analyzeAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze with AI'**
+  String get analyzeAi;
+
+  /// No description provided for @aiFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'AI findings'**
+  String get aiFindings;
+
+  /// No description provided for @findingsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get findingsLabel;
+
+  /// No description provided for @plainSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get plainSummary;
+
+  /// No description provided for @nextStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step'**
+  String get nextStep;
+
+  /// No description provided for @flagNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get flagNormal;
+
+  /// No description provided for @flagAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get flagAttention;
+
+  /// No description provided for @flagUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclear'**
+  String get flagUnclear;
+
+  /// No description provided for @flagLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get flagLow;
+
+  /// No description provided for @flagHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get flagHigh;
+
+  /// No description provided for @flagNoRange.
+  ///
+  /// In en, this message translates to:
+  /// **'No range'**
+  String get flagNoRange;
+
+  /// No description provided for @scanNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'AI reading is not connected yet, so nothing was analysed. Send the file to a doctor instead.'**
+  String get scanNotConnected;
+
+  /// No description provided for @showSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a sample report'**
+  String get showSample;
+
+  /// No description provided for @hideSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the sample'**
+  String get hideSample;
+
+  /// No description provided for @sampleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'SAMPLE ONLY. This is not your result, and it was not made from any scan.'**
+  String get sampleOnly;
+
+  /// No description provided for @reviewSpecialty.
+  ///
+  /// In en, this message translates to:
+  /// **'Which specialty should review it?'**
+  String get reviewSpecialty;
+
+  /// No description provided for @sendToDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to doctor'**
+  String get sendToDoctor;
+
+  /// No description provided for @sentToDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the doctor for review. The doctor’s comment will appear in your medical history.'**
+  String get sentToDoctor;
+
+  /// No description provided for @labResultsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your report for a doctor, or type the values to compare them with their ranges.'**
+  String get labResultsLead;
+
+  /// No description provided for @uploadReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a report'**
+  String get uploadReport;
+
+  /// No description provided for @typeValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the values'**
+  String get typeValues;
+
+  /// No description provided for @readReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the report'**
+  String get readReport;
+
+  /// No description provided for @labNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading reports automatically is not connected yet. Type the values yourself, or send the file to a doctor.'**
+  String get labNotConnected;
+
+  /// No description provided for @testLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get testLabel;
+
+  /// No description provided for @yourResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Your result'**
+  String get yourResult;
+
+  /// No description provided for @rangeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Range from'**
+  String get rangeFrom;
+
+  /// No description provided for @rangeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Range to'**
+  String get rangeTo;
+
+  /// No description provided for @rangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Range: {range}'**
+  String rangeLabel(String range);
+
+  /// No description provided for @rangesDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranges differ between labs. Change them to the ones printed on your report.'**
+  String get rangesDiffer;
+
+  /// No description provided for @addResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Add result'**
+  String get addResult;
+
+  /// No description provided for @enterNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get enterNumber;
+
+  /// No description provided for @yourResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Your results'**
+  String get yourResults;
+
+  /// No description provided for @noResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results yet. Add one to see it compared with its range.'**
+  String get noResults;
+
+  /// No description provided for @removeResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String removeResult(String name);
+
+  /// No description provided for @plainWords.
+  ///
+  /// In en, this message translates to:
+  /// **'In plain words'**
+  String get plainWords;
+
+  /// No description provided for @outsideRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the range: {count} of {total} results.'**
+  String outsideRange(int count, int total);
+
+  /// No description provided for @allInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these results is above or below its range.'**
+  String get allInRange;
+
+  /// No description provided for @aboveRange.
+  ///
+  /// In en, this message translates to:
+  /// **'above the range'**
+  String get aboveRange;
+
+  /// No description provided for @belowRange.
+  ///
+  /// In en, this message translates to:
+  /// **'below the range'**
+  String get belowRange;
+
+  /// No description provided for @notDiagnosis.
+  ///
+  /// In en, this message translates to:
+  /// **'This only compares numbers with their ranges. It is not a diagnosis, so discuss your results with a doctor.'**
+  String get notDiagnosis;
+
+  /// No description provided for @valuesNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Values you type stay on this page and are not saved.'**
+  String get valuesNotSaved;
+
+  /// No description provided for @badgeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Range check'**
+  String get badgeRange;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

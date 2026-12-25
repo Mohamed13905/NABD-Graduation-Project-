@@ -3,6 +3,7 @@ import '../../../core/contracts/session_dtos.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_manager.dart';
 import '../../../core/storage/local_store.dart';
+import '../../../core/time/clinic_time.dart';
 
 enum CodePurpose { confirmEmail, resetPassword }
 
@@ -49,18 +50,14 @@ class AuthRepository {
     required String password,
     required DateTime dateOfBirth,
     required String gender,
-  }) {
-    String two(int n) => '$n'.padLeft(2, '0');
-    return _request(CodePurpose.confirmEmail, '/auth/register', {
-      'nameEn': name.trim(),
-      'nameAr': name.trim(),
-      'email': email.trim(),
-      'password': password,
-      // The chosen day as it is, never moved by a time zone.
-      'dateOfBirth': '${'${dateOfBirth.year}'.padLeft(4, '0')}-${two(dateOfBirth.month)}-${two(dateOfBirth.day)}',
-      'gender': gender,
-    });
-  }
+  }) => _request(CodePurpose.confirmEmail, '/auth/register', {
+    'nameEn': name.trim(),
+    'nameAr': name.trim(),
+    'email': email.trim(),
+    'password': password,
+    'dateOfBirth': isoDay(dateOfBirth),
+    'gender': gender,
+  });
 
   Future<void> confirmEmail(String code) async {
     final pending = this.pending(CodePurpose.confirmEmail)!;

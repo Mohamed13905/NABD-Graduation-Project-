@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/birth_field.dart';
 import '../../../core/widgets/forms.dart';
 import '../../../core/widgets/submit_cubit.dart';
 import '../data/auth_repository.dart';
@@ -83,6 +84,7 @@ class _RegisterFormState extends State<_RegisterForm> {
       if (!didPop) _changeEmail();
     },
     child: AuthShell(
+      icon: Icons.mark_email_read_outlined,
       title: l10n.confirmEmail,
       lead: l10n.codeSentTo(pending.email),
       child: Form(
@@ -102,6 +104,7 @@ class _RegisterFormState extends State<_RegisterForm> {
   );
 
   Widget _details(L10n l10n) => AuthShell(
+    icon: Icons.person_add_alt,
     title: l10n.createAccount,
     lead: l10n.registerLead,
     child: AutofillGroup(
@@ -110,21 +113,24 @@ class _RegisterFormState extends State<_RegisterForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextFormField(
-              controller: _name,
-              maxLength: 200,
-              textCapitalization: TextCapitalization.words,
-              autofillHints: const [AutofillHints.name],
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: l10n.fullName, prefixIcon: const Icon(Icons.person_outline), counterText: ''),
-              validator: (v) => v!.trim().isEmpty ? l10n.fullNameRequired : null,
+            LabeledField(
+              label: l10n.fullName,
+              child: TextFormField(
+                controller: _name,
+                maxLength: 200,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline), counterText: ''),
+                validator: (v) => v!.trim().isEmpty ? l10n.fullNameRequired : null,
+              ),
             ),
             const SizedBox(height: 16),
             EmailField(controller: _email),
             const SizedBox(height: 16),
             PasswordField(controller: _password, label: l10n.password, isNew: true),
             const SizedBox(height: 16),
-            _BirthField(value: _birth, onChanged: (v) => _birth = v),
+            BirthField(value: _birth, onChanged: (v) => _birth = v),
             const SizedBox(height: 16),
             _GenderField(value: _gender, onChanged: (v) => _gender = v),
             const SizedBox(height: 24),
@@ -138,49 +144,6 @@ class _RegisterFormState extends State<_RegisterForm> {
   );
 }
 
-class _BirthField extends FormField<DateTime> {
-  _BirthField({required DateTime? value, required ValueChanged<DateTime> onChanged})
-    : super(
-        initialValue: value,
-        validator: (v) => v == null ? '' : null,
-        builder: (field) {
-          final context = field.context;
-          final l10n = L10n.of(context);
-          Future<void> pick() async {
-            final today = DateUtils.dateOnly(DateTime.now());
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: field.value ?? DateTime(today.year - 30),
-              firstDate: DateTime(today.year - 129),
-              lastDate: today,
-              initialDatePickerMode: DatePickerMode.year,
-              helpText: l10n.dateOfBirth,
-            );
-            if (picked == null || !field.mounted) return;
-            field.didChange(picked);
-            onChanged(picked);
-          }
-
-          return Semantics(
-            button: true,
-            child: InkWell(
-              onTap: pick,
-              borderRadius: BorderRadius.circular(14),
-              child: InputDecorator(
-                isEmpty: field.value == null,
-                decoration: InputDecoration(
-                  labelText: l10n.dateOfBirth,
-                  prefixIcon: const Icon(Icons.cake_outlined),
-                  errorText: field.hasError ? l10n.dateOfBirthRequired : null,
-                ),
-                child: field.value == null ? null : Text(MaterialLocalizations.of(context).formatShortDate(field.value!)),
-              ),
-            ),
-          );
-        },
-      );
-}
-
 class _GenderField extends FormField<String> {
   _GenderField({required String? value, required ValueChanged<String> onChanged})
     : super(
@@ -192,7 +155,7 @@ class _GenderField extends FormField<String> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.gender, style: context.text.bodyMedium!.copyWith(color: context.nabd.muted)),
+              Text(l10n.gender, style: context.text.titleMedium),
               const SizedBox(height: 8),
               SegmentedButton<String>(
                 emptySelectionAllowed: true,

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { Specialty } from '../api';
 import { useAuth } from '../app/auth';
 import { useLang } from '../i18n';
 import { catalogueService, profileService } from '../services/catalogueService';
@@ -7,6 +8,9 @@ export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: catalog
 export const useSpecialties = () => useQuery({ queryKey: ['specialties'], queryFn: catalogueService.specialties });
 export const useDoctors = () => useQuery({ queryKey: ['doctors'], queryFn: catalogueService.doctors });
 export const useBranches = () => useQuery({ queryKey: ['branches'], queryFn: catalogueService.branches });
+
+/** Whether a specialty has its own RAG documents and chat. Physical therapy opens the exercise workspace instead of a chat. */
+export const hasRagChat = (s: Specialty) => s.aiEnabled && s.module === 'none';
 
 /** The signed-in patient's own profile. */
 export function useProfile() {

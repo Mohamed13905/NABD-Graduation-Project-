@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/contracts/message_dtos.dart';
+import '../../../app/home_nav_bar.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/attachments.dart';
@@ -28,6 +29,7 @@ class _ThreadListPageState extends State<ThreadListPage> {
     final messages = context.read<MessageRepository>();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.messagesTitle)),
+      bottomNavigationBar: const HomeNavBar(HomeTab.chats),
       body: SafeArea(
         child: LoadView<List<MessageThreadDto>>(
           load: messages.threads,

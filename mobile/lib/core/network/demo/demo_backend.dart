@@ -10,6 +10,10 @@ import 'demo_messages.dart';
 /// Answers requests with demo data when no API_BASE_URL is set. It replaces only the network, so interceptors,
 /// parsing and errors work as with the real server. Each phase adds the endpoints it needs.
 class DemoBackend implements HttpClientAdapter {
+  /// With [hasVisitToday], the demo patient has a confirmed visit soon, to try check-in and the live queue.
+  DemoBackend({this.hasVisitToday = false});
+
+  final bool hasVisitToday;
   static const code = '123456';
   static const password = 'nabd1234';
 
@@ -38,7 +42,7 @@ class DemoBackend implements HttpClientAdapter {
   bool isOffline = false;
 
   final _live = DemoLive();
-  late final _care = DemoCare(_live);
+  late final _care = DemoCare(_live, hasVisitToday: hasVisitToday);
 
   /// Stands in for the server's SignalR hubs.
   LiveConnection connect(LiveHub hub) => DemoConnection(_live, hub);
@@ -82,6 +86,8 @@ class DemoBackend implements HttpClientAdapter {
     final account = _accounts['${options.headers['Authorization']}'.replaceFirst('Bearer demo-', '')];
     final path = options.path.split('/').skip(1).toList();
     final (status, answer) = _care.answer(options.method, path, body, options, account?.user);
+    // A file, as it was uploaded.
+    if (answer is MultipartFile) return ResponseBody(answer.finalize(), status);
     return _json(status, answer);
   }
 
@@ -175,6 +181,8 @@ class DemoBackend implements HttpClientAdapter {
     _specialty(1, 'internal_medicine', 'Internal Medicine', 'الباطنة', 'Stethoscope'),
     _specialty(2, 'ent', 'ENT', 'الأنف والأذن والحنجرة', 'Ear'),
     _specialty(3, 'physical_therapy', 'Physical Therapy', 'العلاج الطبيعي', 'Activity', module: 'physical_therapy'),
+    _specialty(4, 'dermatology', 'Dermatology', 'الجلدية', 'Sparkles'),
+    _specialty(5, 'orthopedics', 'Orthopedics', 'العظام', 'Bone'),
   ];
 
   static Map<String, Object> _specialty(int n, String key, String en, String ar, String icon, {String module = 'none'}) => {

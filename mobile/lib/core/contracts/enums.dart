@@ -133,6 +133,44 @@ enum TrackingEngine implements WireEnum {
   final String wire;
 }
 
+/// A patient's place in the line. Someone who was not there can still be called later.
+enum QueueStatus implements WireEnum {
+  waiting('waiting'),
+  inConsultation('in_consultation'),
+  done('done'),
+  skipped('skipped');
+
+  const QueueStatus(this.wire);
+  @override
+  final String wire;
+}
+
+/// What an uploaded file or a requested test is.
+enum DocumentKind implements WireEnum {
+  lab('lab'),
+  radiology('radiology'),
+  document('document');
+
+  const DocumentKind(this.wire);
+  @override
+  final String wire;
+}
+
+enum NotificationKind implements WireEnum {
+  conversationReviewed('conversation_reviewed'),
+  appointmentRequested('appointment_requested'),
+  appointmentUpdated('appointment_updated'),
+  paymentUpdated('payment_updated'),
+  emergencyAlert('emergency_alert'),
+  directMessage('direct_message'),
+  recordUpdated('record_updated'),
+  physioUpdated('physio_updated');
+
+  const NotificationKind(this.wire);
+  @override
+  final String wire;
+}
+
 /// Receipt of a message between a patient and a doctor.
 enum MessageStatus implements WireEnum {
   sent('sent'),

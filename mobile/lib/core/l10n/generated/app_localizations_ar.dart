@@ -111,9 +111,6 @@ class L10nAr extends L10n {
   String get welcomeBack => 'مرحبًا بعودتك!';
 
   @override
-  String get loginLead => 'سجّل الدخول للمتابعة';
-
-  @override
   String get signIn => 'تسجيل الدخول';
 
   @override
@@ -250,11 +247,6 @@ class L10nAr extends L10n {
   }
 
   @override
-  String demoAccounts(String password) {
-    return 'بيانات تجريبية: patient@nabd.test أو sara@nabd.test أو mariam@nabd.test، وكلمة المرور $password';
-  }
-
-  @override
   String get triageTitle => 'نبض AI';
 
   @override
@@ -270,17 +262,11 @@ class L10nAr extends L10n {
   String get noConversations => 'لا توجد محادثات بعد';
 
   @override
-  String get chooseTriageSpecialty => 'اختر التخصص للبدء';
-
-  @override
   String get specialtyFixed => 'يبقى التخصص نفسه طوال المحادثة.';
 
   @override
   String get triageConsent =>
       'أوافق على أن تعالج خدمة ذكاء اصطناعي رسائلي، وأن يراجعها طبيب.';
-
-  @override
-  String get noAiSpecialties => 'لا يتيح أي تخصص المحادثة الذكية الآن.';
 
   @override
   String get emergencyBar =>
@@ -1134,7 +1120,7 @@ class L10nAr extends L10n {
 
   @override
   String physioPlan(int sets, int reps) {
-    return '$sets مجموعات × $reps تكرارات';
+    return 'المجموعات: $sets · التكرارات: $reps';
   }
 
   @override
@@ -1306,4 +1292,999 @@ class L10nAr extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get skip => 'تخطي';
+
+  @override
+  String get next => 'التالي';
+
+  @override
+  String get back => 'رجوع';
+
+  @override
+  String get getStarted => 'ابدأ الآن';
+
+  @override
+  String get welcomeDoctorTitle => 'اختر طبيبك المناسب';
+
+  @override
+  String get welcomeDoctorBody => 'اعثر على المتخصص المناسب لحالتك.';
+
+  @override
+  String get welcomeBookTitle => 'نظّم مواعيدك';
+
+  @override
+  String get welcomeBookBody => 'الحجز مع نبض سهل. صحتك تبدأ من هنا.';
+
+  @override
+  String get welcomeCareTitle => 'إجابات راجعها طبيب';
+
+  @override
+  String get welcomeCareBody => 'صف أعراضك لنبض AI، ويراجع طبيب كل محادثة.';
+
+  @override
+  String get patientLoginLead => 'سجّل الدخول لحجز الأطباء والعناية بصحتك.';
+
+  @override
+  String get doctorWelcome => 'مرحبًا دكتور';
+
+  @override
+  String get doctorLoginLead => 'سجّل الدخول لمراجعة الحالات ومتابعة مرضاك.';
+
+  @override
+  String get doctorAccounts => 'تُنشئ العيادة حسابات الأطباء.';
+
+  @override
+  String get setFirstPassword => 'أول مرة؟ عيّن كلمة المرور';
+
+  @override
+  String get fillDemo => 'استخدم الحساب التجريبي';
+
+  @override
+  String get patientHomeLead => 'كيف تشعر اليوم؟';
+
+  @override
+  String get doctorHomeLead => 'هذا ما ينتظرك اليوم.';
+
+  @override
+  String get searchDoctors => 'ابحث عن طبيب أو تخصص';
+
+  @override
+  String get yourSchedule => 'جدولك';
+
+  @override
+  String get seeMore => 'عرض المزيد';
+
+  @override
+  String get noUpcoming => 'لا توجد زيارات قادمة.';
+
+  @override
+  String get categories => 'التخصصات';
+
+  @override
+  String get ourDoctors => 'أطباؤنا';
+
+  @override
+  String get book => 'احجز';
+
+  @override
+  String get noDoctorsFound => 'لا يوجد أطباء مطابقون لبحثك.';
+
+  @override
+  String get navHome => 'الرئيسية';
+
+  @override
+  String get navVisits => 'الزيارات';
+
+  @override
+  String get navChats => 'المحادثات';
+
+  @override
+  String get navReviews => 'المراجعة';
+
+  @override
+  String get navAccount => 'حسابي';
+
+  @override
+  String get darkMode => 'الوضع الداكن';
+
+  @override
+  String get myClinic => 'العيادة';
+
+  @override
+  String yearsOfExperience(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'خبرة $count سنة',
+      few: 'خبرة $count سنوات',
+      two: 'خبرة سنتين',
+      one: 'خبرة سنة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationsTitle => 'الإشعارات';
+
+  @override
+  String get noNotifications => 'لا توجد إشعارات بعد.';
+
+  @override
+  String get unread => 'غير مقروء';
+
+  @override
+  String get queueTitle => 'متابعة الدور المباشر';
+
+  @override
+  String get navQueue => 'الدور';
+
+  @override
+  String get queueNone => 'لست في قائمة انتظار اليوم.';
+
+  @override
+  String get queueHow =>
+      'سجّل وصولك من مواعيدي عند الحضور، بدءًا من ساعة قبل موعدك.';
+
+  @override
+  String get queueLive => 'تتحدّث هذه الصفحة تلقائيًا.';
+
+  @override
+  String get nowServing => 'يتم الكشف الآن';
+
+  @override
+  String get yourTicket => 'رقم تذكرتك';
+
+  @override
+  String get queueYourTurn => 'حان دورك الآن. تفضل بالدخول إلى العيادة.';
+
+  @override
+  String get queueSkipped =>
+      'لم تكن موجودًا عند النداء. من فضلك اسأل الاستقبال.';
+
+  @override
+  String get queueDone => 'انتهت زيارتك.';
+
+  @override
+  String get checkIn => 'تسجيل الوصول';
+
+  @override
+  String get callNext => 'استدعاء المريض التالي';
+
+  @override
+  String get finishVisit => 'إنهاء الكشف';
+
+  @override
+  String get notHere => 'المريض غير موجود';
+
+  @override
+  String get callAgain => 'استدعاء';
+
+  @override
+  String get queueNobody => 'لا يوجد مريض معك الآن';
+
+  @override
+  String get queueEmpty => 'لا يوجد مرضى في الانتظار.';
+
+  @override
+  String get queueStatusWaiting => 'بالانتظار';
+
+  @override
+  String get queueStatusNow => 'مع الطبيب';
+
+  @override
+  String get queueStatusDone => 'انتهى';
+
+  @override
+  String get queueStatusSkipped => 'لم يحضر عند النداء';
+
+  @override
+  String get errorQueueEarly => 'يمكنك تسجيل الوصول بدءًا من ساعة قبل موعدك.';
+
+  @override
+  String get errorQueueDay => 'يمكن الانضمام إلى الدور لزيارة مؤكدة اليوم فقط.';
+
+  @override
+  String get errorQueueBusy => 'أنهِ الكشف الحالي أولًا.';
+
+  @override
+  String get errorQueueMoved => 'تغيّر هذا الدور بالفعل.';
+
+  @override
+  String queueAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مريضًا قبلك',
+      few: '$count مرضى قبلك',
+      two: 'مريضان قبلك',
+      one: 'مريض واحد قبلك',
+      zero: 'أنت التالي',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String queueWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مريضًا في الانتظار',
+      few: '$count مرضى في الانتظار',
+      two: 'مريضان في الانتظار',
+      one: 'مريض واحد في الانتظار',
+      zero: 'لا أحد في الانتظار',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationsUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count إشعارًا غير مقروء',
+      few: '$count إشعارات غير مقروءة',
+      two: 'إشعاران غير مقروءين',
+      one: 'إشعار واحد غير مقروء',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String queueCardTitle(int number) {
+    return 'أنت في قائمة الانتظار: رقم $number';
+  }
+
+  @override
+  String queueEntry(int number, String name) {
+    return '$number. $name';
+  }
+
+  @override
+  String get queueToday => 'مرضاك في العيادة اليوم';
+
+  @override
+  String get recordsTitle => 'السجل الطبي';
+
+  @override
+  String get recordsCard => 'الروشتات ونتائج التحاليل والملفات';
+
+  @override
+  String get prescriptionsTab => 'الروشتات';
+
+  @override
+  String get filesTab => 'التحاليل والملفات';
+
+  @override
+  String get noFiles => 'لا توجد ملفات بعد.';
+
+  @override
+  String get labTest => 'تحليل';
+
+  @override
+  String get radiology => 'أشعة';
+
+  @override
+  String get otherDocument => 'مستند آخر';
+
+  @override
+  String get diagnosis => 'التشخيص';
+
+  @override
+  String get dosage => 'الجرعة';
+
+  @override
+  String get frequency => 'التكرار';
+
+  @override
+  String get duration => 'المدة';
+
+  @override
+  String get instructions => 'التعليمات';
+
+  @override
+  String get requestedTests => 'الفحوصات المطلوبة';
+
+  @override
+  String get doctorNotes => 'ملاحظات الطبيب';
+
+  @override
+  String get doctorComment => 'تعليق الطبيب';
+
+  @override
+  String get fileIsPrivate => 'أنت فقط من يرى هذا الملف.';
+
+  @override
+  String fileWaits(String specialty) {
+    return 'بانتظار مراجعة الطبيب: $specialty';
+  }
+
+  @override
+  String get uploadTitle => 'رفع ملف';
+
+  @override
+  String get uploadChoose => 'اختر صورة أو ملف PDF';
+
+  @override
+  String get uploadLimits => 'تحاليل أو أشعة أو تقارير، بحد أقصى 10 ميجابايت';
+
+  @override
+  String get uploadSend => 'رفع';
+
+  @override
+  String get uploadDone => 'تم رفع الملف.';
+
+  @override
+  String get fileKind => 'نوع الملف';
+
+  @override
+  String get whoSees => 'من يمكنه رؤيته';
+
+  @override
+  String get onlyMe => 'أنا فقط';
+
+  @override
+  String doctorsOf(String specialty) {
+    return 'أطباء: $specialty';
+  }
+
+  @override
+  String get onlyMeHint => 'لن يرى أي طبيب هذا الملف.';
+
+  @override
+  String get sharedHint =>
+      'يمكن لكل أطباء هذا التخصص فتح الملف وسجلك الطبي، ويمكن لأحدهم كتابة تعليق.';
+
+  @override
+  String get noteOptional => 'ملاحظة (اختياري)';
+
+  @override
+  String get profileTitle => 'ملفي الشخصي';
+
+  @override
+  String get profileSaved => 'تم حفظ الملف الشخصي';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get area => 'المنطقة';
+
+  @override
+  String get bloodType => 'فصيلة الدم';
+
+  @override
+  String get notSet => 'غير محدد';
+
+  @override
+  String get allergies => 'الحساسية';
+
+  @override
+  String get chronicConditions => 'الأمراض المزمنة';
+
+  @override
+  String get separateWithCommas => 'افصل بينها بفواصل';
+
+  @override
+  String get entriesTooLong => 'اكتب 50 عنصرًا قصيرًا على الأكثر.';
+
+  @override
+  String get insuranceTitle => 'التأمين الطبي';
+
+  @override
+  String get insuranceNone => 'لا يوجد تأمين مسجل. تواصل مع العيادة لإضافته.';
+
+  @override
+  String get insuranceChange => 'العيادة فقط يمكنها تغيير هذه البيانات.';
+
+  @override
+  String get insuranceValid => 'سارٍ';
+
+  @override
+  String get insuranceExpired => 'منتهي';
+
+  @override
+  String get policyNumber => 'رقم الوثيقة';
+
+  @override
+  String get coverage => 'نسبة التغطية';
+
+  @override
+  String get validUntil => 'سارٍ حتى';
+
+  @override
+  String get noPrescribed => 'لا توجد روشتات بعد. تظهر هنا عندما يرسلها طبيبك.';
+
+  @override
+  String get articlesTitle => 'مقالات صحية';
+
+  @override
+  String get noArticles => 'لا توجد مقالات بعد.';
+
+  @override
+  String get preventiveCare => 'الرعاية الوقائية';
+
+  @override
+  String get articleNote => 'للمعلومات العامة فقط، ولا تغني عن زيارة الطبيب.';
+
+  @override
+  String get branchesTitle => 'فروعنا';
+
+  @override
+  String get branchesCard => 'العناوين والمواعيد وأرقام الهاتف';
+
+  @override
+  String get noBranches => 'لا توجد فروع بعد.';
+
+  @override
+  String get branchUnavailable => 'غير متاح حاليًا';
+
+  @override
+  String get doctorHours => 'مواعيد وجود الأطباء';
+
+  @override
+  String get callBranch => 'اتصال';
+
+  @override
+  String get directions => 'الاتجاهات';
+
+  @override
+  String get whatsAppHello => 'مرحبًا، أود الاستفسار عن موعد.';
+
+  @override
+  String get linkFailed => 'تعذّر فتح الرابط.';
+
+  @override
+  String get patientsTitle => 'مرضاي';
+
+  @override
+  String get patientsCard => 'السجلات والروشتات والملفات المرسلة';
+
+  @override
+  String get noPatientFound => 'لا يوجد مريض بهذا الاسم.';
+
+  @override
+  String get patientRecord => 'سجل المريض';
+
+  @override
+  String get openRecord => 'فتح السجل';
+
+  @override
+  String get writePrescription => 'كتابة روشتة';
+
+  @override
+  String get noConditions => 'لا توجد حساسية أو أمراض مزمنة مسجلة';
+
+  @override
+  String get noPatientPrescriptions => 'لا توجد روشتات في تخصصك بعد.';
+
+  @override
+  String get noPatientFiles => 'لا توجد ملفات مرسلة إلى تخصصك.';
+
+  @override
+  String get commentForPatient => 'تعليق للمريض';
+
+  @override
+  String get sendComment => 'إرسال التعليق';
+
+  @override
+  String get medicationName => 'اسم الدواء';
+
+  @override
+  String get addMedication => 'إضافة دواء آخر';
+
+  @override
+  String get removeMedication => 'حذف هذا الدواء';
+
+  @override
+  String get durationOptional => 'المدة (اختياري)';
+
+  @override
+  String get instructionsOptional => 'التعليمات (اختياري)';
+
+  @override
+  String get notesOptional => 'ملاحظات للمريض (اختياري)';
+
+  @override
+  String get testName => 'اسم الفحص';
+
+  @override
+  String get addTest => 'إضافة الفحص';
+
+  @override
+  String get removeTest => 'حذف الفحص';
+
+  @override
+  String get fieldNeeded => 'املأ هذا الحقل.';
+
+  @override
+  String get prescriptionEmpty => 'أضف دواءً أو فحصًا.';
+
+  @override
+  String get prescriptionFinal =>
+      'سيراها المريض فورًا، ولا يمكن تعديلها من التطبيق.';
+
+  @override
+  String get prescriptionUnsure =>
+      'ربما أُرسلت بالفعل. راجع سجل المريض قبل إرسالها مرة أخرى.';
+
+  @override
+  String get sendPrescription => 'إرسال إلى المريض';
+
+  @override
+  String get discardQuestion => 'هل تريد الخروج دون حفظ ما كتبته؟';
+
+  @override
+  String get discard => 'خروج';
+
+  @override
+  String get keepWriting => 'متابعة الكتابة';
+
+  @override
+  String get myArticles => 'مقالاتي';
+
+  @override
+  String get myArticlesCard => 'اكتب مقالات صحية للمرضى';
+
+  @override
+  String get noArticlesYours => 'لم تنشر أي مقالات بعد.';
+
+  @override
+  String get writeArticle => 'كتابة مقال';
+
+  @override
+  String get editArticle => 'تعديل المقال';
+
+  @override
+  String get deleteArticle => 'حذف المقال';
+
+  @override
+  String get deleteArticleQuestion => 'هل تريد حذف هذا المقال؟';
+
+  @override
+  String get deleteArticleBody =>
+      'لن يراه المرضى بعد ذلك، ولا يمكن التراجع عن الحذف.';
+
+  @override
+  String get articleLanguages =>
+      'اكتب بالعربية أو الإنجليزية أو كلتيهما. يمكن لكل زوار العيادة قراءته.';
+
+  @override
+  String get articleTopic => 'الموضوع';
+
+  @override
+  String get titleArabic => 'العنوان بالعربية';
+
+  @override
+  String get bodyArabic => 'النص بالعربية';
+
+  @override
+  String get titleEnglish => 'العنوان بالإنجليزية';
+
+  @override
+  String get bodyEnglish => 'النص بالإنجليزية';
+
+  @override
+  String get chooseCover => 'اختيار صورة الغلاف';
+
+  @override
+  String get publish => 'نشر';
+
+  @override
+  String get articlePublished => 'تم نشر مقالك.';
+
+  @override
+  String get errorCoverSize => 'يجب ألا تتجاوز صورة الغلاف 1 ميجابايت.';
+
+  @override
+  String patientNote(String note) {
+    return 'ملاحظة المريض: $note';
+  }
+
+  @override
+  String prescriptionSent(String name) {
+    return 'أُرسلت الروشتة إلى $name.';
+  }
+
+  @override
+  String sendPrescriptionQuestion(String name) {
+    return 'هل تريد إرسال هذه الروشتة إلى $name؟';
+  }
+
+  @override
+  String medicationNumber(int number) {
+    return 'الدواء $number';
+  }
+
+  @override
+  String morePatients(int shown, int total) {
+    return 'يظهر $shown من $total. ابحث بالاسم للوصول إلى الباقي.';
+  }
+
+  @override
+  String ageYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سنة',
+      many: '$count سنة',
+      few: '$count سنوات',
+      two: 'سنتان',
+      one: 'سنة واحدة',
+      zero: 'أقل من سنة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get careDermatology => 'الجلدية';
+
+  @override
+  String get careOrthopedics => 'العظام';
+
+  @override
+  String get carePhysio => 'العلاج الطبيعي';
+
+  @override
+  String get careEnt => 'الأنف والأذن والحنجرة';
+
+  @override
+  String get careInternal => 'باطنة عامة';
+
+  @override
+  String get careLabs => 'التحاليل والأشعة';
+
+  @override
+  String get askDermatology => 'الجلد والشعر';
+
+  @override
+  String get askOrthopedics => 'العظام والمفاصل';
+
+  @override
+  String get askInternal => 'الصحة العامة';
+
+  @override
+  String get askEnt => 'الجيوب الأنفية والسمع';
+
+  @override
+  String get checkLabs => 'فحص تحاليلك';
+
+  @override
+  String get yourExercises => 'تمارينك';
+
+  @override
+  String get askTitle => 'اسأل عن مرضك';
+
+  @override
+  String get askLead => 'اختر التخصص. يمكنك الكتابة أو إرسال رسالة صوتية.';
+
+  @override
+  String get consentFirst => 'ضع علامة في هذا المربع أولًا، ثم اختر التخصص.';
+
+  @override
+  String get unavailableNow => 'غير متاح الآن';
+
+  @override
+  String get workspaceLead => 'مساحة تمارين بالكاميرا وليست محادثة.';
+
+  @override
+  String get workspaceTile => 'كاميرا مباشرة ومؤقت وعداد تكرارات';
+
+  @override
+  String get scanLabTitle => 'فحص الأشعة والتحاليل';
+
+  @override
+  String get scanLabLead => 'أداتان منفصلتان: واحدة للأشعة وأخرى للتحاليل.';
+
+  @override
+  String get radiologyTitle => 'فحص الأشعة';
+
+  @override
+  String get radiologyTile => 'أشعة سينية أو مقطعية أو رنين أو موجات صوتية';
+
+  @override
+  String get labResultsTitle => 'فحص التحاليل';
+
+  @override
+  String get labResultsTile => 'ارفع التقرير أو اكتب القيم';
+
+  @override
+  String get voiceRecord => 'تسجيل رسالة صوتية';
+
+  @override
+  String get voiceRecording => 'جارٍ تسجيل رسالة صوتية';
+
+  @override
+  String get voiceDiscard => 'حذف التسجيل';
+
+  @override
+  String get voiceSend => 'إيقاف وإرسال';
+
+  @override
+  String get voiceReady => 'جاهز للإرسال';
+
+  @override
+  String get voicePlay => 'تشغيل الرسالة الصوتية';
+
+  @override
+  String get voicePause => 'إيقاف الرسالة الصوتية مؤقتًا';
+
+  @override
+  String get voicePosition => 'موضع التشغيل';
+
+  @override
+  String get errorMicDenied =>
+      'لا يمكن لنبض استخدام الميكروفون. اسمح به هنا، أو من إعدادات الهاتف إذا كان محظورًا.';
+
+  @override
+  String get errorMic =>
+      'لا يمكن استخدام الميكروفون الآن. ربما يستخدمه تطبيق آخر.';
+
+  @override
+  String get errorVoiceShort => 'التسجيل قصير جدًا. سجّل لمدة ثانية على الأقل.';
+
+  @override
+  String get errorVoicePlay =>
+      'لا يمكن تشغيل هذه الرسالة الصوتية على هذا الهاتف.';
+
+  @override
+  String get openSettings => 'فتح الإعدادات';
+
+  @override
+  String get closeLabel => 'إغلاق';
+
+  @override
+  String get cameraLive => 'الكاميرا المباشرة';
+
+  @override
+  String get cameraIntro => 'شغّل الكاميرا لترى نفسك أثناء التمرين.';
+
+  @override
+  String get cameraStart => 'تشغيل الكاميرا';
+
+  @override
+  String get cameraStop => 'إيقاف الكاميرا';
+
+  @override
+  String get cameraPrivate =>
+      'تبقى الصورة على هذا الهاتف. لا يتم تسجيل أو إرسال أي شيء.';
+
+  @override
+  String get workspaceCameraDenied =>
+      'لا يمكن لنبض استخدام الكاميرا. اسمح بها هنا، أو من إعدادات الهاتف إذا كانت محظورة. يمكنك مواصلة التمرين باستخدام المؤقت والعداد.';
+
+  @override
+  String get workspaceCameraError =>
+      'لا يمكن استخدام الكاميرا الآن. يمكنك مواصلة التمرين باستخدام المؤقت والعداد.';
+
+  @override
+  String get countYourself =>
+      'العد التلقائي غير متصل هنا بعد، لذلك احسب التكرارات بنفسك.';
+
+  @override
+  String get chooseExercises => 'اختر تمارينك';
+
+  @override
+  String get chooseExerciseFirst => 'اختر تمرينًا من الأسفل ليظهر هنا.';
+
+  @override
+  String get exerciseSafety =>
+      'تمارين عامة وليست خطة علاج. توقف إذا شعرت بألم أو دوخة، واستشر طبيبك أولًا بعد أي إصابة أو جراحة.';
+
+  @override
+  String get areaKnee => 'الركبة';
+
+  @override
+  String get areaShoulder => 'الكتف';
+
+  @override
+  String get areaLowerBack => 'أسفل الظهر';
+
+  @override
+  String get areaNeck => 'الرقبة';
+
+  @override
+  String get areaPosture => 'وضعية الجسم';
+
+  @override
+  String exerciseAmount(int sets, int reps) {
+    return 'المجموعات: $sets · التكرارات: $reps';
+  }
+
+  @override
+  String exerciseHold(int seconds) {
+    return 'ثبات $seconds ث';
+  }
+
+  @override
+  String exerciseMinutes(int minutes) {
+    return 'حوالي $minutes د';
+  }
+
+  @override
+  String get countRep => 'احسب تكرارًا';
+
+  @override
+  String get startTimer => 'تشغيل المؤقت';
+
+  @override
+  String get resetSession => 'ابدأ من جديد';
+
+  @override
+  String get repsLabel => 'التكرارات';
+
+  @override
+  String get timeLabel => 'الوقت';
+
+  @override
+  String get exerciseDone => 'أحسنت. لقد أنهيت هذا التمرين.';
+
+  @override
+  String get selectedLabel => 'مختار';
+
+  @override
+  String get scanType => 'نوع الأشعة';
+
+  @override
+  String get scanXray => 'أشعة سينية';
+
+  @override
+  String get scanCt => 'أشعة مقطعية';
+
+  @override
+  String get scanMri => 'رنين مغناطيسي';
+
+  @override
+  String get scanUltrasound => 'موجات صوتية';
+
+  @override
+  String get radiologyLead =>
+      'اختر نوع الأشعة، وأضف الصورة، ثم أرسلها إلى الطبيب.';
+
+  @override
+  String get addScan => 'التقط صورة أو اختر ملفًا';
+
+  @override
+  String get changeFile => 'تغيير الملف';
+
+  @override
+  String get analyzeAi => 'حلل بالذكاء الاصطناعي';
+
+  @override
+  String get aiFindings => 'ملاحظات الذكاء الاصطناعي';
+
+  @override
+  String get findingsLabel => 'الملاحظات';
+
+  @override
+  String get plainSummary => 'الملخص';
+
+  @override
+  String get nextStep => 'الخطوة التالية';
+
+  @override
+  String get flagNormal => 'طبيعي';
+
+  @override
+  String get flagAttention => 'يحتاج إلى انتباه';
+
+  @override
+  String get flagUnclear => 'غير واضح';
+
+  @override
+  String get flagLow => 'منخفض';
+
+  @override
+  String get flagHigh => 'مرتفع';
+
+  @override
+  String get flagNoRange => 'لا يوجد معدل';
+
+  @override
+  String get scanNotConnected =>
+      'قراءة الذكاء الاصطناعي غير متصلة بعد، لذلك لم يُجرَ أي تحليل. أرسل الملف إلى الطبيب بدلًا من ذلك.';
+
+  @override
+  String get showSample => 'عرض نموذج تقرير';
+
+  @override
+  String get hideSample => 'إخفاء النموذج';
+
+  @override
+  String get sampleOnly => 'نموذج فقط. هذه ليست نتيجتك ولم تُستخرج من أي أشعة.';
+
+  @override
+  String get reviewSpecialty => 'أي تخصص يراجع الملف؟';
+
+  @override
+  String get sendToDoctor => 'إرسال إلى الطبيب';
+
+  @override
+  String get sentToDoctor =>
+      'تم الإرسال للطبيب للمراجعة. سيظهر تعليق الطبيب في سجلك الطبي.';
+
+  @override
+  String get labResultsLead =>
+      'ارفع التقرير ليراجعه الطبيب، أو اكتب القيم لمقارنتها بمعدلاتها.';
+
+  @override
+  String get uploadReport => 'رفع تقرير';
+
+  @override
+  String get typeValues => 'كتابة القيم';
+
+  @override
+  String get readReport => 'اقرأ التقرير';
+
+  @override
+  String get labNotConnected =>
+      'القراءة التلقائية للتقارير غير متصلة بعد. اكتب القيم بنفسك، أو أرسل الملف إلى الطبيب.';
+
+  @override
+  String get testLabel => 'الفحص';
+
+  @override
+  String get yourResult => 'نتيجتك';
+
+  @override
+  String get rangeFrom => 'المعدل من';
+
+  @override
+  String get rangeTo => 'المعدل إلى';
+
+  @override
+  String rangeLabel(String range) {
+    return 'المعدل: $range';
+  }
+
+  @override
+  String get rangesDiffer =>
+      'تختلف المعدلات بين المعامل. عدّلها لتطابق المعدلات المكتوبة في تقريرك.';
+
+  @override
+  String get addResult => 'إضافة نتيجة';
+
+  @override
+  String get enterNumber => 'أدخل رقمًا';
+
+  @override
+  String get yourResults => 'نتائجك';
+
+  @override
+  String get noResults => 'لا توجد نتائج بعد. أضف نتيجة لمقارنتها بمعدلها.';
+
+  @override
+  String removeResult(String name) {
+    return 'حذف $name';
+  }
+
+  @override
+  String get plainWords => 'بكلمات بسيطة';
+
+  @override
+  String outsideRange(int count, int total) {
+    return 'خارج المعدل: $count من إجمالي $total.';
+  }
+
+  @override
+  String get allInRange => 'لا توجد نتيجة أعلى أو أقل من معدلها.';
+
+  @override
+  String get aboveRange => 'أعلى من المعدل';
+
+  @override
+  String get belowRange => 'أقل من المعدل';
+
+  @override
+  String get notDiagnosis =>
+      'هذه مقارنة للأرقام بمعدلاتها فقط وليست تشخيصًا، لذلك ناقش نتائجك مع الطبيب.';
+
+  @override
+  String get valuesNotSaved =>
+      'القيم التي تكتبها تبقى في هذه الصفحة ولا يتم حفظها.';
+
+  @override
+  String get badgeRange => 'مقارنة بالمعدل';
 }

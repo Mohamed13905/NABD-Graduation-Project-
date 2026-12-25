@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +16,7 @@ import 'pose_source.dart';
 class CameraPoseSources implements PoseSources {
   const CameraPoseSources();
 
-  static bool get isSupported => Platform.isAndroid || Platform.isIOS;
+  static bool get isSupported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   @override
   bool get isAvailable => isSupported;

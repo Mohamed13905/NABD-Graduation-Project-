@@ -1,11 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../error/api_failure.dart';
 import '../theme/app_theme.dart';
+import 'live_value.dart';
 
 /// Opens an inbox from a home page, and says how much waits in it.
-class CountCard extends StatefulWidget {
+class CountCard extends StatelessWidget {
   const CountCard({
     super.key,
     required this.icon,
@@ -28,56 +28,23 @@ class CountCard extends StatefulWidget {
   final String Function(int? count) text;
 
   @override
-  State<CountCard> createState() => _CountCardState();
-}
+  Widget build(BuildContext context) => LiveValue<int>(load: count, changes: changes, builder: _card);
 
-class _CountCardState extends State<CountCard> {
-  late final _lifecycle = AppLifecycleListener(onResume: _update);
-  int? _count;
-  int _run = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle;
-    widget.changes.addListener(_update);
-    _update();
-  }
-
-  @override
-  void dispose() {
-    widget.changes.removeListener(_update);
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  Future<void> _update() async {
-    final run = ++_run;
-    int? count;
-    try {
-      count = await widget.count();
-    } on ApiFailure {
-      // The inbox itself shows what is wrong.
-    }
-    if (mounted && run == _run) setState(() => _count = count);
-  }
-
-  @override
-  Widget build(BuildContext context) => Card(
+  Widget _card(BuildContext context, int? count) => Card(
     margin: const EdgeInsets.only(bottom: 12),
     clipBehavior: Clip.antiAlias,
     child: ListTile(
       contentPadding: const EdgeInsets.all(16),
-      onTap: () => context.go(widget.path),
-      leading: Icon(widget.icon, color: context.nabd.accent),
-      title: Text(widget.title),
-      subtitle: Text(widget.text(_count)),
+      onTap: () => context.go(path),
+      leading: Icon(icon, color: context.nabd.accent),
+      title: Text(title),
+      subtitle: Text(text(count)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
           // The second line says the same in words.
-          if (_count case final count? when count > 0)
+          if (count != null && count > 0)
             ExcludeSemantics(
               child: Badge(label: Text('$count'), backgroundColor: context.colors.primary, textColor: context.colors.onPrimary),
             ),

@@ -34,6 +34,8 @@ class ApiClient {
 
   Future<T> put<T>(String path, T Function(dynamic json) parse, {Object? body}) => _send('PUT', path, parse, body: body);
 
+  Future<void> delete(String path) => _send('DELETE', path, noBody);
+
   Future<T> _send<T>(
     String method,
     String path,

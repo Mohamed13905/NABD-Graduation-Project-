@@ -12,8 +12,12 @@ import { LoginPage, RegisterPage } from '../features/auth/AuthPages';
 import { AppointmentsPage } from '../features/booking/AppointmentsPage';
 import { BookingPage } from '../features/booking/BookingPage';
 import { CheckoutPage, PaymentReturnPage } from '../features/booking/CheckoutPage';
+import { ExercisesPage } from '../features/exercises/ExercisesPage';
 import { ArticlesListPage } from '../features/home/Articles';
 import { HomePage } from '../features/home/HomePage';
+import { CheckLabsPage } from '../features/labs/CheckLabsPage';
+import { LabResultsPage } from '../features/labs/LabResultsPage';
+import { RadiologyPage } from '../features/labs/RadiologyPage';
 import { MessagesPage } from '../features/messages/MessagesPage';
 import { PatientPhysioPage } from '../features/physio/PatientPhysioPage';
 import { PatientQueuePage } from '../features/queue/QueuePages';
@@ -91,6 +95,10 @@ export function App() {
             <Route path="uploads" element={patient(<UploadsPage />)} />
             <Route path="messages" element={patient(<MessagesPage />)} />
             <Route path="triage" element={patient(<TriagePage />)} />
+            <Route path="exercises" element={patient(<ExercisesPage />)} />
+            <Route path="check-labs" element={patient(<CheckLabsPage />)} />
+            <Route path="check-labs/radiology" element={patient(<RadiologyPage />)} />
+            <Route path="check-labs/results" element={patient(<LabResultsPage />)} />
             <Route path="physio" element={patient(<PatientPhysioPage />)} />
             <Route path="profile" element={patient(<ProfilePage />)} />
             <Route path="insurance" element={patient(<InsurancePage />)} />

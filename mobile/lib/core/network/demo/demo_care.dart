@@ -1,23 +1,36 @@
 import 'package:dio/dio.dart';
 
+import 'demo_articles.dart';
 import 'demo_booking.dart';
 import 'demo_messages.dart';
+import 'demo_notifications.dart';
+import 'demo_patients.dart';
 import 'demo_physio.dart';
+import 'demo_queue.dart';
+import 'demo_records.dart';
 import 'demo_stats.dart';
 
 typedef DemoAnswer = (int status, Object? body);
 
 /// The demo clinic's conversations and doctors. Its replies are fixed texts, not medical advice.
 class DemoCare {
-  DemoCare(this._live);
+  DemoCare(this._live, {bool hasVisitToday = false}) {
+    if (hasVisitToday) _booking.addVisitToday();
+  }
 
   final DemoLive _live;
   late final _chat = DemoMessages(_live, _booking, _upload, (id) => _files[id]);
   late final _conversations = [..._seeds()];
-  late final _booking = DemoBooking(_conversations);
+  late final _booking = DemoBooking(_conversations, _notifications, _live);
+  late final _notifications = DemoNotifications(_live);
+  late final _queue = DemoQueue(_live, _booking);
+  late final _records = DemoRecords(_notifications, _upload);
   late final _physio = DemoPhysio(_booking);
+  late final _patients = DemoPatients(_booking, _physio);
+  final _articles = DemoArticles();
   late final _stats = DemoStats(_booking);
   final _files = <String, Map<String, Object?>>{};
+  final _contents = <String, MultipartFile>{};
   int _next = 5000;
 
   String _id() => '00000000-0000-0000-0001-${'${_next++}'.padLeft(12, '0')}';
@@ -28,11 +41,20 @@ class DemoCare {
 
   DemoAnswer answer(String method, List<String> path, Map<dynamic, dynamic> body, RequestOptions request, Map<String, Object?>? user) {
     if ((method, path) case ('GET', ['doctors'])) return (200, demoDoctors(request.queryParameters['specialtyKey'] as String?));
+    if (_articles.answer(method, path, body, user) case final answer?) return answer;
     if (_booking.open(method, path, request.queryParameters) case final answer?) return answer;
     if (user == null) return _problem(401, 'token.invalid');
     if (_stats.answer(method, path, request.queryParameters, user) case final answer?) return answer;
+    if (_patients.answer(method, path, request.queryParameters, user) case final answer?) return answer;
     if (_physio.answer(method, path, body, request.queryParameters, user) case final answer?) return answer;
     if (_chat.answer(method, path, body, request, user) case final answer?) return answer;
+    if (_notifications.answer(method, path, user) case final answer?) return answer;
+    if (_queue.answer(method, path, body, user) case final answer?) return answer;
+    if (_records.answer(method, path, body, request, user) case final answer?) return answer;
+    if ((method, path) case ('GET', ['files', final id])) {
+      final content = _contents[id];
+      return content == null ? _problem(404, 'file.not_found') : (200, content.clone());
+    }
     final mine = _conversations.where((c) => c['patientId'] == user['patientId']);
     Map<String, Object?>? own(String id) => mine.where((c) => c['id'] == id).firstOrNull;
     if (user['role'] == 'doctor') return _doctor(method, path, body, request, user);
@@ -67,6 +89,8 @@ class DemoCare {
     final (en, ar) = switch (body['specialtyKey']) {
       'ent' => ('ENT', 'الأنف والأذن والحنجرة'),
       'physical_therapy' => ('Physical Therapy', 'العلاج الطبيعي'),
+      'dermatology' => ('Dermatology', 'الجلدية'),
+      'orthopedics' => ('Orthopedics', 'العظام'),
       _ => ('Internal Medicine', 'الباطنة'),
     };
     return {
@@ -182,6 +206,25 @@ class DemoCare {
     c['status'] = status;
     c['version'] = (c['version'] as int? ?? 0) + 1;
     c['responseForPatient'] = action == 'confirm' ? review['aiResponse'] : body['response'];
+    final (kind, en, ar) = switch (action) {
+      'confirm' => (
+        'conversation_reviewed',
+        'Your conversation has been reviewed by the doctor. The doctor has confirmed the information and guidance provided by NABD AI.',
+        'راجع الطبيب محادثتك، وأكّد المعلومات والإرشادات التي قدّمها نبض AI.',
+      ),
+      'edit' => (
+        'conversation_reviewed',
+        "Your conversation has been reviewed by the doctor. Please find the doctor's updated response below.",
+        'راجع الطبيب محادثتك. ستجد رد الطبيب المُحدَّث بالأسفل.',
+      ),
+      _ => (
+        'appointment_requested',
+        'After reviewing your conversation, the doctor recommends scheduling an appointment to evaluate your condition. '
+            'Please proceed to the appointment booking section to select a suitable date and time.',
+        'بعد مراجعة محادثتك، يوصي الطبيب بحجز موعد لتقييم حالتك. انتقل إلى قسم حجز المواعيد لاختيار التاريخ والوقت المناسبين.',
+      ),
+    };
+    _notifications.add('${c['patientId']}', kind, en, ar, conversationId: c['id']);
     return (200, _reviewJson(c));
   }
 
@@ -225,6 +268,7 @@ class DemoCare {
   Map<String, Object?> _upload(FormData form) {
     final file = form.files.single.value;
     final id = _id();
+    _contents[id] = file;
     return _files[id] = {'id': id, 'fileName': file.filename, 'contentType': '${file.contentType}', 'sizeBytes': file.length};
   }
 
@@ -245,6 +289,15 @@ class DemoCare {
         'urgency': 'emergency',
         'warningSigns': [ar ? 'ألم في الصدر' : 'Chest pain'],
       });
+      for (final doctor in demoDoctors('${c['specialtyKey']}')) {
+        _notifications.add(
+          '${doctor['id']}',
+          'emergency_alert',
+          'Possible emergency in NABD AI Chat. Open the emergency list now.',
+          'حالة طارئة محتملة في محادثة نبض AI. افتح قائمة الطوارئ الآن.',
+          conversationId: c['id'],
+        );
+      }
     } else if (RegExp('tooth|teeth|أسنان|سن', caseSensitive: false).hasMatch(text ?? '')) {
       _add(c, 'assistant', 'out_of_scope', ar ? 'هذا السؤال يخص تخصصًا آخر.' : 'This belongs to another specialty.');
     } else {
@@ -267,6 +320,8 @@ class DemoCare {
       (302, 'Dr. Sara Nabil', 'د. سارة نبيل', 'internal_medicine'),
       (304, 'Dr. Youssef Fahmy', 'د. يوسف فهمي', 'ent'),
       (303, 'Dr. Mariam Adel', 'د. مريم عادل', 'physical_therapy'),
+      (305, 'Dr. Salma Hany', 'د. سلمى هاني', 'dermatology'),
+      (306, 'Dr. Tarek Saad', 'د. طارق سعد', 'orthopedics'),
     ])
       if (specialtyKey == null || specialtyKey == key)
         {

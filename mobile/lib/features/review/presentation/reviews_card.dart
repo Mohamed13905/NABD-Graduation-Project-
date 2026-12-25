@@ -15,7 +15,7 @@ class ReviewsCard extends StatelessWidget {
     final l10n = L10n.of(context);
     final reviews = context.read<ReviewRepository>();
     return CountCard(
-      icon: Icons.fact_check_outlined,
+      icon: Icons.rate_review_outlined,
       title: l10n.reviewsTitle,
       path: '/doctor/reviews',
       changes: reviews.changes,

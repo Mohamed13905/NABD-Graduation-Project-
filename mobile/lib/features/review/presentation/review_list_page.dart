@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/contracts/care_dtos.dart';
 import '../../../core/contracts/enums.dart';
+import '../../../app/home_nav_bar.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/time/clinic_time.dart';
@@ -32,6 +33,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
     final reviews = context.read<ReviewRepository>();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reviewsTitle)),
+      bottomNavigationBar: const HomeNavBar(HomeTab.reviews),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -35,3 +35,26 @@ class ClinicHours {
 
   bool get isOpen => openUntil != null;
 }
+
+/// Days with the same hours. [weekdays] are as in [DateTime.weekday], and [times] are minutes after midnight.
+typedef DayHours = ({List<int> weekdays, List<(int start, int end)> times});
+
+/// When at least one doctor works at a branch, with the week starting on Saturday.
+List<DayHours> weeklyHours(List<DoctorDto> doctors, String branchId) {
+  final schedules = [...doctors.where((d) => d.isActive).expand((d) => d.schedules).where((s) => s.branchId == branchId)]
+    ..sort((a, b) => a.start - b.start);
+  final groups = <String, DayHours>{};
+  for (final weekday in const [6, 7, 1, 2, 3, 4, 5]) {
+    final times = <(int, int)>[];
+    for (final s in schedules.where((s) => s.weekday == weekday)) {
+      if (times.isNotEmpty && s.start <= times.last.$2) {
+        final (start, end) = times.removeLast();
+        times.add((start, s.end > end ? s.end : end));
+      } else {
+        times.add((s.start, s.end));
+      }
+    }
+    if (times.isNotEmpty) (groups['$times'] ??= (weekdays: [], times: times)).weekdays.add(weekday);
+  }
+  return [...groups.values];
+}

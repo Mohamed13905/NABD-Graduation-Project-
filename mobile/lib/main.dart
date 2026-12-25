@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/splash_page.dart';
 import 'core/config/app_config.dart';
 import 'core/l10n/generated/app_localizations.dart';
 import 'core/storage/local_store.dart';
@@ -25,10 +26,17 @@ Future<void> main() async {
 }
 
 Future<void> _start() async {
+  // The logo's font, so that the splash screen does not change letters while it shows.
+  GoogleFonts.poppins(fontWeight: FontWeight.w500);
+  await GoogleFonts.pendingFonts();
+  runApp(const SplashPage());
+  // Long enough to be seen, and opening the storage counts toward it.
+  final shown = Future<void>.delayed(const Duration(milliseconds: 1400));
   try {
     final config = AppConfig.fromEnvironment();
     await initializeDates();
     final services = AppServices.create(config, await LocalStore.open());
+    await shown;
     runApp(NabdApp(services: services));
   } catch (error) {
     debugPrint('Startup failed: ${error.runtimeType}');
@@ -51,7 +59,7 @@ class _StartupFailedApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: buildTheme(brand: Brand.nabd, brightness: Brightness.dark, languageCode: 'ar'),
+    theme: buildTheme(brand: Brand.nabd, brightness: Brightness.light, languageCode: 'ar'),
     locale: const Locale('ar'),
     supportedLocales: L10n.supportedLocales,
     localizationsDelegates: L10n.localizationsDelegates,

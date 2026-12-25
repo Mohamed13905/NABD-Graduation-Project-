@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/contracts/care_dtos.dart';
@@ -65,6 +66,14 @@ class _ReviewState extends State<_Review> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(review?.patientName.of(l10n.localeName) ?? l10n.reviewsTitle, overflow: TextOverflow.ellipsis),
+          actions: [
+            if (review != null)
+              IconButton(
+                tooltip: l10n.openRecord,
+                onPressed: () => context.push('/doctor/patients/${review.patientId}'),
+                icon: const Icon(Icons.folder_shared_outlined),
+              ),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(text: l10n.tabSummary),

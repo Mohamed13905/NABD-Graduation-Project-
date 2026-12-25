@@ -90,7 +90,7 @@ dotnet run --project src/Nabd.WebApi --launch-profile http -- seed you@example.c
 dotnet run --project src/Nabd.WebApi --launch-profile http -- demo
 ```
 
-It prints `Added the demo data.` Running either command again changes nothing.
+It prints `Added the demo data.` Running the demo command again changes nothing. Running `seed` again only adds specialties and exercises that are new since the clinic was created. New specialties have no doctors until an admin adds one.
 
 The demo data contains:
 

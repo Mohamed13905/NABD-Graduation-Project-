@@ -21,9 +21,12 @@ typedef _Offer = ({List<SpecialtyDto> specialties, List<BranchDto> branches, Lis
 
 /// Specialty, branch, doctor, then a time, which is reserved for ten minutes.
 class BookingPage extends StatelessWidget {
-  const BookingPage({super.key, this.specialtyKey, this.conversationId});
+  const BookingPage({super.key, this.specialtyKey, this.conversationId, this.doctorId});
 
   final String? specialtyKey;
+
+  /// Set when the patient already chose a doctor.
+  final String? doctorId;
 
   /// Set when a doctor asked for this visit. The specialty is then fixed.
   final String? conversationId;
@@ -45,7 +48,7 @@ class BookingPage extends StatelessWidget {
           },
           builder: (context, offer, _) => BlocProvider(
             create: (_) => SubmitCubit(),
-            child: _Form(offer: offer, specialtyKey: specialtyKey, conversationId: conversationId),
+            child: _Form(offer: offer, specialtyKey: specialtyKey, conversationId: conversationId, doctorId: doctorId),
           ),
         ),
       ),
@@ -63,11 +66,12 @@ class BookingPage extends StatelessWidget {
 }
 
 class _Form extends StatefulWidget {
-  const _Form({required this.offer, this.specialtyKey, this.conversationId});
+  const _Form({required this.offer, this.specialtyKey, this.conversationId, this.doctorId});
 
   final _Offer offer;
   final String? specialtyKey;
   final String? conversationId;
+  final String? doctorId;
 
   @override
   State<_Form> createState() => _FormState();
@@ -75,8 +79,9 @@ class _Form extends StatefulWidget {
 
 class _FormState extends State<_Form> {
   late SpecialtyDto? _specialty = widget.offer.specialties.where((s) => s.key == widget.specialtyKey).firstOrNull;
-  late BranchDto? _branch = widget.offer.branches.length == 1 ? widget.offer.branches.single : null;
-  DoctorDto? _doctor;
+  late final DoctorDto? _wanted = widget.offer.doctors.where((d) => d.id == widget.doctorId).firstOrNull;
+  late BranchDto? _branch = _firstBranch();
+  late DoctorDto? _doctor = _doctors.where((d) => d.id == _wanted?.id).firstOrNull;
   DateTime? _startsAt;
   final _retry = ValueNotifier(0);
 
@@ -84,6 +89,13 @@ class _FormState extends State<_Form> {
   void dispose() {
     _retry.dispose();
     super.dispose();
+  }
+
+  /// The only branch, or the first one where the wanted doctor works.
+  BranchDto? _firstBranch() {
+    final branches = widget.offer.branches;
+    if (branches.length == 1) return branches.single;
+    return branches.where((b) => _wanted?.schedules.any((s) => s.branchId == b.id) ?? false).firstOrNull;
   }
 
   List<DoctorDto> get _doctors => [

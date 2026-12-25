@@ -12,10 +12,10 @@ import 'harness.dart';
 void main() {
   setUpAll(prepareFonts);
 
-  testWidgets('starts dark and in Arabic, right to left', (tester) async {
+  testWidgets('starts light and in Arabic, right to left', (tester) async {
     await openApp(tester);
     final context = tester.element(find.byType(Scaffold));
-    expect(Theme.of(context).brightness, Brightness.dark);
+    expect(Theme.of(context).brightness, Brightness.light);
     expect(Directionality.of(context), TextDirection.rtl);
     expect(find.text('اختر عيادتك'), findsOneWidget);
     expect(context.text.bodyLarge!.fontFamily, startsWith('Tajawal'));
@@ -24,12 +24,12 @@ void main() {
   testWidgets('switching language and theme takes effect and is kept', (tester) async {
     final store = await openApp(tester);
     await tap(tester, find.byIcon(Icons.translate));
-    await tap(tester, find.byIcon(Icons.light_mode_outlined));
+    await tap(tester, find.byIcon(Icons.dark_mode_outlined));
     final context = tester.element(find.byType(Scaffold));
     expect(Directionality.of(context), TextDirection.ltr);
-    expect(Theme.of(context).brightness, Brightness.light);
+    expect(Theme.of(context).brightness, Brightness.dark);
     expect(context.text.bodyLarge!.fontFamily, startsWith('Poppins'));
-    expect((store.language, store.theme), ('en', 'light'));
+    expect((store.language, store.theme), ('en', 'dark'));
   });
 
   for (final brightness in Brightness.values) {

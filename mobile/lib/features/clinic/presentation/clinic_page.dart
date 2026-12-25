@@ -55,6 +55,7 @@ class _ClinicFormState extends State<_ClinicForm> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     return AuthShell(
+      icon: Icons.local_hospital_outlined,
       title: l10n.chooseClinic,
       lead: l10n.chooseClinicLead,
       child: Form(
@@ -62,14 +63,17 @@ class _ClinicFormState extends State<_ClinicForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextFormField(
-              controller: _code,
-              textDirection: TextDirection.ltr,
-              autocorrect: false,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _find(),
-              decoration: InputDecoration(labelText: l10n.clinicCode, prefixIcon: const Icon(Icons.local_hospital_outlined)),
-              validator: (v) => RegExp(r'^[a-z][a-z0-9_-]*$').hasMatch(v!.trim().toLowerCase()) ? null : l10n.clinicCodeInvalid,
+            LabeledField(
+              label: l10n.clinicCode,
+              child: TextFormField(
+                controller: _code,
+                textDirection: TextDirection.ltr,
+                autocorrect: false,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _find(),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.local_hospital_outlined)),
+                validator: (v) => RegExp(r'^[a-z][a-z0-9_-]*$').hasMatch(v!.trim().toLowerCase()) ? null : l10n.clinicCodeInvalid,
+              ),
             ),
             const SizedBox(height: 16),
             SubmitButton(label: l10n.findClinic, onPressed: _find),

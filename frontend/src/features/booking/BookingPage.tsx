@@ -3,7 +3,8 @@ import { CalendarCheck, CreditCard, MapPin, ShieldCheck, Store, Wallet } from 'l
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Appointment, PaymentMethod } from '../../api';
-import { useBranches, useDoctors, useNames, useSpecialties } from '../../components/catalogue';
+import { AiBadge } from '../../components/AiBadge';
+import { hasRagChat, useBranches, useDoctors, useNames, useSpecialties } from '../../components/catalogue';
 import { Btn, ErrorNote, Load, Loading, Muted, Unavailable } from '../../components/ui';
 import { tk, useLang } from '../../i18n';
 import { bookingService, rememberPayment } from '../../services/bookingService';
@@ -105,7 +106,7 @@ export function BookingPage() {
   return (
     <BookingFrame step={step} after={step > 0 && step < 4 && <button type="button" className="tw-mt-3 tw-text-xs tw-font-medium tw-text-brand" onClick={back}>← {t('Back')}</button>}>
       {linked && step < 4 && <div className="tw-rounded-xl tw-bg-brand-soft tw-p-3 tw-text-xs tw-text-[#444444]">{t('Your doctor asked to see you. This booking answers that request.')}</div>}
-      {step === 0 && specialties.data.filter((s) => s.isBookable).map((s) => <Row key={s.key} disabled={!s.isActive} onClick={() => go({ specialty: s.key })}>{pick(s.nameEn, s.nameAr)}{!s.isActive && <Unavailable />}</Row>)}
+      {step === 0 && specialties.data.filter((s) => s.isBookable).map((s) => <Row key={s.key} disabled={!s.isActive} onClick={() => go({ specialty: s.key })}><span className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">{pick(s.nameEn, s.nameAr)}{hasRagChat(s) && <AiBadge kind="rag" />}</span>{!s.isActive && <Unavailable />}</Row>)}
       {step === 1 && branches.data.map((b) => <Row key={b.id} disabled={!b.isActive} onClick={() => setBranchId(b.id)}><span className="tw-flex tw-items-center tw-gap-2"><MapPin size={16} aria-hidden />{pick(b.nameEn, b.nameAr)}</span>{!b.isActive && <Unavailable />}</Row>)}
       {step === 2 && team.map((d) => <Row key={d.id} disabled={!d.isActive} onClick={() => go({ doctor: d.id })}>{pick(d.nameEn, d.nameAr)}{d.isActive ? <span className="tw-text-xs tw-text-[#2FB67C]">{t('Available')}</span> : <Unavailable />}</Row>)}
       {step === 2 && !team.length && <Muted>{t('No doctors in this specialty yet.')}</Muted>}
